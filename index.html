@@ -204,7 +204,7 @@ button.slot:hover{background:#2a241b}
       <button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button>
       <button id="rl" aria-label="Girar para a esquerda">⟲</button><button id="rr" aria-label="Girar para a direita">⟳</button>
       <button id="all" title="Tecla G">Todos</button><button id="follow" title="Tecla F">Seguir</button>
-      <button id="floor" title="Tecla V">Andar</button><button id="menu">Ajuda</button><button id="full" hidden>Tela cheia</button>
+      <button id="floor" title="Tecla V">Andar</button><button id="menu" aria-label="Menu">Menu</button><button id="full" hidden>Tela cheia</button>
     </div>
   </div>
   <div id="bottom">
@@ -2126,14 +2126,18 @@ function tick(dt){
 
 /* ================= Salvamento ================= */
 const KEEP = ['pack','name','x','z','hp','max','atk','def','tough','ath','mine','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','hot','hotCash','jailed','jailUntil'];
-function readSave(){ try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
+const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
+function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
+const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
+const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (!G.running || !squad().length) return;
-  const s = {money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
-  try { localStorage.setItem(SAVE, JSON.stringify(s)); } catch(e){}
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
+  try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
-function start(data){
+function start(data, slot){
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
+  G.slot = slot || G.slot || 1;
   Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, floorView:'auto', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
   PW.batt = 30; MACH.forEach(m => { m.inv = {}; m.prog = 0; m.n = 0; m.own = {}; if (m.T.kind === 'vault') stockVault(m); });
   crates.forEach(k => { k.open = 0; k.mesh.scale.set(1,1,1); });
@@ -2289,8 +2293,8 @@ function closeModal(){ hideModal(); if (!G.running) return; renderSquad(); hud()
 function openWin(view, data){ Object.assign(ui, {pick:null, tap:0}, data); ui.view = view; paused = true; draw(); }
 let introOn = false;
 function title(){
-  const sv = readSave();
-  $('imenu').innerHTML = (sv ? '<button class="primary" data-a="load">Continuar<small>Dia '+sv.day+' · '+sv.money+' moedas</small></button><button data-a="askNew">Novo jogo</button>' : '<button class="primary" data-a="new">Começar</button>')
+  const ls = latestSlot(), sv = ls && readSave(ls), fr = freeSlot();
+  $('imenu').innerHTML = (sv ? '<button class="primary" data-a="load" data-s="'+ls+'">Continuar<small>Jogo '+ls+' · Dia '+sv.day+' · '+sv.money+' moedas</small></button><button data-a="slots">Jogos salvos</button><button data-a="'+(fr ? 'new" data-s="'+fr : 'slots')+'">Novo jogo</button>' : '<button class="primary" data-a="new" data-s="1">Começar</button>')
     + '<button data-a="help">Como jogar</button>';
   $('modal').hidden = true; $('intro').hidden = false; document.body.classList.add('intro'); introOn = true;
   Object.assign(cam, {x:0, z:-2, tx:0, tz:-2, d:62, td:62, pitch:.6, tpitch:.6});
@@ -2338,6 +2342,15 @@ function draw(){
       +[[.7,'Visão curta'],[1,'Média'],[1.3,'Longa']].map(([v,n]) => `<button data-a="set-view-${v}"${Q.view===v?' class="on"':''}>${n}</button>`).join('')
       +`<button data-a="set-names-x"${Q.names?' class="on"':''}>Nomes: ${Q.names?'ligados':'desligados'}</button></div><div class="actions">`
       +`<button data-a="fps"${Q.fps?' class="on"':''}>Mostrar FPS</button></div><h2>Limite de FPS</h2><p>Limitar a 30 ou 60 quadros por segundo economiza bateria e esquenta menos.</p><div class="actions">`+[[0,'Sem limite'],[60,'60 FPS'],[30,'30 FPS']].map(([v,n]) => `<button data-a="cap-${v}"${Q.cap===v?' class="on"':''}>${n}</button>`).join('')+`</div><div class="actions"><button class="primary" data-a="close">Voltar</button><button data-a="askNew">Novo jogo</button></div>`);
+  } else if (view === 'pause'){
+    showWin('<h2>Menu</h2><p>Jogo '+(G.slot||1)+' · Dia '+G.day+' · '+G.money+' moedas'+(ui.saved ? ' · <b style="color:var(--good)">salvo</b>' : '')+'</p><div class="actions">'
+      +'<button class="primary" data-a="close">Voltar ao jogo</button><button data-a="savenow">Salvar agora</button><button data-a="slots">Jogos salvos</button><button data-a="help">Como jogar e desempenho</button><button data-a="quit" class="danger">Salvar e sair para a tela inicial</button></div>');
+  } else if (view === 'slots'){
+    const rows = SAVESLOTS.map(i => { const v = readSave(i), cur = G.running && (G.slot||1) === i;
+      if (ui.delAsk === i) return '<div class="info"><span>Apagar o jogo '+i+'? Não dá para desfazer.</span><button class="danger" data-a="delyes" data-s="'+i+'">Apagar</button><button data-a="delno">Cancelar</button></div>';
+      return '<div class="info"><span><b>Jogo '+i+'</b>'+(cur ? ' (atual)' : '')+'<br>'+(v ? 'Dia '+v.day+' · '+v.money+' moedas · '+v.squad.length+' no esquadrão'+(v.at ? '<br><small>'+new Date(v.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</small>' : '') : 'vazio')+'</span>'
+        + (v ? '<button class="primary" data-a="load" data-s="'+i+'">'+(cur ? 'Recarregar' : 'Carregar')+'</button><button data-a="delask" data-s="'+i+'" aria-label="Apagar">✕</button>' : '<button class="primary" data-a="new" data-s="'+i+'">Novo jogo</button>')+'</div>'; }).join('');
+    showWin('<h2>Jogos salvos</h2>'+(G.running ? '<p>O jogo atual é salvo antes de abrir outro.</p>' : '')+rows+'<div class="actions"><button data-a="'+(G.running ? 'pause' : 'close')+'">Voltar</button></div>');
   } else if (view === 'talk'){
     const b = bld(ui.place);
     showWin(head(p.keeper, p.role+', conversando com '+byId(ui.who).name, portrait(p.look))
@@ -2486,7 +2499,7 @@ function talkTo(key){
   order(u,{type:'visit',place:key}); selected.clear(); selected.add(u.id); log(u.name+' vai falar com '+p.keeper+'.'); hud();
 }
 function gameOver(){
-  G.running = false; try { localStorage.removeItem(SAVE); } catch(e){}
+  G.running = false; try { localStorage.removeItem(slotKey(G.slot || 1)); } catch(e){}
   showWin('<h2>O deserto venceu</h2><p>Todo o esquadrão morreu no dia '+G.day+'.</p><div class="actions"><button class="primary" data-a="new">Recomeçar</button></div>');
 }
 
@@ -2537,8 +2550,16 @@ function settle(){ // limpa a seleção quando o item acaba
 const onAct = e=>{
   const b = e.target.closest('button'); if (!b || !b.dataset.a) return;
   const a = b.dataset.a;
-  if (a === 'new') return start();
-  if (a === 'load') return start(readSave());
+  const sl = Number(b.dataset.s) || 0;
+  if (a === 'new'){ if (G.running) save(); return start(null, sl || G.slot || 1); }
+  if (a === 'load'){ if (G.running) save(); const d = readSave(sl || latestSlot()); return d ? start(d, sl || latestSlot()) : title(); }
+  if (a === 'pause'){ ui.saved = false; return openWin('pause'); }
+  if (a === 'savenow'){ save(); ui.saved = true; return draw(); }
+  if (a === 'quit'){ save(); G.running = false; hideModal(); return title(); }
+  if (a === 'slots'){ ui.delAsk = 0; return openWin('slots'); }
+  if (a === 'delask'){ ui.delAsk = sl; return draw(); }
+  if (a === 'delno'){ ui.delAsk = 0; return draw(); }
+  if (a === 'delyes'){ try { localStorage.removeItem(slotKey(sl)); } catch(e){} ui.delAsk = 0; if (G.running && (G.slot||1) === sl) save(); return draw(); }
   if (a === 'help') return help();
   if (a === 'askNew'){ ui.view = null; return showWin('<h2>Começar de novo?</h2><p>O progresso salvo neste navegador será apagado.</p><div class="actions"><button class="primary" data-a="new">Apagar e começar</button><button data-a="'+(G.running?'close':'title')+'">Cancelar</button></div>'); }
   if (a === 'title') return title();
@@ -3046,7 +3067,7 @@ const toggleFull = async () => { try {
 } catch(e){ log('Para jogar na horizontal, gire o celular (libere a rotação da tela).'); } };
 click('full', toggleFull); click('ifull', toggleFull);
 document.addEventListener('fullscreenchange', () => $('ifull').classList.toggle('on', !!document.fullscreenElement));
-click('all', selectAll); click('follow', toggleFollow); click('floor', cycleFloor); click('menu', help);
+click('all', selectAll); click('follow', toggleFollow); click('floor', cycleFloor); click('menu', () => { ui.saved = false; openWin('pause'); });
 
 const mapEl = $('map'), mc = mapEl.getContext('2d');
 function mapJump(e){ const r = mapEl.getBoundingClientRect(); cam.follow = false; cam.tx = ((e.clientX-r.left)/r.width*2-1)*H; cam.tz = ((e.clientY-r.top)/r.height*2-1)*H; }
