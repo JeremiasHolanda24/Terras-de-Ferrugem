@@ -2761,7 +2761,7 @@ function placeCamera(){
   cam.f = [-s*cp, -sp, -c*cp]; cam.r = [c, 0, -s]; cam.u = [-s*sp, cp, -c*sp];
   cam.foc = cam.h/2 / Math.tan(48*Math.PI/360);
   camera.position.set(cam.px,cam.py,cam.pz); camera.lookAt(cam.x,1+cam.gy,cam.z);
-  scene.fog.near = d+36*Q.view; scene.fog.far = d+140*Q.view;
+  const vw = Q.view*(introOn ? .55 : 1); scene.fog.near = d+36*vw; scene.fog.far = d+140*vw;
   return d;
 }
 function project(x,y,z){
@@ -3091,7 +3091,7 @@ const GFX = 'ferrugem-gfx';
 const LEVELS = [ {pr:.8, shadow:0}, {pr:1.1, shadow:1024}, {pr:1.5, shadow:2048}, {pr:2, shadow:2048} ];
 const Q = {mode:'auto', level:2, ceil:3, t:0, n:0, good:0, fps:false, rate:0, ft:0, fn:0, frame:0, dirty:true, cap:0, hz:60, scale:1, hold:0, iv:[], res:1, sh:1024, view:1, names:true};
 // celular (toque): começa mais leve e deixa a qualidade automática subir se der conta
-if (matchMedia('(pointer:coarse)').matches){ Q.level = 1; Q.ceil = 2; Q.scale = .85; Q.view = .85; }
+if (matchMedia('(pointer:coarse)').matches){ Q.level = 0; Q.ceil = 2; Q.scale = .9; Q.view = .85; }
 try {
   const p = JSON.parse(localStorage.getItem(GFX));
   if (p){ Q.fps = !!p.fps; if (p.cap === 30 || p.cap === 60) Q.cap = p.cap; if (LEVELS[p.mode]){ Q.mode = Q.level = p.mode; } else if (p.mode === 'custom'){ Q.mode = 'custom'; Q.level = 2; }
@@ -3123,7 +3123,7 @@ function measure(raw){
   if (Q.mode !== 'auto' || (!G.running && !introOn)){ Q.t = Q.n = 0; return; }
   Q.t += raw; Q.n++; if (Q.t < 1.5) return;
   const ms = Q.t/Q.n*1000; Q.t = Q.n = 0;
-  const lim = introOn ? 30 : Q.cap, target = lim ? Math.min(lim, Q.hz) : Q.hz, b = 1000/target;
+  const lim = introOn ? 20 : Q.cap, target = lim ? Math.min(lim, Q.hz) : Q.hz, b = 1000/target;
   // a resolução nunca cai abaixo de 80% e o nível só cai abaixo de ~50 FPS (e só chega ao mínimo abaixo de ~30): imagem serrilhada é pior que alguns quadros a menos
   const floorL = ms > 34 ? 0 : 1;
   if (ms > b*1.25 && (Q.scale > .8 || (Q.level > floorL && ms > 20))){
@@ -3290,7 +3290,7 @@ let lastRaf = 0, nextT = 0;
 function frame(now){
   if (lastRaf && !document.hidden) sampleHz(now - lastRaf); lastRaf = now;
   // limitador opcional (30 ou 60 FPS) para poupar bateria
-  const cap = introOn ? 30 : Q.cap;
+  const cap = introOn ? 20 : Q.cap;
   if (cap){ const gap = 1000/cap; if (now < nextT - 2){ requestAnimationFrame(frame); return; } nextT = Math.max(nextT + gap, now - gap*.5); }
   // com um menu aberto, 10 quadros por segundo bastam (poupa bateria)
   if (!$('modal').hidden && now - lastDraw < 100){ requestAnimationFrame(frame); return; }
