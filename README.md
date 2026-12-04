@@ -1,0 +1,27 @@
+# Terras de Ferrugem
+
+Jogo 3D de mundo aberto, visto de cima e inspirado em Kenshi. Você comanda um pequeno grupo de sobreviventes num deserto cheio de ferrugem, com uma vila murada, acampamentos de saqueadores e ruínas espalhadas pelo mapa. Roda direto no navegador, em computador ou celular, num único arquivo HTML, sem instalar nada.
+
+## Recursos
+
+- **Vila viva:** moradores com rotinas diárias (trabalho, bar, casa, dormir), diálogos que variam, lojistas, guardas que patrulham e um posto da guarda com celas.
+- **Lojas e comércio:** armas, armaduras, mochilas, bar e pousada, com placas de símbolos e camas para alugar.
+- **Energia e máquinas:** turbinas de vento, banco de baterias, perfuratriz, estufa e outras máquinas com interface própria. Um depósito da vila guarda os itens de maior valor.
+- **Lei e crime:** roubar itens da vila marca o ladrão, e os guardas o derrubam e o prendem. Dá para pagar fiança ou esperar, e quem reincide pega pena maior.
+- **Combate estilo Kenshi:** bloqueio, esquiva, sangramento, ataduras, ferimentos em membros, nocaute e cicatrizes.
+- **Seu grupo:** inventário por grade, equipamentos, habilidades de arma e de medicina, e recrutamento de gente nova. Segure o dedo num personagem para curar, carregar, ver o inventário ou atacar.
+- **Mapa grande:** 500 × 500 m carregado aos poucos, com relevo, acampamentos, veios de minério e ruínas.
+- **Salvamento automático** no navegador.
+
+## Como jogar
+
+Abra o `index.html` no navegador (ou o link do GitHub Pages). Funciona melhor com o celular na horizontal.
+
+- **Selecionar:** toque num personagem ou arraste uma caixa de seleção.
+- **Mover:** toque no chão.
+- **Interagir:** toque num lugar, objeto ou pessoa. Segurar abre o menu de ações.
+- **Desempenho:** em Ajuda › Desempenho dá para escolher qualidade gráfica, resolução, sombras, distância de visão e limite de FPS. Há também tela cheia na tela inicial.
+
+## Tecnologia
+
+HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/) r128 carregado por CDN. Câmera e controles próprios.
