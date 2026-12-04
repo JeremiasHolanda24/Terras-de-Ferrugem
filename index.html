@@ -222,6 +222,7 @@ button.slot:hover{background:#2a241b}
   <div id="modal" class="modal"><div id="card" class="card panel"></div></div>
 </div>
 
+<script>addEventListener('error',function(e){var d=document.getElementById('err');if(!d){d=document.createElement('pre');d.id='err';d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;margin:0;padding:6px;background:#a22;color:#fff;font:11px monospace;white-space:pre-wrap;pointer-events:none';document.documentElement.appendChild(d)}d.textContent+=(e.message||'erro')+' @'+(e.lineno||'')+'\n'})</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
@@ -3124,10 +3125,10 @@ function sampleHz(iv){
 function measure(raw){
   if (raw > 1 || !$('modal').hidden){ Q.t = Q.n = Q.ft = Q.fn = 0; return; } // aba oculta ou menu aberto
   Q.ft += raw; Q.fn++; if (Q.ft > .5){ Q.rate = Math.round(Q.fn/Q.ft); Q.ft = Q.fn = 0; }
-  if (Q.mode !== 'auto' || (!G.running && !introOn)){ Q.t = Q.n = 0; return; }
+  if (Q.mode !== 'auto' || !G.running){ Q.t = Q.n = 0; return; }
   Q.t += raw; Q.n++; if (Q.t < 1.5) return;
   const ms = Q.t/Q.n*1000; Q.t = Q.n = 0;
-  const lim = introOn ? 20 : Q.cap, target = lim ? Math.min(lim, Q.hz) : Q.hz, b = 1000/target;
+  const lim = Q.cap, target = lim ? Math.min(lim, Q.hz) : Q.hz, b = 1000/target;
   // a resolução nunca cai abaixo de 80% e o nível só cai abaixo de ~50 FPS (e só chega ao mínimo abaixo de ~30): imagem serrilhada é pior que alguns quadros a menos
   const floorL = ms > 34 ? 0 : 1;
   if (ms > b*1.25 && (Q.scale > .8 || (Q.level > floorL && ms > 20))){
@@ -3294,7 +3295,7 @@ let lastRaf = 0, nextT = 0;
 function frame(now){
   if (lastRaf && !document.hidden) sampleHz(now - lastRaf); lastRaf = now;
   // limitador opcional (30 ou 60 FPS) para poupar bateria
-  const cap = introOn ? 20 : Q.cap;
+  const cap = introOn ? 5 : Q.cap; // na tela inicial a cena quase não precisa mexer
   if (cap){ const gap = 1000/cap; if (now < nextT - 2){ requestAnimationFrame(frame); return; } nextT = Math.max(nextT + gap, now - gap*.5); }
   // com um menu aberto, 10 quadros por segundo bastam (poupa bateria)
   if (!$('modal').hidden && now - lastDraw < 100){ requestAnimationFrame(frame); return; }
