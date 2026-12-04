@@ -1170,14 +1170,15 @@ const BLADES = [
   [cube(.12,.12,1.15,0x6b4a2c,0,-.7,.5), cube(.1,.55,.42,0xaab2b8,0,-.55,.96)],
   [cube(.09,.09,2.4,0x7a5a3a,0,-.7,.75), cube(.16,.1,.45,0xd7dde0,0,-.7,2.12)],
   [cube(.14,.14,1.2,0x4a301f,0,-.7,.55), cube(.6,.55,.42,0x6a7076,0,-.7,1.18)],
-  [cube(.08,.17,1.8,0xe8ecef,0,-.7,.82), cube(.42,.1,.12,0x6a4a2a,0,-.7,-.04)]
+  [cube(.08,.17,1.8,0xe8ecef,0,-.7,.82), cube(.42,.1,.12,0x6a4a2a,0,-.7,-.04)],
+  [cube(.1,.1,1.15,0x6b4a2c,0,-.7,.5), cube(.7,.12,.14,0x9aa2a8,0,-.7,1.05), cube(.14,.14,.2,0x9aa2a8,.38,-.7,1.05), cube(.14,.14,.2,0x9aa2a8,-.38,-.7,1.05)] // 8: picareta
 ];
 const armShape = (color,weapon) => shape(['arm',color,weapon].join(), () => [cube(.2,.75,.22,color,0,-.34,0), ...(BLADES[weapon]||[])]);
 function piece(geo, parent, x, y, z, cast){
   const m = new THREE.Mesh(geo, paint); m.position.set(x,y,z); m.castShadow = !!cast; parent.add(m); return m;
 }
 function makeMesh(u){
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); u.legs = []; u.arm = null; u.arm2 = null; u.trunk = null; u.stowed = false;
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); u.legs = []; u.arm = null; u.arm2 = null; u.trunk = null; u.held = u.weapon;
   if (u.team === 'beast'){
     piece(shape('beast', () => [cube(.9,.8,1.9,0x7a3f35,0,1,0), cube(.65,.6,.7,0x8f4c3f,0,1.35,1.2),
       cube(.12,.12,.6,0xe8dcc4,-.22,1.1,1.65), cube(.12,.12,.6,0xe8dcc4,.22,1.1,1.65)]), body, 0,0,0, true);
@@ -1198,7 +1199,7 @@ function makeMesh(u){
 }
 function dress(u){
   if (!u.trunk) return;
-  u.trunk.geometry = trunkShape(u); u.arm.geometry = armShape(u.color,u.weapon); u.arm2.geometry = armShape(u.color,-1); u.stowed = false; u.legs.forEach(l => l.geometry = legShape(u.pants));
+  u.trunk.geometry = trunkShape(u); u.arm.geometry = armShape(u.color,u.weapon); u.arm2.geometry = armShape(u.color,-1); u.held = u.weapon; u.legs.forEach(l => l.geometry = legShape(u.pants));
 }
 function makeUnit(o){
   const u = Object.assign({
@@ -1626,7 +1627,7 @@ function groundWalk(u, target, stop, dt){
 
 /* ---------- Combate ---------- */
 function strike(a,b){
-  a.swing = 1;
+  a.swing = 1; a.combatT = 6; b.combatT = 6;
   if (a.team === 'player' && b.team === 'civil') crime(a, 1, 'agressão', false, b);
   const ws = (a.ws && a.ws[WCLS[a.weapon]]) || 0;
   const chance = clamp(.55 + ((a.atk*(.5+.5*limb(a,4)) - (a.scars ? a.scars[0]*20 : 0)) - b.def)*.012 + ws*.004, .15, .9);
@@ -2053,7 +2054,7 @@ function tick(dt){
     for (const u of units) u.far = u.team !== 'player' && !u.dead && (Math.abs(u.x) > 112 || Math.abs(u.z) > 112) && fp.every(q => Math.hypot(q.x-u.x, q.z-u.z) > 135);
   }
   for (const u of units.slice()){
-    u.moving = false; u.cd -= dt; u.swing = Math.max(0, u.swing - dt*3.5);
+    u.moving = false; u.cd -= dt; u.swing = Math.max(0, u.swing - dt*3.5); if (u.combatT > 0) u.combatT -= dt;
     if (u.dead){ if (u.team!=='player' && (u.deadT += dt) > 150) removeUnit(u); continue; }
     if (u.far) continue;
     if (u.bleed > 0){
@@ -3292,8 +3293,14 @@ function animate(dt){
       if (lunge) u.mesh.position.set(u.mesh.position.x + Math.sin(u.face)*lunge, y, u.mesh.position.z + Math.cos(u.face)*lunge);
     } else { B.rotation.z = 0; B.rotation.y = 0; }
     // sentado ou dormindo, a arma é guardada
-    const rest = pose==='sit' || pose==='sleep';
-    if (u.arm && u.stowed !== rest){ u.stowed = rest; u.arm.geometry = armShape(u.color, rest ? -1 : u.weapon); }
+    // quem é do jogador só empunha a arma em combate; trabalhando, as mãos ficam livres e, minerando, vai a picareta
+    let held = u.weapon;
+    if (pose==='sit' || pose==='sleep') held = -1;
+    else if (u.team === 'player'){
+      const o = u.order, fight = (o && o.type === 'attack') || u.combatT > 0 || u.hurt > 0;
+      if (!fight){ if (o && o.type === 'mine') held = 8; else if (u.carry || (o && o.type !== 'attack' && o.type !== 'move' && o.type !== 'train')) held = -1; }
+    }
+    if (u.arm && u.held !== held){ u.held = held; u.arm.geometry = armShape(u.color, held); }
     if (u.arm){
       let ra, la;
       if (pose==='sit'){ ra = -.9; la = -.9; }
