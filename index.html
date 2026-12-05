@@ -1202,6 +1202,24 @@ bakeScenery();
 
 const orderMark = add(new THREE.RingGeometry(.45,.7,24), 0xffcf7a, 0, .1, 0);
 orderMark.rotation.x = -Math.PI/2; orderMark.visible = false; orderMark.castShadow = false;
+// seta que desce sobre o destino, junto com a roda; desenhada por cima de tudo para não sumir atrás de paredes e morros
+const orderArrow = new THREE.Group();
+{
+  const mat = new THREE.MeshBasicMaterial({color:0xfff04a, depthTest:false, transparent:true}), edge = new THREE.MeshBasicMaterial({color:0x2a1a0c, depthTest:false, transparent:true, side:THREE.BackSide});
+  const tip = new THREE.ConeGeometry(.5,.8,4); tip.rotateX(Math.PI); tip.translate(0,.4,0); // ponta para baixo, em y = 0
+  const stem = new THREE.BoxGeometry(.26,.75,.26); stem.translate(0,1.15,0);
+  for (const g of [tip,stem]){
+    const o = new THREE.Mesh(g, edge); o.scale.set(1.32,1.12,1.32); o.position.y = g === tip ? -.02 : -.07; o.renderOrder = 9; // contorno escuro
+    const m = new THREE.Mesh(g, mat); m.renderOrder = 10; orderArrow.add(o, m);
+  }
+  orderArrow.visible = false; scene.add(orderArrow);
+}
+function moveArrow(){
+  orderArrow.visible = orderMark.visible; if (!orderArrow.visible) return;
+  const q = orderMark.position, t = performance.now(), k = clamp(cam.d/20, 1.2, 4);
+  orderArrow.position.set(q.x, q.y + .25 + Math.abs(Math.sin(t*.006))*.4*k, q.z);
+  orderArrow.rotation.y = t*.003; orderArrow.scale.setScalar(k);
+}
 
 /* ================= Personagens ================= */
 const WEAPONS = [
@@ -3294,7 +3312,7 @@ function command(sx,sy,touch,additive){
     else ({x,z} = nearestFree(x,z));
     order(u,{type:'move',x,z,floor:g.floor,b:g.b});
   });
-  orderMark.position.set(g.x,g.floor*FH+.1,g.z); orderMark.visible = true; orderMark.life = 1.5; hud();
+  orderMark.position.set(g.x,g.floor*FH+hAt(g.x,g.z)+.12,g.z); orderMark.visible = true; orderMark.life = 2; hud();
 }
 
 const over = $('over'), ctx = over.getContext('2d'), ptr = new Map();
@@ -3750,6 +3768,7 @@ function frame(now){
   renderer.shadowMap.needsUpdate = Q.dirty || (++Q.frame % every === 0); Q.dirty = false;
   sun.position.set(cam.x+35, 60+cam.gy, cam.z+20); sun.target.position.set(cam.x,cam.gy,cam.z);
   if (orderMark.visible && (orderMark.life -= dt) <= 0) orderMark.visible = false;
+  moveArrow();
 
   streamWorld();
   animate(dt);
