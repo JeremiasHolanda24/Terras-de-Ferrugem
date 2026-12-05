@@ -218,6 +218,34 @@ button.slot:hover{background:#2a241b}
 .topic p{padding:0 12px 12px;color:var(--soft);line-height:1.5}
 @media (max-width:420px){.opt{grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 0}}
 @media (max-height:520px){.card.menu{padding:0 12px 10px;gap:6px}.mhead{padding:6px 0}.mhead h2{font-size:18px}.mhead button{width:32px;height:32px;min-height:0}.mlist{gap:6px}.mlist button{min-height:38px;font-size:15px}.mlist .primary{min-height:42px;font-size:17px}.save{padding:6px 10px}}
+/* jogo novo: histórias e criação do personagem */
+.card.creator{width:min(720px,100%)}
+.card.story{width:min(520px,100%)}
+.stories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.stories button{display:grid;gap:3px;align-content:start;text-align:left;padding:9px 11px}
+.stories b{font:700 17px var(--display)}
+.stories small{font:400 12px/1.35 var(--body);letter-spacing:0;color:var(--soft)}
+.stories button.on small{color:#3a2d12}
+.tale{background:#0f0d0b;border-left:3px solid var(--rust);padding:10px 12px;line-height:1.55;color:#d6cbb2}
+.cfoot{position:sticky;bottom:-14px;z-index:2;display:flex;justify-content:space-between;gap:8px;background:#191613;border-top:1px solid var(--line);margin:0 0 -14px;padding:8px 0 14px}
+.cfoot button{min-height:42px;font-size:15px}
+.cfoot .primary{flex:0 1 260px;font-size:18px;text-transform:uppercase;letter-spacing:.06em}
+.crt{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start}
+.pv{position:sticky;top:58px;display:grid;gap:6px;justify-items:stretch}
+#pvbox{display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#4a3a28,#0f0d0b 75%);border:1px solid #3a342b}
+#pvbox>svg{width:140px;height:140px;margin:20px}
+.pvc{display:block;width:100%;max-width:220px;aspect-ratio:220/260;touch-action:none;cursor:grab}
+.namebox{display:flex;gap:6px}
+.namebox input{flex:1;min-width:0;font:700 17px var(--display);color:var(--ink);background:#0f0d0b;border:1px solid var(--line);padding:6px 8px;user-select:text;-webkit-user-select:text}
+.namebox input:focus-visible{outline:2px solid var(--rust)}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw button{width:32px;height:32px;min-height:0;padding:0;border:2px solid #0f0d0b;box-shadow:0 0 0 1px #5c5446}
+.sw button.on{box-shadow:0 0 0 2px #fff0c8}
+.sumup{display:grid;gap:8px}
+.sumup h3{font-size:24px;color:var(--rust);margin:0}
+.creator .opt{grid-template-columns:minmax(0,1fr) minmax(0,3fr)}
+@media (max-width:560px){.stories{grid-template-columns:minmax(0,1fr)}.crt{grid-template-columns:minmax(0,1fr)}.pv{z-index:1;background:#191613;padding-bottom:6px;top:60px}.pvc{height:170px;width:auto;margin:0 auto}.pv>button{display:block}.creator .opt{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media (max-height:520px){.card.story .stories{grid-template-columns:repeat(2,minmax(0,1fr))}.stories button{padding:6px 9px}.cfoot{bottom:-10px;margin-bottom:-10px;padding:6px 0 10px}.cfoot button{min-height:36px}.crt{grid-template-columns:170px minmax(0,1fr)}.pv{top:46px}.pvc{width:auto;height:158px}.tale{padding:7px 10px;line-height:1.45}}
 #umenu{position:absolute;z-index:6;display:flex;flex-direction:column;gap:4px;padding:6px;min-width:150px}
 #umenu b{font:700 14px var(--display);color:var(--rust);padding:0 2px 2px}
 </style>
@@ -1195,15 +1223,55 @@ let units = [], nextId = 1;
 const shapes = new Map();
 function shape(key, parts){ if (!shapes.has(key)) shapes.set(key, bake(parts())); return shapes.get(key); }
 const RING = new THREE.RingGeometry(.75,.95,24);
+// aparência escolhida pelo jogador (personagens sem esses campos continuam com o visual de sempre)
+const LOOK = {
+  skin:[0xf0c8a0,0xe0ac82,0xc99067,0xb87a52,0x8a5a3c,0x5e3b28],
+  hair:['Careca','Curto','Médio','Longo','Moicano','Coque','Black'],
+  hairColor:[0x1c1410,0x4a3524,0x7a4a28,0xb06a30,0xd8b45a,0x9a9a96,0xe8e4da,0x8f2a2a],
+  beard:['Sem','Bigode','Cavanhaque','Cheia','Longa'],
+  acc:['Nenhum','Tapa-olho','Bandana','Óculos','Lenço','Cicatriz'],
+  build:['Magro','Médio','Forte'], height:['Baixo','Médio','Alto'],
+  color:[0x3d6f8f,0x8f3d6f,0x4f7f4a,0xc08a2e,0x5d5199,0x2f8a86,0xa6563a,0x3b3f45,0xd9ceb4,0x8f2a2a],
+  pantsColor:[0x3b2d24,0x1f1d1c,0x2e3540,0x4a5a38,0x6e5a3a,0x6a2f2a,0x8a8478]
+};
+const BUILD_S = [.86,1,1.18], HEIGHT_S = [.92,1,1.08];
+const lookKey = u => u.hair === undefined ? '' : [u.hair,u.hairColor,u.beard,u.acc].join('.');
+const sizeBody = (body,u) => { if (u.build !== undefined) body.scale.set(BUILD_S[u.build], HEIGHT_S[u.height], BUILD_S[u.build]); };
+function lookParts(u){
+  const c = u.hairColor, out = [cube(.06,.07,.02,0x17100b,-.1,1.95,.215), cube(.06,.07,.02,0x17100b,.1,1.95,.215)], k = u.hair;
+  const top = () => out.push(cube(.48,.15,.46,c,0,2.15,0));
+  if (!u.helm){
+    if (k === 1 || k === 5){ top(); out.push(cube(.47,.26,.08,c,0,2.0,-.21)); }
+    if (k === 2 || k === 3) top();
+    if (k === 4) out.push(cube(.1,.26,.46,c,0,2.23,0));
+    if (k === 5) out.push(cube(.22,.22,.22,c,0,2.26,-.22));
+    if (k === 6) out.push(cube(.68,.4,.6,c,0,2.22,-.05));
+  }
+  if (k === 2) out.push(cube(.5,.46,.12,c,0,1.92,-.22), cube(.07,.34,.3,c,-.245,1.97,-.05), cube(.07,.34,.3,c,.245,1.97,-.05));
+  if (k === 3) out.push(cube(.54,.84,.14,c,0,1.72,-.23), cube(.08,.62,.3,c,-.25,1.83,-.05), cube(.08,.62,.3,c,.25,1.83,-.05));
+  const b = u.beard;
+  if (b) out.push(cube(.24,.05,.04,c,0,1.83,.23));
+  if (b === 2) out.push(cube(.14,.14,.06,c,0,1.72,.22));
+  if (b >= 3) out.push(cube(.47,.18,.12,c,0,1.72,.18));
+  if (b === 4) out.push(cube(.28,.34,.1,c,0,1.52,.22));
+  const a = u.acc;
+  if (a === 1) out.push(cube(.13,.11,.03,0x14100e,.1,1.95,.232), cube(.456,.03,.436,0x14100e,0,2.01,0));
+  if (a === 2) out.push(cube(.5,.09,.48,0xa6362a,0,2.08,0), cube(.09,.22,.06,0xa6362a,.14,1.98,-.27));
+  if (a === 3) out.push(cube(.15,.11,.05,0x9fd3c7,-.1,1.95,.235), cube(.15,.11,.05,0x9fd3c7,.1,1.95,.235), cube(.462,.04,.442,0x3a2a1a,0,1.95,0));
+  if (a === 4) out.push(cube(.47,.2,.455,0x6e5a3a,0,1.77,.004));
+  if (a === 5) out.push(cube(.035,.24,.02,0xa3473a,-.1,1.92,.222));
+  return out;
+}
 function trunkShape(u){
-  return shape(['trunk',u.team,u.color,u.skin,u.armor,u.helm,u.pack].join(), () => {
+  return shape(['trunk',u.team,u.color,u.skin,u.armor,u.helm,u.pack,lookKey(u)].join(), () => {
     const a = ARMORS[u.armor], h = HELMS[u.helm], list = [
       a.color === null ? cube(.72,.82,.42,u.color,0,1.25,0) : cube(.82,.86,.5,a.color,0,1.25,0),
       cube(.44,.44,.42,u.skin,0,1.9,0)
     ];
     if (u.armor === 2 || u.armor === 5) for (const x of [-.48,.48]) list.push(cube(.34,.22,.46,a.color,x,1.66,0));
     if (u.armor === 4 || u.armor === 5) list.push(cube(.86,.14,.54,0x2c2620,0,.94,0));
-    if (!h) list.push(cube(.52,.18,.5,u.team==='guard'?0x4a5a66:u.team==='bandit'?0x8f2a20:0x4a3524,0,2.15,0));
+    if (u.hair !== undefined) list.push(...lookParts(u));
+    if (!h){ if (u.hair === undefined) list.push(cube(.52,.18,.5,u.team==='guard'?0x4a5a66:u.team==='bandit'?0x8f2a20:0x4a3524,0,2.15,0)); }
     else {
       list.push(cube(.56,.24,.54,h.color,0,2.15,0));
       if (u.helm === 1) list.push(cube(.56,.52,.2,h.color,0,1.9,-.2));
@@ -1213,8 +1281,8 @@ function trunkShape(u){
     return list;
   });
 }
-const legShape = pants => shape('leg'+pants, () => {
-  const c = PANTS[pants] ? PANTS[pants].color : 0x3b2d24, list = [cube(.27,.85,.3,c,0,-.42,0)];
+const legShape = (pants, own) => shape('leg'+pants+(own === undefined ? '' : ':'+own), () => {
+  const c = PANTS[pants] ? PANTS[pants].color : own === undefined ? 0x3b2d24 : own, list = [cube(.27,.85,.3,c,0,-.42,0)];
   if (pants === 2) list.push(cube(.33,.3,.4,0x5f676d,0,-.72,.03));
   return list;
 });
@@ -1232,11 +1300,11 @@ const BLADES = [
 const armShape = (color,weapon) => shape(['arm',color,weapon].join(), () => [cube(.2,.75,.22,color,0,-.34,0), ...(BLADES[weapon]||[])]);
 // pessoa parada em pé: corpo, pernas e braços num desenho só (em vez de cinco)
 function idleShape(u){
-  const key = ['idle',u.team,u.color,u.skin,u.armor,u.helm,u.pack,u.pants,u.held].join();
+  const key = ['idle',u.team,u.color,u.skin,u.armor,u.helm,u.pack,u.pants,u.held,lookKey(u),u.pantsColor].join();
   if (!shapes.has(key)){
     const root = new THREE.Group();
     const at = (geo,x,y) => { const m = new THREE.Mesh(geo, paint); m.position.set(x,y,0); root.add(m); return m; };
-    shapes.set(key, fuse([at(trunkShape(u),0,0), at(legShape(u.pants),-.2,.85), at(legShape(u.pants),.2,.85), at(armShape(u.color,u.held),.5,1.6), at(armShape(u.color,-1),-.5,1.6)], root));
+    shapes.set(key, fuse([at(trunkShape(u),0,0), at(legShape(u.pants,u.pantsColor),-.2,.85), at(legShape(u.pants,u.pantsColor),.2,.85), at(armShape(u.color,u.held),.5,1.6), at(armShape(u.color,-1),-.5,1.6)], root));
   }
   return shapes.get(key);
 }
@@ -1253,9 +1321,10 @@ function makeMesh(u){
     body.scale.set(1.15,1.15,1.15);
   } else {
     u.trunk = piece(trunkShape(u), body, 0,0,0, true);
-    for (const x of [-.2,.2]) u.legs.push(piece(legShape(u.pants), body, x,.85,0));
+    for (const x of [-.2,.2]) u.legs.push(piece(legShape(u.pants,u.pantsColor), body, x,.85,0));
     u.arm = piece(armShape(u.color,u.weapon), body, .5,1.6,0);
     u.arm2 = piece(armShape(u.color,-1), body, -.5,1.6,0);
+    sizeBody(body,u);
     if (u.boss) body.scale.set(1.35,1.35,1.35);
   }
   u.mesh = g; u.body = body; scene.add(g);
@@ -1265,7 +1334,7 @@ function makeMesh(u){
 }
 function dress(u){
   if (!u.trunk) return;
-  u.trunk.geometry = trunkShape(u); u.arm.geometry = armShape(u.color,u.weapon); u.arm2.geometry = armShape(u.color,-1); u.held = u.weapon; u.legs.forEach(l => l.geometry = legShape(u.pants));
+  u.trunk.geometry = trunkShape(u); u.arm.geometry = armShape(u.color,u.weapon); u.arm2.geometry = armShape(u.color,-1); u.held = u.weapon; u.legs.forEach(l => l.geometry = legShape(u.pants,u.pantsColor));
   u.still = false; u.lod = null; for (const m of [...u.legs, u.arm, u.arm2]) m.visible = true;
 }
 function makeUnit(o){
@@ -2282,7 +2351,7 @@ function tick(dt){
 }
 
 /* ================= Salvamento ================= */
-const KEEP = ['pack','name','x','z','hp','max','atk','def','tough','ath','mine','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','hot','hotCash','jailed','jailUntil'];
+const KEEP = ['pack','name','x','z','hp','max','atk','def','tough','ath','mine','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
 const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
 function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
@@ -2302,7 +2371,50 @@ function warmBuildings(){
     Q.dirty = true;
   } catch(e){}
 }
-function start(data, slot){
+/* ================= Jogo novo: história, personagem e início ================= */
+const STORIES = [
+  {id:'sozinho', name:'Sem nada', sum:'Sozinho · 25 moedas · quase sem equipamento', money:25, pos:[0,40],
+   text:'A sua caravana foi atacada de noite na estrada. Os saqueadores levaram os animais, a carga e quem não correu. Você escapou com a roupa do corpo e um pedaço de pau, andou três dias comendo o que achava e chegou à vila com umas poucas moedas costuradas na barra da camisa.',
+   unit:{weapon:0, pack:1, hunger:55, max:70, atk:5, def:5, tough:9, ath:10, mine:5, med:5}, inv:{pao:1, trapo:1}, hello:'Você chegou à vila só com a roupa do corpo.'},
+  {id:'dupla', name:'Dois contra o deserto', sum:'Dois personagens · 150 moedas · equipamento simples', money:150,
+   text:'O poço da fazenda secou de vez. Você e quem dividia o trabalho com você venderam o que restava, juntaram as moedas num saco só e prometeram que nenhum dos dois ia ficar para trás.',
+   unit:{weapon:1}, inv:{racao:3, kit:2}, mate:true, hello:'Vocês chegaram à cidade com quase nada.'},
+  {id:'minerador', name:'Minerador endividado', sum:'Sozinho · 60 moedas · bom de mineração, carrega mais', money:60,
+   text:'Você trabalhou anos numa mina onde a dívida crescia mais rápido que o salário. Quando o túnel desabou, ninguém contou quem saiu. Você pegou a mochila, três pedras de ferro e não olhou para trás.',
+   unit:{weapon:0, pack:2, max:85, atk:8, def:7, tough:15, ath:9, mine:28, med:6}, inv:{ferro:3, pao:3, trapo:2}, hello:'Você chegou à vila com a mochila e o minério que salvou.'},
+  {id:'guarda', name:'Ex-guarda', sum:'Sozinho · 40 moedas · luta melhor, pouca comida', money:40,
+   text:'Você era guarda numa cidade distante até se recusar a cumprir uma ordem que não dava para cumprir. Perdeu o posto, o soldo e o teto. Sobraram o colete, o facão e o que aprendeu no pátio de treino.',
+   unit:{weapon:1, armor:1, pack:1, max:90, atk:18, def:16, tough:15, ath:11, mine:5, med:8}, inv:{racao:1, trapo:2}, hello:'Você chegou à vila sem posto, mas ainda sabe lutar.'}
+];
+const storyOf = id => STORIES.find(o => o.id === id) || STORIES[1];
+const cleanName = t => String(t).replace(/[<>&"'`\\]/g,'').slice(0,14);
+const LOOK_KEYS = ['skin','color','hair','hairColor','beard','acc','pantsColor','build','height'];
+const isColor = k => k === 'skin' || k === 'color' || k === 'hairColor' || k === 'pantsColor';
+function randomLook(){
+  const o = {};
+  for (const k of LOOK_KEYS) o[k] = isColor(k) ? pick(LOOK[k]) : Math.floor(Math.random()*LOOK[k].length);
+  if (Math.random() < .6) o.acc = 0;
+  return o;
+}
+function newDraft(){ return Object.assign({story:'sozinho', name:pick(NAMES)}, randomLook(), {acc:0, build:1, height:1, hair:1, beard:0}); }
+// roupa e equipamento com que o personagem da história aparece (usado na prévia e no jogo)
+function draftUnit(d){
+  const st = storyOf(d.story), u = {team:'player', name:cleanName(d.name).trim() || pick(NAMES), armor:st.unit.armor||0, helm:0, pants:0, pack:st.unit.pack === undefined ? 1 : st.unit.pack, weapon:st.unit.weapon||0};
+  for (const k of LOOK_KEYS) u[k] = d[k];
+  return u;
+}
+function newSquad(d){
+  const st = storyOf(d.story), at = st.pos || [-1.5,6];
+  const a = recruitUnit(at[0], at[1], Object.assign(rollRecruit(), draftUnit(d), st.unit, {story:st.id, inv:{...st.inv}, x:at[0], z:at[1]}));
+  a.hp = a.max;
+  if (st.mate){
+    const b = recruitUnit(1.5,6);
+    while (b.name === a.name) b.name = pick(NAMES);
+    b.weapon = 0; dress(b); b.inv = {pao:3, trapo:3, kit:1};
+  }
+}
+
+function start(data, slot, draft){
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
   G.slot = slot || G.slot || 1;
   Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, floorView:'auto', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
@@ -2333,8 +2445,9 @@ function start(data, slot){
       const nu = makeUnit(o); if (nu.jailed != null && CELLS[nu.jailed]){ CELLS[nu.jailed].occ = nu.id; nu.down = true; nu.looted = true; } else nu.jailed = null;
     });
   } else {
-    const a = recruitUnit(-1.5,6), b = recruitUnit(1.5,6);
-    a.weapon = 1; b.weapon = 0; dress(a); dress(b); a.inv = {racao:3, kit:2}; b.inv = {pao:3, trapo:3, kit:1};
+    draft = draft || Object.assign(newDraft(), {story:'dupla'});
+    G.money = storyOf(draft.story).money;
+    newSquad(draft);
   }
   if (data && Array.isArray(data.candidates)) G.candidates = data.candidates;
   else for (let i=0;i<3;i++) G.candidates[i] = rollRecruit();
@@ -2344,7 +2457,7 @@ function start(data, slot){
   selected.add(squad()[0].id);
   cam.tx = squad()[0].x; cam.tz = squad()[0].z; cam.x = cam.tx; cam.z = cam.tz; cam.follow = false; streamWorld(true);
   hideIntro(); hideModal(); setSpeed(1); renderSquad(); hud(); placeCamera(); warmBuildings();
-  log(data ? 'Jogo carregado. Seu esquadrão está de volta.' : 'Vocês chegaram à cidade com quase nada.', GOLD);
+  log(data ? 'Jogo carregado. Seu esquadrão está de volta.' : storyOf(draft.story).hello, GOLD);
   log('Comece minerando a oeste da cidade e venda na loja.');
 }
 
@@ -2408,9 +2521,23 @@ Object.assign(ICON, {
 });
 const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[id]}</svg>`;
 const hex = n => '#'+n.toString(16).padStart(6,'0');
+function lookPortrait(u, helm, shirt, skin){
+  const c = hex(u.hairColor), k = u.hair, b = u.beard, a = u.acc;
+  const back = k === 3 ? `<path d="M10 40V17C12 1 36 1 38 17v23h-7V20H17v20z" fill="${c}"/>` : k === 2 ? `<path d="M11 30V17C13 2 35 2 37 17v13h-6V20H17v10z" fill="${c}"/>` : k === 6 ? `<circle cx="24" cy="17" r="16" fill="${c}"/>` : '';
+  const hair = helm ? `<path d="M12 20C11 1 37 1 36 20l-4 2c-3-6-13-6-16 0z" fill="${hex(helm.color)}" stroke="#14100c"/>`
+    : k === 0 ? '' : k === 4 ? `<path d="M21 3h6v13h-6z" fill="${c}"/>`
+    : `<path d="M13.5 19C12 5 36 5 34.5 19c-4-6-17-6-21 0z" fill="${c}"/>` + (k === 5 ? `<circle cx="24" cy="7" r="5" fill="${c}"/>` : '');
+  const beard = (b ? `<path d="M19 27.5h10" stroke="${c}" stroke-width="2.4"/>` : `<path d="M20 29h8" stroke="#3a1f16" stroke-width="1.5"/>`)
+    + (b === 2 ? `<path d="M21 30h6l-3 6z" fill="${c}"/>` : b === 3 ? `<path d="M15 27c2 3 5 2 9 2s7 1 9-2c1 12-19 12-18 0z" fill="${c}"/>` : b === 4 ? `<path d="M15 27c2 3 5 2 9 2s7 1 9-2c0 8-4 12-9 19-5-7-9-11-9-19z" fill="${c}"/>` : '');
+  const acc = a === 1 ? `<path d="M14 17l20 4" stroke="#14100e" stroke-width="1.5"/><rect x="25" y="17" width="7" height="6" fill="#14100e"/>`
+    : a === 2 ? `<path d="M13 13h22v4H13z" fill="#a6362a"/>` : a === 3 ? `<path d="M14 20h20" stroke="#3a2a1a" stroke-width="2"/><rect x="16" y="17" width="7" height="6" fill="#9fd3c7" stroke="#14100c"/><rect x="25" y="17" width="7" height="6" fill="#9fd3c7" stroke="#14100c"/>`
+    : a === 4 ? `<path d="M14 24c5 3 15 3 20 0v7c-3 7-17 7-20 0z" fill="#6e5a3a"/>` : a === 5 ? `<path d="M19 15l-3 13" stroke="#a3473a" stroke-width="1.6"/>` : '';
+  return `<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#2d2822"/>${back}<path d="M4 48c1-12 9-15 20-15s19 3 20 15z" fill="${shirt}"/><rect x="19" y="28" width="10" height="9" fill="${skin}"/><rect x="14" y="10" width="20" height="25" rx="8" fill="${skin}"/><path d="M24 10h2c5 0 8 3 8 8v9c0 5-3 8-8 8h-2z" fill="#000" opacity=".14"/><path d="M18 20h4M26 20h4" stroke="#17100b" stroke-width="2.4"/>${beard}${acc}${hair}</svg>`;
+}
 function portrait(u){
   let h = 0; for (const c of u.name) h = (h*31 + c.charCodeAt(0)) % 997;
   const helm = HELMS[u.helm||0], shirt = hex(u.armor ? ARMORS[u.armor].color : u.color), skin = hex(u.skin), cloth = ['#4a3524','#6e5a3a','#3d4448','#7a3328'][h%4];
+  if (u.hair !== undefined) return lookPortrait(u, helm, shirt, skin);
   const face = [
     `<path d="M14 25c5 4 15 4 20 0v6c-3 7-17 7-20 0z" fill="${cloth}"/>`,
     `<path d="M16 28c4 3 12 3 16 0-1 10-15 10-16 0z" fill="#2c2018"/><path d="M20 29h8" stroke="${skin}" stroke-width="1.5"/>`,
@@ -2485,6 +2612,39 @@ const SKILLS = [['atk','Ataque'],['def','Defesa'],['tough','Resistência'],['ath
 const wsRow = u => { const v = (u.ws && u.ws[WCLS[u.weapon]]) || 0; return `<div class="skill"><span>${WCLS[u.weapon]}</span><span class="bar"><i style="width:${Math.min(100,v/WS_CAP*100)}%;background:var(--good)"></i></span><output>${Math.floor(v)}</output></div>`; };
 const skillRows = u => wsRow(u) + SKILLS.map(([k,n]) => `<div class="skill"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,u[k])}%;background:var(--rust)"></i></span><output>${Math.floor(u[k])}</output></div>`).join('');
 
+// prévia 3D do personagem na tela de criação (desenho próprio, só enquanto a tela está aberta)
+let PV = null;
+function mountPreview(){
+  const box = $('pvbox'); if (!box) return;
+  const u = draftUnit(ui.draft);
+  if (!PV){
+    try {
+      const r = new THREE.WebGLRenderer({antialias:true, alpha:true}); r.setPixelRatio(Math.min(2, window.devicePixelRatio||1)); r.setSize(220,260,false);
+      const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(30, 220/260, .1, 30); cm.position.set(0,1.75,5.2); cm.lookAt(0,1.22,0);
+      sc.add(new THREE.HemisphereLight(0xfff0dd, 0x6a4a30, .8)); const l = new THREE.DirectionalLight(0xffe2b8, .75); l.position.set(2,4,3); sc.add(l);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(.95,1.05,.12,24), new THREE.MeshLambertMaterial({color:0x6a5238})); base.position.y = -.07; sc.add(base);
+      const g = new THREE.Group(); sc.add(g);
+      PV = {r, sc, cm, g, ang:.3, held:false, drag:null, on:false, last:0};
+      const el = r.domElement; el.className = 'pvc'; el.setAttribute('aria-label','Prévia do personagem. Arraste para girar');
+      el.addEventListener('pointerdown', e => { PV.held = true; PV.drag = e.clientX; el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointermove', e => { if (PV.drag === null) return; PV.ang += (e.clientX-PV.drag)*.02; PV.drag = e.clientX; });
+      el.addEventListener('pointerup', () => PV.drag = null); el.addEventListener('pointercancel', () => PV.drag = null);
+    } catch(e){ box.innerHTML = portrait(u); return; }
+  }
+  box.appendChild(PV.r.domElement);
+  if (PV.draft !== ui.draft){ PV.draft = ui.draft; PV.held = false; }
+  const g = PV.g, body = new THREE.Group(); while (g.children.length) g.remove(g.children[0]); g.add(body);
+  piece(trunkShape(u), body, 0,0,0); for (const x of [-.2,.2]) piece(legShape(0,u.pantsColor), body, x,.85,0);
+  piece(armShape(u.color,u.weapon), body, .5,1.6,0); piece(armShape(u.color,-1), body, -.5,1.6,0); sizeBody(body,u);
+  if (!PV.on){ PV.on = true; requestAnimationFrame(spinPreview); }
+}
+function spinPreview(now){
+  if (!PV.r.domElement.isConnected || $('modal').hidden){ PV.on = false; PV.last = 0; return; }
+  requestAnimationFrame(spinPreview);
+  const dt = now - PV.last; if (PV.last && dt < 32) return; PV.last = now;
+  if (!PV.held) PV.ang = .55*Math.sin(now*.0007);
+  PV.g.rotation.y = PV.ang; PV.r.render(PV.sc, PV.cm);
+}
 // peças dos menus: cabeçalho fixo (com voltar), linha de opção e seletor de botões
 const mhead = (name, sub, root) => `<div class="mhead">${!root && G.running ? '<button data-a="pause" aria-label="Voltar">‹</button>' : ''}<div><h2>${name}</h2>${sub ? '<small>'+sub+'</small>' : ''}</div><button data-a="close" aria-label="Fechar">✕</button></div>`;
 const seg = (list, cur, prefix) => '<div class="seg'+(list.length > 4 ? ' six' : '')+'">' + list.map(([v,n]) => `<button data-a="${prefix}${v}" aria-pressed="${String(v) === String(cur)}"${String(v) === String(cur) ? ' class="on"' : ''}>${n}</button>`).join('') + '</div>';
@@ -2515,6 +2675,33 @@ function draw(){
         + row('Nomes', 'Sobre os seus personagens', seg([['1','Mostrar'],['0','Esconder']], Q.names ? '1' : '0', 'names-'));
     }
     showWin(mhead('Configurações') + '<div class="mtabs">' + seg([['som','Som'],['graf','Gráficos'],['tela','Tela']], tab, 'tab-') + '</div>' + body, 'menu');
+  } else if (view === 'story'){
+    const d = ui.draft, cur = storyOf(d.story);
+    showWin(mhead('Escolha a sua história', 'Passo 1 de 3 · Jogo '+ui.slot, true)
+      + '<div class="stories">' + STORIES.map(o => `<button data-a="st-${o.id}" aria-pressed="${o === cur}"${o === cur ? ' class="on"' : ''}><b>${o.name}</b><small>${o.sum}</small></button>`).join('') + '</div>'
+      + `<p class="tale">${cur.text}</p>`
+      + '<div class="cfoot"><button data-a="cancel-new">Cancelar</button><button class="primary" data-a="story-next">Criar personagem</button></div>', 'menu story');
+  } else if (view === 'creator'){
+    const d = ui.draft;
+    const swatch = k => '<div class="sw">' + LOOK[k].map((c,i) => `<button data-a="lk-${k}-${i}" style="background:${hex(c)}" aria-label="Cor ${i+1}" aria-pressed="${d[k] === c}"${d[k] === c ? ' class="on"' : ''}></button>`).join('') + '</div>';
+    const list = k => seg(LOOK[k].map((n,i) => [i,n]), d[k], 'lk-'+k+'-');
+    showWin(mhead('Seu personagem', 'Passo 2 de 3 · '+storyOf(d.story).name, true)
+      + '<div class="crt"><div class="pv"><div id="pvbox"></div><button data-a="rnd">Sortear visual</button></div><div class="opts">'
+      + row('Nome', '', `<div class="namebox"><input id="cname" type="text" maxlength="14" autocomplete="off" aria-label="Nome do personagem" value="${d.name}"><button data-a="rndname">Sortear</button></div>`)
+      + row('Pele', '', swatch('skin')) + row('Corpo', '', list('build')) + row('Altura', '', list('height'))
+      + row('Cabelo', '', list('hair')) + row('Cor do cabelo', 'Também vale para a barba', swatch('hairColor'))
+      + row('Barba', '', list('beard')) + row('Acessório', '', list('acc'))
+      + row('Camisa', '', swatch('color')) + row('Calça', '', swatch('pantsColor'))
+      + '</div></div><div class="cfoot"><button data-a="char-back">Voltar</button><button class="primary" data-a="char-save">Salvar personagem</button></div>', 'menu creator');
+    mountPreview();
+  } else if (view === 'ready'){
+    const d = ui.draft, st = storyOf(d.story), u = draftUnit(d);
+    const things = [WEAPONS[u.weapon].name, u.armor ? ARMORS[u.armor].name : '', u.pack ? PACKS[u.pack].name : '', ...Object.entries(st.inv).map(([id,n]) => n+'× '+ITEMS[id].name)].filter(Boolean).join(', ');
+    showWin(mhead('Tudo pronto', 'Passo 3 de 3 · Personagem salvo', true)
+      + '<div class="crt"><div class="pv"><div id="pvbox"></div></div><div class="sumup">'
+      + `<h3>${d.name}</h3><p class="tale">${st.text}</p><p><b>${st.name}</b> · ${st.money} moedas${st.mate ? ' · um parceiro de estrada vai com você' : ''}</p><p><small>Leva: ${things}.</small></p>`
+      + '</div></div><div class="cfoot"><button data-a="edit">Editar personagem</button><button class="primary" data-a="begin">Iniciar</button></div>', 'menu creator');
+    mountPreview();
   } else if (view === 'pause'){
     showWin(mhead('Jogo pausado', 'Jogo '+(G.slot||1)+' · Dia '+G.day+' · '+G.money+' moedas', true)
       + '<div class="mlist"><button class="primary wide" data-a="close">Continuar</button>'
@@ -2524,7 +2711,7 @@ function draw(){
   } else if (view === 'slots'){
     const rows = SAVESLOTS.map(i => { const v = readSave(i), cur = G.running && (G.slot||1) === i;
       if (ui.delAsk === i) return '<div class="save ask"><span><b>Apagar o jogo '+i+'?</b><small>Não dá para desfazer.</small></span><button class="danger" data-a="delyes" data-s="'+i+'">Apagar</button><button data-a="delno">Cancelar</button></div>';
-      return '<div class="save'+(cur ? ' cur' : '')+'"><span><b>Jogo '+i+(cur ? ' · em uso' : '')+'</b><small>'+(v ? 'Dia '+v.day+' · '+v.money+' moedas · '+v.squad.length+' no esquadrão'+(v.at ? ' · '+new Date(v.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '') : 'Vazio')+'</small></span>'
+      return '<div class="save'+(cur ? ' cur' : '')+'"><span><b>Jogo '+i+(cur ? ' · em uso' : '')+'</b><small>'+(v ? v.squad[0].name+' · Dia '+v.day+' · '+v.money+' moedas · '+v.squad.length+' no esquadrão'+(v.at ? ' · '+new Date(v.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '') : 'Vazio')+'</small></span>'
         + (v ? '<button class="primary" data-a="load" data-s="'+i+'">'+(cur ? 'Recarregar' : 'Carregar')+'</button><button data-a="delask" data-s="'+i+'" aria-label="Apagar o jogo '+i+'">✕</button>' : '<button data-a="new" data-s="'+i+'">Novo jogo</button>')+'</div>'; }).join('');
     showWin(mhead('Jogos salvos', G.running ? 'O jogo atual é salvo antes de abrir outro.' : '') + rows, 'menu');
   } else if (view === 'talk'){
@@ -2610,7 +2797,7 @@ function draw(){
       body = `<div class="kinv"><div class="kequip" data-drop="gear">${['h','k','w','a','p'].map(gear).join('')}<div class="kdoll">${dollSvg(u)}</div></div>`
         + `<section><h3><span>Mochila</span><span>${L}/${C} kg</span></h3><div class="capbar${L>C*.85?' hot':''}"><i style="width:${Math.min(100,L/C*100)}%"></i></div>${grid('me', stacks(u), null, 8)}<small class="prot">Proteção ${Math.round(protection(u)*100)}%${PACKS[u.pack] ? ' · '+PACKS[u.pack].name : ' · sem mochila'}</small></section></div><div class="foot">${info(buttons)}</div>`;
     } else {
-      body = skillRows(u) + (PARTS.every((n,i) => limb(u,i) > .99) && !(u.bleed > .05) ? '' : '<h3><span>Ferimentos</span></h3>' + (u.bleed > .05 ? `<p style="color:#ff9a85"><b>Sangrando</b> (${u.bleed.toFixed(1)} de vida por segundo). Trate com curativo ou fique em repouso.</p>` : '') + PARTS.map((n,i) => `<div class="skill"><span>${n}${u.scars && u.scars[i] > .01 ? ' <em>(sequela)</em>' : ''}</span><span class="bar"><i style="width:${limb(u,i)*100}%;background:${partColor(limb(u,i))}"></i></span><output>${Math.round(limb(u,i)*100)}%</output></div>`).join('')
+      body = skillRows(u) + (u.story ? `<h3><span>História · ${storyOf(u.story).name}</span></h3><p><small>${storyOf(u.story).text}</small></p>` : '') + (PARTS.every((n,i) => limb(u,i) > .99) && !(u.bleed > .05) ? '' : '<h3><span>Ferimentos</span></h3>' + (u.bleed > .05 ? `<p style="color:#ff9a85"><b>Sangrando</b> (${u.bleed.toFixed(1)} de vida por segundo). Trate com curativo ou fique em repouso.</p>` : '') + PARTS.map((n,i) => `<div class="skill"><span>${n}${u.scars && u.scars[i] > .01 ? ' <em>(sequela)</em>' : ''}</span><span class="bar"><i style="width:${limb(u,i)*100}%;background:${partColor(limb(u,i))}"></i></span><output>${Math.round(limb(u,i)*100)}%</output></div>`).join('')
         + '<p><small>Braço direito ferido reduz acerto e dano. Pernas feridas deixam a pessoa mais lenta; sem as duas, rasteja. Golpe forte na cabeça ou no peito nocauteia. Quem está caído e sangrando morre se ninguém tratar.</small></p>');
     }
     showWin(head(u.name, status(u)+', vida '+Math.round(u.hp)+' de '+u.max, portrait(u)) + tabs(squad()) + nav + body, 'wide');
@@ -2727,7 +2914,16 @@ const onAct = e=>{
   const b = e.target.closest('button'); if (!b || !b.dataset.a) return;
   const a = b.dataset.a;
   const sl = Number(b.dataset.s) || 0;
-  if (a === 'new'){ if (G.running) save(); return start(null, sl || G.slot || 1); }
+  if (a === 'new'){ if (G.running) save(); return openWin('story', {slot:sl || G.slot || 1, draft:newDraft()}); }
+  if (a === 'cancel-new') return leaveNew();
+  if (a.startsWith('st-')){ ui.draft.story = a.slice(3); return draw(); }
+  if (a === 'story-next' || a === 'edit'){ ui.view = 'creator'; draw(); $('card').scrollTop = 0; return; }
+  if (a === 'char-back'){ ui.view = 'story'; draw(); $('card').scrollTop = 0; return; }
+  if (a === 'char-save'){ ui.draft.name = cleanName(ui.draft.name).trim() || pick(NAMES); ui.view = 'ready'; draw(); $('card').scrollTop = 0; return; }
+  if (a.startsWith('lk-')){ const [,k,i] = a.split('-'); ui.draft[k] = isColor(k) ? LOOK[k][Number(i)] : Number(i); return draw(); }
+  if (a === 'rnd'){ Object.assign(ui.draft, randomLook()); return draw(); }
+  if (a === 'rndname'){ let n = pick(NAMES); while (n === ui.draft.name) n = pick(NAMES); ui.draft.name = n; return draw(); }
+  if (a === 'begin'){ if (G.running) save(); start(null, ui.slot, ui.draft); return save(); }
   if (a === 'load'){ if (G.running) save(); const d = readSave(sl || latestSlot()); return d ? start(d, sl || latestSlot()) : title(); }
   if (a === 'config') return openWin('config', {tab:'som'});
   if (a.startsWith('tab-')){ ui.tab = a.slice(4); draw(); $('card').scrollTop = 0; return; }
@@ -2742,7 +2938,7 @@ const onAct = e=>{
   if (a === 'delyes'){ try { localStorage.removeItem(slotKey(sl)); } catch(e){} ui.delAsk = 0; if (G.running && (G.slot||1) === sl) save(); return draw(); }
   if (a === 'help') return help();
   if (a === 'title') return title();
-  if (a === 'close') return closeModal();
+  if (a === 'close') return ['story','creator','ready'].includes(ui.view) || (!G.running && !introOn) ? leaveNew() : closeModal();
   if (/^(fps|shadows|names|gfx|cap|set)-/.test(a)){
     if (a.startsWith('fps-')) Q.fps = a === 'fps-1';
     else if (a.startsWith('shadows-')){ Q.noSh = a === 'shadows-0'; applyQuality(); }
@@ -2818,6 +3014,9 @@ const onAct = e=>{
   settle(); hud(); draw();
 };
 $('card').addEventListener('click', onAct); $('intro').addEventListener('click', onAct);
+$('card').addEventListener('input', e => { if (e.target.id === 'cname'){ const v = cleanName(e.target.value); if (v !== e.target.value) e.target.value = v; ui.draft.name = v; } });
+// desistir de um jogo novo: volta para o jogo em andamento ou para a tela inicial
+function leaveNew(){ if (G.running) return closeModal(); hideModal(); title(); }
 let dragged = null;
 $('card').addEventListener('dragstart', e => { const s = e.target.closest('[data-side]'); if (!s) return; dragged = {side:s.dataset.side, id:s.dataset.id}; e.dataTransfer.setData('text/plain', s.dataset.id); });
 $('card').addEventListener('dragover', e => { if (dragged && e.target.closest('[data-drop]')) e.preventDefault(); });

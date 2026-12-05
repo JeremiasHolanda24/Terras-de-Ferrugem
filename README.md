@@ -11,6 +11,7 @@ Jogo 3D de mundo aberto, visto de cima e inspirado em Kenshi. Você comanda um p
 - **Combate estilo Kenshi:** bloqueio, esquiva, sangramento, ataduras, ferimentos em membros, nocaute e cicatrizes.
 - **Seu grupo:** inventário por grade, equipamentos, habilidades de arma e de medicina, e recrutamento de gente nova. Segure o dedo num personagem para curar, carregar, ver o inventário ou atacar.
 - **Mapa grande:** 500 × 500 m carregado aos poucos, com relevo, acampamentos, veios de minério e ruínas.
+- **Jogo novo:** escolha entre quatro histórias de começo e personalize o personagem (nome, pele, corpo, altura, cabelo, barba, acessório e roupas) antes de entrar no mundo.
 - **Salvamento automático** no navegador.
 
 ## Como jogar
