@@ -505,7 +505,7 @@ const CONE4 = new THREE.ConeGeometry(1,1,4), CYL12 = new THREE.CylinderGeometry(
 function roofParts(list,x,z,w,d,y0,style,c,wallc){
   if (style === 'gable'){
     const run = d/2+.55, th = .5, L = run/Math.cos(th), ry = Math.tan(th)*run;
-    for (const e of [-1,1]) list.push(part(CUBE,c,x,y0+ry/2+.1,z+e*run/2,w+1,.22,L,e*th,0,0));
+    for (const e of [-1,1]) list.push(part(CUBE,c,x,y0+ry/2-.25,z+e*run/2,w+1,.22,L,e*th,0,0)); // a água do telhado desce até encostar no topo da parede
     for (let k=0, n=Math.floor(ry/.55); k<n; k++){ const h = (k+.5)*.55, dd = Math.max(.5, d-2*h/Math.tan(th)); for (const e of [-1,1]) list.push(cube(.3,.55,dd,wallc,x+e*(w/2+.02),y0+h,z)); }
   } else if (style === 'hip'){
     const h = Math.min(w,d)*.42+.7;
