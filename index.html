@@ -1091,7 +1091,7 @@ function loadChunk(c){
   if (c.on) return; c.on = true;
   for (const L of [c.parts, c.flats]) for (const p of L) if (!p.hd){ p.hd = 1; const h = hAt(p.x,p.z); if (h) p.y += h + (L === c.flats ? .1 : 0); }
   const mk = (list,cast) => { const m = new THREE.Mesh(bake(list), paint); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; };
-  if (c.parts.length) c.mesh = mk(c.parts,true);
+  if (c.parts.length) c.mesh = mk(c.parts,false); // o mundo aberto não projeta sombra: poupa a passada de sombras
   if (c.flats.length) c.fmesh = mk(c.flats,false);
   c.crates.forEach(k => k.mesh.visible = true);
 }
@@ -3367,10 +3367,10 @@ function frame(now){
   const light = clamp(.5 - Math.cos(G.time*6.283)*.9, 0, 1);
   sky.copy(night).lerp(day, light); scene.fog.color.copy(sky);
   hemi.intensity = .38 + light*.34; sun.intensity = .18 + light*.7;
-  const size = clamp(Math.round(d/8)*8, 24, 80), sc = sun.shadow.camera;
+  const size = clamp(Math.round(d/8)*8, 24, 64), sc = sun.shadow.camera;
   if (sc.right !== size){ sc.left = sc.bottom = -size; sc.right = sc.top = size; sc.updateProjectionMatrix(); Q.dirty = true; }
-  // sombras: a cada quadro no nível alto, quadro sim e quadro não no médio
-  const every = Q.mode === 'custom' ? 2 : (Q.level === 3 ? 1 : 2) * (Q.hz >= 100 ? 2 : 1); // em tela de alta frequência a sombra atualiza menos vezes
+  // sombras: refeitas a cada 2 quadros no nível alto e a cada 3 nos demais (a posição dos personagens acompanha o quadro, só a sombra atrasa um pouco)
+  const every = Q.mode === 'custom' ? 3 : (Q.level === 3 ? 2 : 3) * (Q.hz >= 100 ? 2 : 1); // em tela de alta frequência a sombra atualiza menos vezes
   renderer.shadowMap.needsUpdate = Q.dirty || (++Q.frame % every === 0); Q.dirty = false;
   sun.position.set(cam.x+35, 60+cam.gy, cam.z+20); sun.target.position.set(cam.x,cam.gy,cam.z);
   if (orderMark.visible && (orderMark.life -= dt) <= 0) orderMark.visible = false;
