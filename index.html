@@ -1627,6 +1627,54 @@ function groundWalk(u, target, stop, dt){
 }
 
 /* ---------- Combate ---------- */
+/* ---------- Som (sintetizado na hora, sem arquivos) ---------- */
+const SFX = (() => {
+  let ac = null, master = null, nb = null, wind = null, on = true; const last = {};
+  try { on = localStorage.getItem('ferrugem-som') !== '0'; } catch(e){}
+  function ctx(){
+    if (!ac){
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .55; master.connect(ac.destination);
+        nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+      } catch(e){ ac = null; return null; }
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  const env = (g, t0, a, r, peak) => { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0+a); g.gain.exponentialRampToValueAtTime(.0001, t0+a+r); };
+  function tone(type, f0, f1, dur, vol, at=0){ const t0 = ac.currentTime+at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0,t0); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1), t0+dur); env(g,t0,.004,dur,vol); o.connect(g); g.connect(master); o.start(t0); o.stop(t0+dur+.05); }
+  function noise(fc, q, dur, vol, at=0, type='bandpass'){ const t0 = ac.currentTime+at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; f.type = type; f.frequency.value = fc; f.Q.value = q; env(g,t0,.003,dur,vol); s.connect(f); f.connect(g); g.connect(master); s.start(t0, Math.random()*.5); s.stop(t0+dur+.05); }
+  const SND = {
+    pick:  v => { tone('square', 900, 260, .09, .22*v); noise(3200, 1.5, .08, .35*v); tone('sine', 140, 70, .12, .3*v); },
+    hit:   v => { noise(1800, .8, .09, .45*v); tone('triangle', 220, 70, .14, .4*v); },
+    slash: v => { noise(5200, .7, .14, .35*v); tone('sawtooth', 700, 300, .08, .1*v); noise(900, 1, .1, .3*v, .03); },
+    miss:  v => { noise(2400, 1.2, .16, .16*v, 0, 'highpass'); },
+    block: v => { tone('square', 1500, 1100, .16, .16*v); tone('square', 2250, 1700, .12, .09*v); noise(4000, 2, .06, .3*v); },
+    hurt:  v => { tone('sawtooth', 260, 120, .2, .22*v); },
+    thud:  v => { tone('sine', 110, 45, .22, .5*v); noise(300, .8, .12, .3*v); },
+    click: v => { tone('square', 520, 420, .05, .1*v); }
+  };
+  function startWind(){
+    if (wind || !ac) return;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
+    s.buffer = nb; s.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .6; g.gain.value = .05;
+    l.frequency.value = .09; lg.gain.value = .03; l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(master); s.start(); l.start(); wind = g;
+  }
+  return {
+    get on(){ return on; },
+    toggle(){ on = !on; try { localStorage.setItem('ferrugem-som', on ? '1' : '0'); } catch(e){} if (on) this.unlock(); if (master) master.gain.value = on ? .55 : 0; return on; },
+    unlock(){ if (on && ctx()){ master.gain.value = .55; startWind(); } },
+    // toca um som no ponto do mundo; some com a distância da câmera
+    play(name, x, z){
+      if (!on || !ac || ac.state !== 'running') return;
+      const d = Math.hypot((x === undefined ? cam.x : x) - cam.x, (z === undefined ? cam.z : z) - cam.z), v = 1 - d/48; if (v <= 0) return;
+      const now = ac.currentTime; if (now - (last[name]||0) < .06) return; last[name] = now;
+      try { SND[name](v*v); } catch(e){}
+    }
+  };
+})();
+addEventListener('pointerdown', () => SFX.unlock(), {once:false, passive:true});
+addEventListener('keydown', () => SFX.unlock(), {passive:true});
 function strike(a,b){
   a.swing = 1; a.combatT = 6; b.combatT = 6;
   if (a.team === 'player' && b.team === 'civil') crime(a, 1, 'agressão', false, b);
@@ -1638,17 +1686,17 @@ function strike(a,b){
     const bws = (b.ws && b.ws[WCLS[b.weapon]]) || 0, ar = (limb(b,3)*.4 + limb(b,4)*.6), lg = (limb(b,5) + limb(b,6))/2;
     const wd = clamp(.3 + (b.ath - b.def)*.02 - heaviness(b)*2, .08, .75) * (.35 + .65*lg);
     const wb = clamp(.4 + (b.def - 10)*.01 + bws*.004, .15, .8) * (.35 + .65*ar);
-    if (Math.random() < wd/(wd+wb)){ b.dodge = .28; gain(b,'ath',.5); gain(b,'def',.2); pop(b,'esquivou','#cfd8dc'); return; }
+    if (Math.random() < wd/(wd+wb)){ b.dodge = .28; gain(b,'ath',.5); gain(b,'def',.2); pop(b,'esquivou','#cfd8dc'); SFX.play('miss',a.x,a.z); return; }
     b.guard = .35; gain(b,'def',.6);
     if (WEAPONS[a.weapon].dmg >= 60 && Math.random() < .35){ soak = .4; pop(b,'guarda quebrada','#ffd08a'); }
-    else { pop(b,'bloqueou','#cfd8dc'); return; }
+    else { pop(b,'bloqueou','#cfd8dc'); SFX.play('block',b.x,b.z); return; }
   }
   let dmg = WEAPONS[a.weapon].dmg * (1 + a.atk/60 + ws/120) * rand(.75,1.2) * soak;
   if (a.team==='beast') dmg = 13*rand(.8,1.25);
   else dmg *= .65 + .35*limb(a,4);
   if (a.team==='player' && a.hunger <= 0) dmg *= .6;
   dmg *= 1 - protection(b);
-  b.hp -= dmg; b.hurt = .32;
+  b.hp -= dmg; b.hurt = .32; SFX.play(a.weapon === 0 || a.team === 'beast' ? 'hit' : 'slash', b.x, b.z); if (b.team === 'player') SFX.play('hurt', b.x, b.z);
   if (a.team === 'bandit' && (b.team === 'guard' || b.team === 'civil')) a.alarm = 40;
   // moradores e criminosos presos pelos guardas são só derrubados, nunca mortos
   if (b.team === 'civil'){ if (b.hp < -b.max*.25) b.hp = -b.max*.25; } else if (a.team === 'guard' && (b.wanted || b.team === 'bandit') && b.hp < -b.max*.2) b.hp = -b.max*.2;
@@ -1874,7 +1922,7 @@ function act(u,dt){
     if (u.floor || dist(u,n) > 3.4){ walk(u,n,3.3,dt); if (u.stuck) finish(); return; }
     if (!room(u,n.kind)){ log(u.name+': mochila cheia. Venda o minério na loja.', GOLD); u.order = null; return; }
     u.face = Math.atan2(n.x-u.x, n.z-u.z);
-    if (u.swing < .1) u.swing = 1;
+    if (u.swing < .1){ u.swing = 1; setTimeout(() => SFX.play('pick', n.x, n.z), 260); }
     u.work += dt*(1+u.mine/30); gain(u,'mine',dt*.12);
     if (u.work >= 4){ u.work = 0; give(u,n.kind,1); pop(u,'+1 '+n.kind,'#bfeee0'); }
     return;
@@ -2356,7 +2404,7 @@ function draw(){
       +`<button data-a="fps"${Q.fps?' class="on"':''}>Mostrar FPS</button></div><h2>Limite de FPS</h2><p>Limitar a 30 ou 60 quadros por segundo economiza bateria e esquenta menos.</p><div class="actions">`+[[0,'Sem limite'],[60,'60 FPS'],[30,'30 FPS']].map(([v,n]) => `<button data-a="cap-${v}"${Q.cap===v?' class="on"':''}>${n}</button>`).join('')+`</div><div class="actions"><button class="primary" data-a="close">Voltar</button><button data-a="askNew">Novo jogo</button></div>`);
   } else if (view === 'pause'){
     showWin('<h2>Menu</h2><p>Jogo '+(G.slot||1)+' · Dia '+G.day+' · '+G.money+' moedas'+(ui.saved ? ' · <b style="color:var(--good)">salvo</b>' : '')+'</p><div class="actions">'
-      +'<button class="primary" data-a="close">Voltar ao jogo</button><button data-a="savenow">Salvar agora</button><button data-a="slots">Jogos salvos</button><button data-a="shtoggle">Sombras: '+(Q.noSh ? 'desligadas' : 'ligadas')+'</button><button data-a="help">Como jogar e desempenho</button><button data-a="quit" class="danger">Salvar e sair para a tela inicial</button></div>');
+      +'<button class="primary" data-a="close">Voltar ao jogo</button><button data-a="savenow">Salvar agora</button><button data-a="slots">Jogos salvos</button><button data-a="sound">Som: '+(SFX.on ? 'ligado' : 'desligado')+'</button><button data-a="shtoggle">Sombras: '+(Q.noSh ? 'desligadas' : 'ligadas')+'</button><button data-a="help">Como jogar e desempenho</button><button data-a="quit" class="danger">Salvar e sair para a tela inicial</button></div>');
   } else if (view === 'slots'){
     const rows = SAVESLOTS.map(i => { const v = readSave(i), cur = G.running && (G.slot||1) === i;
       if (ui.delAsk === i) return '<div class="info"><span>Apagar o jogo '+i+'? Não dá para desfazer.</span><button class="danger" data-a="delyes" data-s="'+i+'">Apagar</button><button data-a="delno">Cancelar</button></div>';
@@ -2565,6 +2613,7 @@ const onAct = e=>{
   const sl = Number(b.dataset.s) || 0;
   if (a === 'new'){ if (G.running) save(); return start(null, sl || G.slot || 1); }
   if (a === 'load'){ if (G.running) save(); const d = readSave(sl || latestSlot()); return d ? start(d, sl || latestSlot()) : title(); }
+  if (a === 'sound'){ SFX.toggle(); return draw(); }
   if (a === 'shtoggle'){ Q.noSh = !Q.noSh; applyQuality(); try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, names:Q.names, nosh:Q.noSh})); } catch(e){} return draw(); }
   if (a === 'pause'){ ui.saved = false; return openWin('pause'); }
   if (a === 'savenow'){ save(); ui.saved = true; return draw(); }
