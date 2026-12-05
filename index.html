@@ -576,7 +576,8 @@ function building(b){
   const up = bw(b,-w/4,-d/2+.45), upool = bw(b,-w/4+.4,.3);
   upper.push(cube(.4,.4,.4,0xffdf9a,up.x,FH+1.7,up.z)); LIGHT.count++;
   b.top = mount(top); b.upper = mount(upper); b.roof = mount(roof); b.level = 2;
-  b.upper.add(new THREE.Mesh(poolGeo([{x:upool.x,z:upool.z,r:3.4,y:FH+.1}]), poolMat));
+  // brilho da lanterna do 2º andar: só aparece com alguém lá em cima (de fora ele vazava pela parede e ficava flutuando)
+  b.pool = new THREE.Mesh(poolGeo([{x:upool.x,z:upool.z,r:Math.min(3.4,Math.min(w,d)/2-.6),y:FH+.1}]), poolMat); b.pool.visible = false; b.upper.add(b.pool);
 }
 BUILDINGS.forEach(building);
 function counter(b,lx,width){
@@ -3253,7 +3254,7 @@ function animate(dt){
   if ((PW.ledT -= dt) <= 0){ PW.ledT = .3; for (const m of MACH) if (m.led){ const k = ledMat[machState(m).led]; if (m.led.material !== k) m.led.material = k; } }
   for (const b of BUILDINGS){
     const lv = levelOf(b); if (lv === b.level && b.top.visible === lv >= 1) continue;
-    b.level = lv; b.top.visible = b.upper.visible = lv >= 1; b.roof.visible = lv === 2; if (b.inner) b.inner.visible = lv < 2; Q.dirty = true;
+    b.level = lv; b.top.visible = b.upper.visible = lv >= 1; b.roof.visible = lv === 2; if (b.inner) b.inner.visible = lv < 2; if (b.pool) b.pool.visible = lv === 1; Q.dirty = true;
   }
   const dark = isNight();
   BEDS.forEach(k => { if (k.npc) k.npc.fig.g.visible = k.npc.always || dark; });
