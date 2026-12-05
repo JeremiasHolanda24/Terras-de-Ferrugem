@@ -182,6 +182,42 @@ button.slot:hover{background:#2a241b}
   .orders{grid-template-columns:repeat(3,minmax(0,1fr))} .orders button{min-height:30px} .orders span{display:none}
   #squad{order:0;flex:1}
 }
+/* menus: pausa, configurações, jogos salvos e ajuda */
+.card.menu{width:min(440px,100%);padding:0 14px 14px;gap:8px;background:linear-gradient(#221b14,#191613 120px);border-color:#6a5238;border-top:3px solid var(--rust);box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.card.help{width:min(560px,100%)}
+.mhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 0 8px;background:#211a13;border-bottom:1px solid var(--line);box-shadow:0 0 0 0 #211a13}
+.mhead>div{flex:1;min-width:0}
+.mhead h2{font-size:22px;text-transform:uppercase;letter-spacing:.06em}
+.mhead small{display:block;color:var(--soft);font-size:12px}
+.mhead button{flex:none;width:38px;height:38px;padding:0;font-size:18px}
+.mlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mlist button{min-height:46px;font-size:16px}
+.mlist .wide{grid-column:1/-1}
+.mlist .primary{font-size:19px;min-height:52px;text-transform:uppercase;letter-spacing:.08em}
+.mlist button.done{opacity:1;color:var(--good);border-color:#4f6a38}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;background:#0f0d0b;border:1px solid #3a342b}
+.seg button{flex:1 1 auto;min-width:46px;min-height:34px;padding:4px 8px;background:transparent;border-color:transparent}
+.seg button:hover{background:#37322a}
+.seg button.on,.seg button.on:hover{background:var(--rust);border-color:var(--rust);color:#1d120a}
+.seg.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.mtabs .seg button{font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+.opt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid #2c271f}
+.opt:last-child{border-bottom:0}
+.opt b{display:block;font:700 15px var(--display)}
+.opt small{display:block;color:var(--soft);font-size:11.5px;line-height:1.3}
+.save{display:flex;align-items:center;gap:8px;padding:10px;background:#0f0d0b;border:1px solid #3a342b}
+.save>span{flex:1;min-width:0}
+.save b{display:block;font:700 16px var(--display)}
+.save small{display:block;color:var(--soft);font-size:12px}
+.save.cur{border-color:var(--rust)}
+.save.ask{border-color:#7a3a30}
+.save button{min-height:40px}
+.topic{background:#0f0d0b;border:1px solid #3a342b}
+.topic summary{cursor:pointer;padding:10px 12px;font:700 16px var(--display);color:var(--rust)}
+.topic ul{margin:0;padding:0 12px 12px 28px;gap:7px;line-height:1.5}
+.topic p{padding:0 12px 12px;color:var(--soft);line-height:1.5}
+@media (max-width:420px){.opt{grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 0}}
+@media (max-height:520px){.card.menu{padding:0 12px 10px;gap:6px}.mhead{padding:6px 0}.mhead h2{font-size:18px}.mhead button{width:32px;height:32px;min-height:0}.mlist{gap:6px}.mlist button{min-height:38px;font-size:15px}.mlist .primary{min-height:42px;font-size:17px}.save{padding:6px 10px}}
 #umenu{position:absolute;z-index:6;display:flex;flex-direction:column;gap:4px;padding:6px;min-width:150px}
 #umenu b{font:700 14px var(--display);color:var(--rust);padding:0 2px 2px}
 </style>
@@ -1691,7 +1727,7 @@ const SFX = (() => {
         nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
       } catch(e){ ac = null; return null; }
     }
-    if (ac.state === 'suspended') ac.resume();
+    if (ac.state !== 'running' && !document.hidden) ac.resume();
     return ac;
   }
   const env = (g, t0, a, r, peak) => { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0+a); g.gain.exponentialRampToValueAtTime(.0001, t0+a+r); };
@@ -1728,10 +1764,12 @@ const SFX = (() => {
   return {
     get on(){ return on; },
     toggle(){ on = !on; try { localStorage.setItem('ferrugem-som', on ? '1' : '0'); } catch(e){} if (on) this.unlock(); if (mix) mix.params.master.value = on ? MASTER : 0; return on; },
-    unlock(){ if (on && ctx()){ mix.params.master.value = MASTER; startAmbience(); } },
+    // fora da aba o áudio inteiro congela (vento e grilos tocam em laço e não parariam sozinhos)
+    sleep(away){ if (!ac) return; if (away) ac.suspend(); else if (on) ac.resume(); },
+    unlock(){ if (on && !document.hidden && ctx()){ mix.params.master.value = MASTER; startAmbience(); } },
     level(k){ return Math.round(vol[k]*100) + '%'; },
-    // volume por canal: 100% → 70% → 40% → mudo
-    cycle(k){ vol[k] = VOL[(VOL.indexOf(vol[k])+1) % VOL.length]; try { localStorage.setItem('ferrugem-vol-'+k, vol[k]); } catch(e){} if (mix) mix.params[k].value = vol[k]; },
+    volume(k){ return vol[k]; },
+    setVolume(k,v){ if (!VOL.includes(v)) return; vol[k] = v; try { localStorage.setItem('ferrugem-vol-'+k, v); } catch(e){} if (mix) mix.params[k].value = v; },
     scene(dark){ if (crickets) crickets.gain.setTargetAtTime(dark ? .012 : 0, ac.currentTime, 1.5); },
     // toca um som no ponto do mundo; some com a distância da câmera
     play(name, x, z){
@@ -2398,33 +2436,23 @@ const partColor = h => h <= 0 ? '#2a0f0a' : `hsl(${Math.round(h*88)},48%,${Math.
 const dollSvg = u => `<svg class="doll" viewBox="0 0 44 72" role="img" aria-label="Ferimentos por parte do corpo">${DOLL.map((r,i) => `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="2" fill="${partColor(limb(u,i))}" stroke="#0d0b09"><title>${PARTS[i]}: ${Math.round(limb(u,i)*100)}%</title></rect>`).join('')}</svg>`;
 
 /* ================= Janelas ================= */
-const HELP = '<ul><li><b>Selecionar:</b> clique no personagem ou no retrato. Arraste para selecionar vários (mouse). Shift soma à seleção.</li>'
- +'<li><b>Dar ordens:</b> clique no chão para andar, num inimigo para atacar, num veio para minerar, num caído ou numa caixa para saquear.</li>'
- +'<li><b>Negociar:</b> clique no comerciante ou dentro da loja. A pessoa entra, conversa e abre a troca. Toque duas vezes num item para comprar ou vender (no mouse, também dá para arrastar).</li>'
- +'<li><b>Casas:</b> clique na escada, numa cama ou numa cadeira. O botão Andar escolhe o piso que você vê. Camas alugadas valem até o meio-dia; compre a casa a sudoeste para dormir de graça.</li>'
- +'<li><b>Máquinas:</b> clique numa turbina, no banco de baterias, na estufa ou na perfuratriz para ver o estado e a taxa (Alta, Média ou Baixa). As que produzem itens têm um depósito: pegue e guarde itens como numa mochila. O vento muda; as baterias acendem a vila à noite.</li>'
- +'<li><b>Segurar em alguém:</b> segure o dedo num morador, guarda ou lojista para escolher: Curar, ver o Inventário (e pegar itens, o que é roubo se um guarda vir) ou Atacar. Um toque simples neles não faz nada.</li>'
- +'<li><b>Lei da vila:</b> o que está nas máquinas é da vila. Pegar é roubo (o item fica marcado) e agredir moradores também. Se um guarda ver, ele bate até o personagem desmaiar e o leva preso. Pague a fiança ao Sargento Brás no posto ou espere a pena; cada reincidência aumenta os dois.</li>'
- +'<li><b>Combate:</b> quem erra o golpe pode ter sido esquivado (pernas e agilidade) ou bloqueado (braços e defesa). Golpes feios num membro já destruído podem deixar sequela permanente, que nem tala nem cura tiram. A cirurgia alivia parte delas.</li>'
- +'<li><b>Moradores:</b> cada um tem rotina: trabalha de dia, almoça e se diverte no bar ou na praça, e dorme em casa. Segure o dedo neles e escolha Falar: as respostas mudam com a hora, o que estão fazendo e as notícias da vila.</li>'
- +'<li><b>Depósito:</b> clique num armário para ver o inventário (cabe muita coisa) ou no cofre para o dinheiro. O Zeca, o carregador, leva para lá o que as máquinas produzem. Pegar de lá é roubo grave.</li>'
- +'<li><b>Treino:</b> no 2º andar do posto há bonecos de treino: toque num para melhorar a habilidade da arma que o personagem usa (até 40).</li>'
- +'<li><b>Muralha:</b> clique na rampa (por dentro da vila) para subir ao topo do muro.</li>'
- +'<li><b>Aliados:</b> com alguém selecionado, segure o dedo (ou o botão do mouse) sobre outro personagem para Curar ou Carregar quem está caído. Depois toque no chão para levá-lo; para largar, segure de novo sobre ele.</li>'
- +'<li><b>Câmera:</b> WASD ou setas movem, Q/E giram, rolagem dá zoom, botão direito ou do meio arrastando gira e inclina. No toque: um dedo move, dois dedos dão zoom e giram.</li>'
- +'<li><b>Atalhos:</b> Espaço pausa, 1 2 3 mudam a velocidade, I inventário, C atributos, G seleciona todos, F segue, H usa curativo, V muda o andar.</li></ul>';
+const HELP = [
+  ['Controles', '<ul><li><b>Selecionar:</b> clique no personagem ou no retrato. Arraste para selecionar vários (mouse). Shift soma à seleção.</li><li><b>Dar ordens:</b> clique no chão para andar, num inimigo para atacar, num veio para minerar, num caído ou numa caixa para saquear.</li><li><b>Segurar em alguém:</b> segure o dedo num morador, guarda ou lojista para escolher: Curar, ver o Inventário (e pegar itens, o que é roubo se um guarda vir) ou Atacar. Um toque simples neles não faz nada.</li><li><b>Aliados:</b> com alguém selecionado, segure o dedo (ou o botão do mouse) sobre outro personagem para Curar ou Carregar quem está caído. Depois toque no chão para levá-lo; para largar, segure de novo sobre ele.</li><li><b>Câmera:</b> WASD ou setas movem, Q/E giram, rolagem dá zoom, botão direito ou do meio arrastando gira e inclina. No toque: um dedo move, dois dedos dão zoom e giram.</li><li><b>Atalhos:</b> Espaço pausa, 1 2 3 mudam a velocidade, I inventário, C atributos, G seleciona todos, F segue, H usa curativo, V muda o andar.</li></ul>'],
+  ['Vila, comércio e lei', '<ul><li><b>Negociar:</b> clique no comerciante ou dentro da loja. A pessoa entra, conversa e abre a troca. Toque duas vezes num item para comprar ou vender (no mouse, também dá para arrastar).</li><li><b>Casas:</b> clique na escada, numa cama ou numa cadeira. O botão Andar escolhe o piso que você vê. Camas alugadas valem até o meio-dia; compre a casa a sudoeste para dormir de graça.</li><li><b>Muralha:</b> clique na rampa (por dentro da vila) para subir ao topo do muro.</li><li><b>Moradores:</b> cada um tem rotina: trabalha de dia, almoça e se diverte no bar ou na praça, e dorme em casa. Segure o dedo neles e escolha Falar: as respostas mudam com a hora, o que estão fazendo e as notícias da vila.</li><li><b>Lei da vila:</b> o que está nas máquinas é da vila. Pegar é roubo (o item fica marcado) e agredir moradores também. Se um guarda ver, ele bate até o personagem desmaiar e o leva preso. Pague a fiança ao Sargento Brás no posto ou espere a pena; cada reincidência aumenta os dois.</li><li><b>Máquinas:</b> clique numa turbina, no banco de baterias, na estufa ou na perfuratriz para ver o estado e a taxa (Alta, Média ou Baixa). As que produzem itens têm um depósito: pegue e guarde itens como numa mochila. O vento muda; as baterias acendem a vila à noite.</li><li><b>Depósito:</b> clique num armário para ver o inventário (cabe muita coisa) ou no cofre para o dinheiro. O Zeca, o carregador, leva para lá o que as máquinas produzem. Pegar de lá é roubo grave.</li><li><b>Treino:</b> no 2º andar do posto há bonecos de treino: toque num para melhorar a habilidade da arma que o personagem usa (até 40).</li></ul>'],
+  ['Combate e sobrevivência', '<ul><li><b>Combate:</b> quem erra o golpe pode ter sido esquivado (pernas e agilidade) ou bloqueado (braços e defesa). Golpes feios num membro já destruído podem deixar sequela permanente, que nem tala nem cura tiram. A cirurgia alivia parte delas.</li></ul><p>Quem chega a zero de vida desmaia; se não estiver sangrando, se recupera sozinho. Ferimentos fundos sangram até alguém aplicar um curativo (a Medicina de quem trata faz diferença), e quem sangra caído pode morrer. Bandidos roubam quem está caído; carniceiros podem matar. O mapa é grande (500 m): há acampamentos, veios e ruínas com caixas ricas além do deserto próximo, e só a parte perto da câmera é desenhada. Quando saqueadores chegam perto dos portões ou entram na vila, os guardas os atacam na hora, prendem nas celas e confiscam o que carregam; no fim da pena são soltos fora dos muros. A cidade tem guardas e cura mais rápido.</p>'],
+];
 const ui = {view:null, place:null, who:null, pick:null, tap:0, say:'', cat:'tudo', cand:0, npc:null};
 let paused = false;
 const chosen = () => squad().filter(u => selected.has(u.id));
 function showWin(html, cls){ showCard(html); $('card').className = 'card panel' + (cls ? ' '+cls : ''); }
 function hideModal(){ ui.view = null; ui.pick = null; $('modal').hidden = true; $('modal').classList.remove('low'); paused = false; }
 function closeModal(){ hideModal(); if (!G.running) return; renderSquad(); hud(); save(); }
-function openWin(view, data){ Object.assign(ui, {pick:null, tap:0}, data); ui.view = view; paused = true; draw(); }
+function openWin(view, data){ Object.assign(ui, {pick:null, tap:0}, data); ui.view = view; paused = true; draw(); $('card').scrollTop = 0; }
 let introOn = false;
 function title(){
   const ls = latestSlot(), sv = ls && readSave(ls), fr = freeSlot();
   $('imenu').innerHTML = (sv ? '<button class="primary" data-a="load" data-s="'+ls+'">Continuar<small>Jogo '+ls+' · Dia '+sv.day+' · '+sv.money+' moedas</small></button><button data-a="slots">Jogos salvos</button><button data-a="'+(fr ? 'new" data-s="'+fr : 'slots')+'">Novo jogo</button>' : '<button class="primary" data-a="new" data-s="1">Começar</button>')
-    + '<button data-a="help">Como jogar</button>';
+    + '<button data-a="config">Configurações</button><button data-a="help">Como jogar</button>';
   $('modal').hidden = true; $('intro').hidden = false; document.body.classList.add('intro'); introOn = true;
   Object.assign(cam, {x:0, z:-2, tx:0, tz:-2, d:62, td:62, pitch:.6, tpitch:.6});
 }
@@ -2457,29 +2485,48 @@ const SKILLS = [['atk','Ataque'],['def','Defesa'],['tough','Resistência'],['ath
 const wsRow = u => { const v = (u.ws && u.ws[WCLS[u.weapon]]) || 0; return `<div class="skill"><span>${WCLS[u.weapon]}</span><span class="bar"><i style="width:${Math.min(100,v/WS_CAP*100)}%;background:var(--good)"></i></span><output>${Math.floor(v)}</output></div>`; };
 const skillRows = u => wsRow(u) + SKILLS.map(([k,n]) => `<div class="skill"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,u[k])}%;background:var(--rust)"></i></span><output>${Math.floor(u[k])}</output></div>`).join('');
 
+// peças dos menus: cabeçalho fixo (com voltar), linha de opção e seletor de botões
+const mhead = (name, sub, root) => `<div class="mhead">${!root && G.running ? '<button data-a="pause" aria-label="Voltar">‹</button>' : ''}<div><h2>${name}</h2>${sub ? '<small>'+sub+'</small>' : ''}</div><button data-a="close" aria-label="Fechar">✕</button></div>`;
+const seg = (list, cur, prefix) => '<div class="seg'+(list.length > 4 ? ' six' : '')+'">' + list.map(([v,n]) => `<button data-a="${prefix}${v}" aria-pressed="${String(v) === String(cur)}"${String(v) === String(cur) ? ' class="on"' : ''}>${n}</button>`).join('') + '</div>';
+const row = (name, hint, control) => `<div class="opt"><span><b>${name}</b>${hint ? '<small>'+hint+'</small>' : ''}</span>${control}</div>`;
 function draw(){
   const old = $('card').scrollTop, view = ui.view, p = ui.place && PLACES[ui.place];
   $('modal').classList.toggle('low', view === 'talk');
   if (view === 'help'){
-    showWin('<h2>Como jogar</h2>'+HELP+'<p>Quem chega a zero de vida desmaia; se não estiver sangrando, se recupera sozinho. Ferimentos fundos sangram até alguém aplicar um curativo (a Medicina de quem trata faz diferença), e quem sangra caído pode morrer. Bandidos roubam quem está caído; carniceiros podem matar. O mapa é grande (500 m): há acampamentos, veios e ruínas com caixas ricas além do deserto próximo, e só a parte perto da câmera é desenhada. Quando saqueadores chegam perto dos portões ou entram na vila, os guardas os atacam na hora, prendem nas celas e confiscam o que carregam; no fim da pena são soltos fora dos muros. A cidade tem guardas e cura mais rápido. O jogo salva sozinho neste navegador.</p>'
-      +'<h2>Desempenho</h2><p>No automático, o jogo mira a taxa da sua tela (detectada: '+Q.hz+' Hz): ajusta a resolução aos poucos e só depois reduz sombras e nitidez quando o aparelho engasga. Se o aparelho sobra, a qualidade volta a subir.</p><div class="actions">'
-      +[['auto','Automático'],['0','Mínima'],['1','Baixa'],['2','Média'],['3','Alta'],['custom','Personalizado']].map(([v,n]) => `<button data-a="gfx-${v}"${String(Q.mode)===v?' class="on"':''}>${n}</button>`).join('')
-      +'</div>'+(Q.mode === 'custom' ? '<h2>Gráficos personalizados</h2><p>Resolução (de 100% = nativa da tela) e sombras:</p><div class="actions">'
-        +[[.5,'Resolução 50%'],[.75,'75%'],[1,'100%']].map(([v,n]) => `<button data-a="set-res-${v}"${Q.res===v?' class="on"':''}>${n}</button>`).join('')+'</div><div class="actions">'
-        +[[0,'Sem sombras'],[1024,'Sombras baixas'],[2048,'Sombras altas']].map(([v,n]) => `<button data-a="set-sh-${v}"${Q.sh===v?' class="on"':''}>${n}</button>`).join('')+'</div>' : '')
-      +'<h2>Visão e interface</h2><p>Distância de visão (quanto do mapa é desenhado) e nomes flutuantes dos personagens:</p><div class="actions">'
-      +[[.7,'Visão curta'],[1,'Média'],[1.3,'Longa']].map(([v,n]) => `<button data-a="set-view-${v}"${Q.view===v?' class="on"':''}>${n}</button>`).join('')
-      +`<button data-a="set-names-x"${Q.names?' class="on"':''}>Nomes: ${Q.names?'ligados':'desligados'}</button></div><div class="actions">`
-      +`<button data-a="fps"${Q.fps?' class="on"':''}>Mostrar FPS</button></div><h2>Limite de FPS</h2><p>Limitar a 30 ou 60 quadros por segundo economiza bateria e esquenta menos.</p><div class="actions">`+[[0,'Sem limite'],[60,'60 FPS'],[30,'30 FPS']].map(([v,n]) => `<button data-a="cap-${v}"${Q.cap===v?' class="on"':''}>${n}</button>`).join('')+`</div><div class="actions"><button class="primary" data-a="close">Voltar</button><button data-a="askNew">Novo jogo</button></div>`);
+    showWin(mhead('Como jogar', 'Toque num assunto para abrir. O jogo salva sozinho neste navegador.')
+      + HELP.map(([n,body],i) => `<details class="topic"${i?'':' open'}><summary>${n}</summary>${body}</details>`).join(''), 'menu help');
+  } else if (view === 'config'){
+    const tab = ui.tab || 'som';
+    let body = '';
+    if (tab === 'som'){
+      const vols = [[1,'100%'],[.7,'70%'],[.4,'40%'],[0,'Mudo']];
+      body = row('Som', '', seg([['1','Ligado'],['0','Desligado']], SFX.on ? '1' : '0', 'sound-'))
+        + row('Efeitos', 'Combate e picareta', seg(vols, SFX.volume('effects'), 'vol-effects-'))
+        + row('Ambiente', 'Vento e grilos', seg(vols, SFX.volume('ambience'), 'vol-ambience-'));
+    } else if (tab === 'graf'){
+      body = row('Qualidade', 'No automático, acompanha a tela ('+Q.hz+' Hz)', seg([['auto','Auto'],['0','Mínima'],['1','Baixa'],['2','Média'],['3','Alta'],['custom','Ajustar']], Q.mode, 'gfx-'))
+        + (Q.mode === 'custom' ? row('Resolução', '100% é a da tela', seg([[.5,'50%'],[.75,'75%'],[1,'100%']], Q.res, 'set-res-'))
+          + row('Detalhe da sombra', '', seg([[0,'Nenhum'],[1024,'Baixo'],[2048,'Alto']], Q.sh, 'set-sh-')) : '')
+        + row('Sombras', 'Desligar alivia aparelhos fracos', seg([['1','Ligadas'],['0','Desligadas']], Q.noSh ? '0' : '1', 'shadows-'))
+        + row('Limite de FPS', 'Menos quadros gastam menos bateria', seg([[0,'Livre'],[60,'60'],[30,'30']], Q.cap, 'cap-'))
+        + row('Contador de FPS', '', seg([['1','Mostrar'],['0','Esconder']], Q.fps ? '1' : '0', 'fps-'));
+    } else {
+      body = row('Distância de visão', 'Quanto do mapa é desenhado', seg([[.7,'Curta'],[1,'Média'],[1.3,'Longa']], Q.view, 'set-view-'))
+        + row('Nomes', 'Sobre os seus personagens', seg([['1','Mostrar'],['0','Esconder']], Q.names ? '1' : '0', 'names-'));
+    }
+    showWin(mhead('Configurações') + '<div class="mtabs">' + seg([['som','Som'],['graf','Gráficos'],['tela','Tela']], tab, 'tab-') + '</div>' + body, 'menu');
   } else if (view === 'pause'){
-    showWin('<h2>Menu</h2><p>Jogo '+(G.slot||1)+' · Dia '+G.day+' · '+G.money+' moedas'+(ui.saved ? ' · <b style="color:var(--good)">salvo</b>' : '')+'</p><div class="actions">'
-      +'<button class="primary" data-a="close">Voltar ao jogo</button><button data-a="savenow">Salvar agora</button><button data-a="slots">Jogos salvos</button><button data-a="sound">Som: '+(SFX.on ? 'ligado' : 'desligado')+'</button><button data-a="vol-effects">Efeitos: '+SFX.level('effects')+'</button><button data-a="vol-ambience">Ambiente: '+SFX.level('ambience')+'</button><button data-a="shtoggle">Sombras: '+(Q.noSh ? 'desligadas' : 'ligadas')+'</button><button data-a="help">Como jogar e desempenho</button><button data-a="quit" class="danger">Salvar e sair para a tela inicial</button></div>');
+    showWin(mhead('Jogo pausado', 'Jogo '+(G.slot||1)+' · Dia '+G.day+' · '+G.money+' moedas', true)
+      + '<div class="mlist"><button class="primary wide" data-a="close">Continuar</button>'
+      + '<button data-a="savenow"'+(ui.saved ? ' class="done" disabled' : '')+'>'+(ui.saved ? 'Jogo salvo ✓' : 'Salvar')+'</button><button data-a="slots">Jogos salvos</button>'
+      + '<button data-a="config">Configurações</button><button data-a="help">Como jogar</button>'
+      + '<button class="wide danger" data-a="quit">Salvar e sair</button></div>', 'menu');
   } else if (view === 'slots'){
     const rows = SAVESLOTS.map(i => { const v = readSave(i), cur = G.running && (G.slot||1) === i;
-      if (ui.delAsk === i) return '<div class="info"><span>Apagar o jogo '+i+'? Não dá para desfazer.</span><button class="danger" data-a="delyes" data-s="'+i+'">Apagar</button><button data-a="delno">Cancelar</button></div>';
-      return '<div class="info"><span><b>Jogo '+i+'</b>'+(cur ? ' (atual)' : '')+'<br>'+(v ? 'Dia '+v.day+' · '+v.money+' moedas · '+v.squad.length+' no esquadrão'+(v.at ? '<br><small>'+new Date(v.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</small>' : '') : 'vazio')+'</span>'
-        + (v ? '<button class="primary" data-a="load" data-s="'+i+'">'+(cur ? 'Recarregar' : 'Carregar')+'</button><button data-a="delask" data-s="'+i+'" aria-label="Apagar">✕</button>' : '<button class="primary" data-a="new" data-s="'+i+'">Novo jogo</button>')+'</div>'; }).join('');
-    showWin('<h2>Jogos salvos</h2>'+(G.running ? '<p>O jogo atual é salvo antes de abrir outro.</p>' : '')+rows+'<div class="actions"><button data-a="'+(G.running ? 'pause' : 'close')+'">Voltar</button></div>');
+      if (ui.delAsk === i) return '<div class="save ask"><span><b>Apagar o jogo '+i+'?</b><small>Não dá para desfazer.</small></span><button class="danger" data-a="delyes" data-s="'+i+'">Apagar</button><button data-a="delno">Cancelar</button></div>';
+      return '<div class="save'+(cur ? ' cur' : '')+'"><span><b>Jogo '+i+(cur ? ' · em uso' : '')+'</b><small>'+(v ? 'Dia '+v.day+' · '+v.money+' moedas · '+v.squad.length+' no esquadrão'+(v.at ? ' · '+new Date(v.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '') : 'Vazio')+'</small></span>'
+        + (v ? '<button class="primary" data-a="load" data-s="'+i+'">'+(cur ? 'Recarregar' : 'Carregar')+'</button><button data-a="delask" data-s="'+i+'" aria-label="Apagar o jogo '+i+'">✕</button>' : '<button data-a="new" data-s="'+i+'">Novo jogo</button>')+'</div>'; }).join('');
+    showWin(mhead('Jogos salvos', G.running ? 'O jogo atual é salvo antes de abrir outro.' : '') + rows, 'menu');
   } else if (view === 'talk'){
     const b = bld(ui.place);
     showWin(head(p.keeper, p.role+', conversando com '+byId(ui.who).name, portrait(p.look))
@@ -2682,9 +2729,10 @@ const onAct = e=>{
   const sl = Number(b.dataset.s) || 0;
   if (a === 'new'){ if (G.running) save(); return start(null, sl || G.slot || 1); }
   if (a === 'load'){ if (G.running) save(); const d = readSave(sl || latestSlot()); return d ? start(d, sl || latestSlot()) : title(); }
-  if (a === 'sound'){ SFX.toggle(); return draw(); }
-  if (a === 'vol-effects' || a === 'vol-ambience'){ SFX.unlock(); SFX.cycle(a.slice(4)); return draw(); }
-  if (a === 'shtoggle'){ Q.noSh = !Q.noSh; applyQuality(); try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, names:Q.names, nosh:Q.noSh})); } catch(e){} return draw(); }
+  if (a === 'config') return openWin('config', {tab:'som'});
+  if (a.startsWith('tab-')){ ui.tab = a.slice(4); draw(); $('card').scrollTop = 0; return; }
+  if (a.startsWith('sound-')){ if (SFX.on !== (a === 'sound-1')) SFX.toggle(); return draw(); }
+  if (a.startsWith('vol-')){ const [,k,v] = a.split('-'); SFX.unlock(); SFX.setVolume(k, Number(v)); if (k === 'effects') SFX.play('block'); return draw(); }
   if (a === 'pause'){ ui.saved = false; return openWin('pause'); }
   if (a === 'savenow'){ save(); ui.saved = true; return draw(); }
   if (a === 'quit'){ save(); G.running = false; hideModal(); return title(); }
@@ -2693,13 +2741,14 @@ const onAct = e=>{
   if (a === 'delno'){ ui.delAsk = 0; return draw(); }
   if (a === 'delyes'){ try { localStorage.removeItem(slotKey(sl)); } catch(e){} ui.delAsk = 0; if (G.running && (G.slot||1) === sl) save(); return draw(); }
   if (a === 'help') return help();
-  if (a === 'askNew'){ ui.view = null; return showWin('<h2>Começar de novo?</h2><p>O progresso salvo neste navegador será apagado.</p><div class="actions"><button class="primary" data-a="new">Apagar e começar</button><button data-a="'+(G.running?'close':'title')+'">Cancelar</button></div>'); }
   if (a === 'title') return title();
   if (a === 'close') return closeModal();
-  if (a === 'fps' || a.startsWith('gfx-') || a.startsWith('cap-') || a.startsWith('set-')){
-    if (a === 'fps') Q.fps = !Q.fps;
+  if (/^(fps|shadows|names|gfx|cap|set)-/.test(a)){
+    if (a.startsWith('fps-')) Q.fps = a === 'fps-1';
+    else if (a.startsWith('shadows-')){ Q.noSh = a === 'shadows-0'; applyQuality(); }
+    else if (a.startsWith('names-')) Q.names = a === 'names-1';
     else if (a.startsWith('set-')){ const [,k,v] = a.split('-');
-      if (k === 'res') Q.res = Number(v); else if (k === 'sh') Q.sh = Number(v); else if (k === 'view') Q.view = Number(v); else if (k === 'names') Q.names = !Q.names;
+      if (k === 'res') Q.res = Number(v); else if (k === 'sh') Q.sh = Number(v); else if (k === 'view') Q.view = Number(v);
       applyQuality(); Q.dirty = true; }
     else if (a.startsWith('cap-')){ Q.cap = Number(a.slice(4)); Q.t = Q.n = Q.good = 0; Q.hold = 2; }
     else { const v = a.slice(4); Q.mode = v === 'auto' || v === 'custom' ? v : Number(v); Q.level = v === 'auto' || v === 'custom' ? 2 : Number(v); Q.ceil = 3; Q.scale = 1; Q.t = Q.n = Q.good = 0; applyQuality(); }
@@ -3512,7 +3561,9 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 addEventListener('pagehide', save);
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+document.addEventListener('visibilitychange', () => { SFX.sleep(document.hidden); if (document.hidden) save(); });
+addEventListener('pagehide', () => SFX.sleep(true));
+addEventListener('pageshow', () => SFX.sleep(document.hidden));
 spawnGuards();
 title();
 requestAnimationFrame(frame);
