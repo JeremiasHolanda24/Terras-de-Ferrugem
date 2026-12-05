@@ -331,6 +331,109 @@ function add(geo, color, x, y, z, parent){
 const CUBE = new THREE.BoxGeometry(1,1,1);
 const part = (geo,color,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0) => ({geo,color,x,y,z,sx,sy,sz,rx,ry,rz});
 const cube = (w,h,d,color,x,y,z,ry=0) => part(CUBE,color,x,y,z,w,h,d,0,ry,0);
+/* ---------- Texturas geradas no próprio jogo (sem arquivos): alvenaria, madeira, telha, metal enferrujado e areia por cima ---------- */
+// tipo de material de cada peça, decidido pela cor: 0 liso, 1 alvenaria, 2 madeira, 3 telha, 4 metal, 5 chão, 6 calçamento, 7 limpo (luzes e água)
+const TINTS = [.5,.68,.7,.72,.85,1,1.08,1.15,1.22,1.25];
+const shade = (c,k) => (Math.min(255,((c>>16)&255)*k)<<16) | (Math.min(255,((c>>8)&255)*k)<<8) | Math.min(255,(c&255)*k);
+const KIND = new Map();
+const kinds = (k, list, tints) => { for (const c of list) for (const t of tints || [1]) KIND.set(shade(c,t), k); };
+kinds(1, [0x8a6a4c,0x6d513a,0xa8855a,0xb89268,0xa5775a,0xa97f5c,0xb09a72,0x9f7a58,0x80858c,0x8c9096,0x6f6962,0xa88a64,0x9c8a6a,0x8d6e50,0xa9835c,0x9a7a5a,0x7b6a5c,0x8a7767,0x6f6053,0x86705a,0x7b7f86,0x8f8473,0x7d7365,0x77706a], TINTS);
+kinds(5, [0xc4925e,0xb37f4f,0xca9d6a,0xa9754a,0xd0a674,0xcf9f6b,0xb07a4a,0xa06c44,0x9d7a58,0xc9ad82,0xcfa571,0xa9744a,0xa77b50,0x8f6542]);
+kinds(6, [0x8b7b66,0xa59680,0x7d705f,0xb5a58c,0x9c8d77,0xae9f88]);
+kinds(2, [0x35241a,0x4a301f,0x5a3b22,0x6b4a2c,0x7a5636,0x5a4230,0x5a4030,0x8c5a2b,0x9c6a38,0x7a4f2c,0x3a2616,0x5a3b25,0x6e5138,0x7d5b3d,0x5a4a38]);
+kinds(4, [0x9aa3a8,0x6d6d70,0xe3e5e6,0xeceeef,0xd0d4d6,0xf2f4f5,0xc9402f,0x2c2f33,0x35383c,0x5b5f66,0x5a5f66,0x55606a,0x555b62,0x4d5157,0x4a4f55,0x6a7078,0x646a70,0x8a6a2e,0xd0a23a,0x3b3f45,0x23262a,0x3a4a40,0x5b5148,0x3a332c,0x6e8c96,0x7d8c92,0x6b747a,0x8a97a0,0xc9c9c2,0xe2e6e8,0xaab2b8,0xdce2e6,0xc9a24a,0xc9a34a,0xe0b84a]);
+kinds(7, [0x5ee07a,0xe9c542,0xffdf9a,0xffe2a0,0x3f7d8c,0x2f5f6e,0x14181c]);
+const kindOf = p => p.kind !== undefined ? p.kind : /^(Dodeca|Octa)/.test(p.geo.type) ? 0 : KIND.get(p.color) || 0;
+
+// quatro desenhos repetíveis num só quadro: R tijolos, G tábuas, B telhas, A ruído (areia e ferrugem)
+function detailTexture(){
+  const N = 256, data = new Uint8Array(N*N*4);
+  let sd = 99; const r = () => (sd = (sd*16807) % 2147483647) / 2147483647;
+  const lattice = n => { const g = Array.from({length:n*n}, r); return (x,y) => {
+    const fx = x/N*n, fy = y/N*n, i = Math.floor(fx), j = Math.floor(fy), a = fx-i, b = fy-j, u = a*a*(3-2*a), v = b*b*(3-2*b), at = (p,q) => g[((q%n+n)%n)*n + (p%n+n)%n];
+    return (at(i,j)*(1-u)+at(i+1,j)*u)*(1-v) + (at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v; }; };
+  const o = [lattice(4), lattice(9), lattice(23), lattice(64)], grain = lattice(128), long = lattice(32);
+  const blocks = Array.from({length:64}, r), planks = Array.from({length:8}, r), tiles = Array.from({length:64}, r);
+  const put8 = v => Math.max(0, Math.min(255, Math.round(v*255)));
+  for (let y=0;y<N;y++) for (let x=0;x<N;x++){
+    const i = (y*N+x)*4, g = grain(x,y);
+    // tijolos de barro: fiadas desencontradas, junta funda e um ou outro bloco mais gasto
+    const row = y>>5, bx = (x + (row&1)*32) % N, col = bx>>6, joint = (y%32 < 3 || bx%64 < 3);
+    data[i] = put8(joint ? .30 + g*.08 : .50 + (blocks[row*4+col]-.5)*.22 + (g-.5)*.14 + (y%32 < 6 ? .06 : 0));
+    // tábuas em pé: frestas escuras e veios compridos
+    const plank = x>>5, vein = long(x*4 % N, y>>2);
+    data[i+1] = put8(x%32 < 2 ? .22 : .50 + (planks[plank]-.5)*.2 + (vein-.5)*.34 + (g-.5)*.08);
+    // telhas em escamas
+    const tr = y>>5, tx = (x + (tr&1)*16) % N, tc = tx>>5, edge = (y%32)/32;
+    data[i+2] = put8(tx%32 < 2 ? .3 : .34 + edge*.3 + (tiles[tr*8+tc]-.5)*.2 + (g-.5)*.1);
+    // ruído em várias escalas
+    data[i+3] = put8(o[0](x,y)*.42 + o[1](x,y)*.28 + o[2](x,y)*.19 + o[3](x,y)*.11);
+  }
+  const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter; t.generateMipmaps = true;
+  t.anisotropy = Math.min(2, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
+  return t;
+}
+const TEXU = {uOn:{value:1}, uDetail:{value:detailTexture()}};
+// o material do cenário: a cor de cada peça continua a mesma, a textura entra por cima pela posição no mundo
+function worldMaterial(local){
+  const m = new THREE.MeshLambertMaterial({vertexColors:true});
+  if (local) m.defines = {LOCAL_UV:1}; // peças que giram carregam a textura junto
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, TEXU);
+    sh.vertexShader = 'attribute vec2 tex;\nvarying vec2 vTex;\nvarying vec3 vWp;\nvarying vec3 vWn;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+      vTex = tex;
+      #ifdef LOCAL_UV
+        vWp = position; vWn = normal;
+      #else
+        vWp = (modelMatrix*vec4(position,1.0)).xyz; vWn = normalize(mat3(modelMatrix)*normal);
+      #endif`);
+    sh.fragmentShader = 'uniform float uOn;\nuniform sampler2D uDetail;\nvarying vec2 vTex;\nvarying vec3 vWp;\nvarying vec3 vWn;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+      `#include <color_fragment>
+      if (uOn > .5 && vTex.x < 6.5){
+        vec3 an = abs(vWn);
+        bool flat_ = an.y > .55;
+        vec2 uv = flat_ ? vWp.xz : (an.x > an.z ? vWp.zy : vWp.xy);
+        float k = vTex.x, high = vWp.y - vTex.y;
+        #ifdef LOCAL_UV
+          high = 9.0;
+        #endif
+        // só três leituras da textura por ponto (o celular agradece): mancha larga, grão fino e o desenho do material
+        float wide = texture2D(uDetail, uv*.071).a, fine = texture2D(uDetail, uv*.43 + .37).a;
+        float scale = k < 1.5 ? .25 : k < 2.5 ? .5 : k < 3.5 ? .36 : k < 4.5 ? .19 : .34;
+        vec4 d = texture2D(uDetail, (k > 2.5 && k < 3.5 && flat_) || k > 5.5 ? vWp.xz*scale : uv*scale);
+        vec3 c = diffuseColor.rgb;
+        if (k > .5 && k < 1.5) c *= .30 + d.r*1.40;
+        else if (k > 1.5 && k < 2.5) c *= .36 + d.g*1.28;
+        else if (k > 2.5 && k < 3.5) c *= .34 + d.b*1.36;
+        else if (k > 3.5 && k < 4.5){
+          c *= .86 + fine*.28;
+          float spot = d.a*.64 + fine*.36;
+          float drip = flat_ ? 0.0 : smoothstep(.54,.72, texture2D(uDetail, vec2(uv.x*.9, uv.y*.07)).a);
+          float rust = clamp(smoothstep(.52,.65,spot)*.82 + drip*.38, 0.0, .86);
+          c = mix(c, mix(vec3(.38,.17,.07), vec3(.68,.36,.13), fine), rust);
+        }
+        else if (k > 5.5) c *= .38 + d.r*1.24;
+        else c *= .84 + fine*.32;
+        // areia: respingo junto ao chão, manchas nas paredes e acúmulo em cima de tudo
+        vec3 sand = vec3(.80,.60,.38) * (.86 + fine*.28);
+        float dirt;
+        if (k > 4.5 && k < 5.5){
+          float ripple = sin(vWp.x*1.7 + vWp.z*.6 + wide*9.0);
+          c *= .93 + fine*.12 + ripple*.035;
+          dirt = 0.0;
+        }
+        else if (k > 5.5) dirt = smoothstep(.50,.72, wide*.65 + fine*.35)*.55;
+        else if (flat_) dirt = (.08 + smoothstep(.45,.70, wide*.6 + fine*.4)*.50) * smoothstep(.12,.9, high); // rente ao chão já é areia
+        else dirt = clamp(smoothstep(1.7,0.0, high + (fine-.5)*2.2)*.68 + smoothstep(.54,.76, wide*.55 + fine*.45)*.36, 0.0, .78);
+        if (k > 3.5 && k < 4.5) dirt *= .7;
+        diffuseColor.rgb = mix(c, sand, dirt);
+      }`);
+  };
+  return m;
+}
+const world = worldMaterial(false), worldTurning = worldMaterial(true);
 // junta várias peças coloridas numa geometria só: uma única chamada de desenho
 function bake(list){
   const o = new THREE.Object3D(), done = [];
@@ -339,11 +442,12 @@ function bake(list){
     const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
     o.position.set(p.x,p.y,p.z); o.rotation.set(p.rx,p.ry,p.rz); o.scale.set(p.sx,p.sy,p.sz); o.updateMatrix();
     g.applyMatrix4(o.matrix); g.computeVertexNormals();
-    done.push({g, c:new THREE.Color(p.color)}); total += g.attributes.position.count;
+    done.push({g, c:new THREE.Color(p.color), k:kindOf(p), h:p.gh || 0}); total += g.attributes.position.count;
   }
-  const pos = new Float32Array(total*3), nor = new Float32Array(total*3), col = new Float32Array(total*3);
+  const pos = new Float32Array(total*3), nor = new Float32Array(total*3), col = new Float32Array(total*3), tex = new Float32Array(total*2);
   let at = 0;
-  for (const {g,c} of done){
+  for (const {g,c,k,h} of done){
+    for (let i=at/3, e=i+g.attributes.position.count; i<e; i++){ tex[i*2] = k; tex[i*2+1] = h; }
     pos.set(g.attributes.position.array, at); nor.set(g.attributes.normal.array, at);
     const end = at + g.attributes.position.count*3;
     for (; at<end; at+=3){ col[at] = c.r; col[at+1] = c.g; col[at+2] = c.b; }
@@ -353,6 +457,7 @@ function bake(list){
   out.setAttribute('position', new THREE.BufferAttribute(pos,3));
   out.setAttribute('normal', new THREE.BufferAttribute(nor,3));
   out.setAttribute('color', new THREE.BufferAttribute(col,3));
+  out.setAttribute('tex', new THREE.BufferAttribute(tex,2));
   out.computeBoundingSphere();
   return out;
 }
@@ -362,10 +467,11 @@ function fuse(meshes, root){
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), m4 = new THREE.Matrix4();
   const gs = meshes.map(m => { m.updateWorldMatrix(true,false); return m.geometry.clone().applyMatrix4(m4.multiplyMatrices(inv, m.matrixWorld)); });
   const out = new THREE.BufferGeometry();
-  for (const k of ['position','normal','color']){
+  for (const k of ['position','normal','color','tex']){
     const all = new Float32Array(gs.reduce((n,g) => n + g.attributes[k].array.length, 0)); let at = 0;
+    const size = gs[0].attributes[k].itemSize;
     for (const g of gs){ all.set(g.attributes[k].array, at); at += g.attributes[k].array.length; }
-    out.setAttribute(k, new THREE.BufferAttribute(all,3));
+    out.setAttribute(k, new THREE.BufferAttribute(all,size));
   }
   gs.forEach(g => g.dispose()); out.computeBoundingSphere();
   return out;
@@ -391,13 +497,13 @@ function bakeScenery(){
   }
   for (const [b,list] of inner){
     if (!list.length) continue;
-    const m = new THREE.Mesh(bake(list), paint); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); b.inner = m;
+    const m = new THREE.Mesh(bake(list), world); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); b.inner = m;
   }
   for (const list of scenery.values()) staticMesh(bake(list), true);
   staticMesh(bake(flats), false);
 }
 function staticMesh(geo, cast){
-  const m = new THREE.Mesh(geo, paint); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
+  const m = new THREE.Mesh(geo, world); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
 }
 
 /* ================= Mundo e caminhos ================= */
@@ -503,6 +609,14 @@ function findPath(from, to){
 /* ---------- Terreno e construções ---------- */
 let seed = 11; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
 const ground = add(new THREE.PlaneGeometry(900,900), 0xbd8a58, 0, 0, 0); ground.rotation.x = -Math.PI/2; ground.castShadow = false;
+// atributos de cor e tipo para uma malha que não veio de bake()
+function asGround(geo, color){
+  const n = geo.attributes.position.count, c = new THREE.Color(color), col = new Float32Array(n*3), tex = new Float32Array(n*2);
+  for (let i=0;i<n;i++){ col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b; tex[i*2] = 5; }
+  if (!geo.attributes.color) geo.setAttribute('color', new THREE.BufferAttribute(col,3));
+  geo.setAttribute('tex', new THREE.BufferAttribute(tex,2));
+}
+asGround(ground.geometry, 0xbd8a58); ground.material = world;
 const DISC = new THREE.CircleGeometry(1,8);
 for (let i=0;i<110;i++){
   const s = 3+rnd()*9;
@@ -562,7 +676,8 @@ const buildingAt = p => { if (p._bx === p.x && p._bz === p.z) return p._bb; cons
 // posição local: lx para o lado, lz do fundo (-) para a porta (+)
 const bw = (b,lx,lz) => ({x:b.x+lx, z:b.z+b.s*lz});
 const PT = (() => { const b = bld('posto'); return {x:b.x-b.x0, z:b.z-b.z0}; })(), BT = (() => { const b = bld('baterias'); return {x:b.x-b.x0, z:b.z-b.z0}; })();
-function mount(list){ const m = new THREE.Mesh(bake(list), paint); m.castShadow = m.receiveShadow = true; scene.add(m); return m; }
+function scrapCrate(x,y,z){ const m = mount([cube(1.5,1,1.1,0x8c5a2b,0,0,0), cube(1.56,.14,1.16,0x6b747a,0,.3,0), cube(1.56,.14,1.16,0x6b747a,0,-.3,0)]); m.position.set(x,y,z); return m; }
+function mount(list){ const m = new THREE.Mesh(bake(list), world); m.castShadow = m.receiveShadow = true; scene.add(m); return m; }
 
 /* ---------- Luzes: brilho falso e barato (um quadrado aditivo por lâmpada, nenhuma luz real) ---------- */
 const LIGHT = {pools:[], bulbs:[], count:0, level:0, want:0, shown:-1};
@@ -603,6 +718,11 @@ function roofParts(list,x,z,w,d,y0,style,c,wallc){
     list.push(cube(w+.8,.35,d+.8,c,x,y0+.15,z), cube(w*.55,.4,d*.55,c,x,y0+.5,z));
   }
 }
+// telha nos telhados inclinados, chapa enferrujada nos de zinco, alvenaria nos de laje
+function roofKind(list,from,style,wallc){
+  const k = style === 'gable' || style === 'hip' ? 3 : style === 'saw' || style === 'barrel' ? 4 : 1;
+  for (let i=from;i<list.length;i++) if (list[i].color !== wallc) list[i].kind = k;
+}
 function roofExtras(list,b,y0){
   for (const [lx,lz,h] of b.chim || []){ const p = bw(b,lx,lz); list.push(cube(.9,h+1.2,.9,tint(b.wall,.72),p.x,y0-.6+h/2+.6,p.z), cube(1.1,.2,1.1,tint(b.wall,.5),p.x,y0+h+.7,p.z)); }
   if (b.tank){ const p = bw(b,b.tank[0],b.tank[1]); list.push(part(CYL12,0x7d8c92,p.x,y0+1.6,p.z,.95,1.4,.95)); for (const dx of [-.6,.6]) for (const dz of [-.6,.6]) list.push(cube(.12,1.0,.12,0x35241a,p.x+dx,y0+.6,p.z+dz)); }
@@ -638,7 +758,7 @@ function building(b){
   for (const [lx,lz,ww,dd] of [[0,-d/2,w,t],[0,d/2,w,t],[-w/2,0,t,d],[w/2,0,t,d]]){
     const p = bw(b,lx,lz); upper.push(cube(ww,1.1,dd,b.wall,p.x,FH+.55,p.z)); roof.push(cube(ww,1.4,dd,b.wall,p.x,FH+1.8,p.z));
   }
-  roofParts(roof,x,z,w,d,FH+2.5,b.style,b.roofColor,b.wall); roofExtras(roof,b,FH+2.5);
+  { const from = roof.length; roofParts(roof,x,z,w,d,FH+2.5,b.style,b.roofColor,b.wall); roofKind(roof,from,b.style,b.wall); } roofExtras(roof,b,FH+2.5);
   for (const lx of [-w/4,w/4]) for (const e of [-1,1]){ const p = bw(b,lx,e*(d/2+.22)); roof.push(cube(1.2,.8,.08,0x2a1d14,p.x,FH+1.7,p.z)); }
   for (let i=0;i<b.beds;i++){
     const lx = -w/2+1.2+i*2, lz = -d/2+1.5, p = bw(b,lx,lz), pillow = bw(b,lx,lz-.75), stand = bw(b,lx,lz+1.75);
@@ -657,7 +777,7 @@ function building(b){
   upper.push(cube(.4,.4,.4,0xffdf9a,up.x,FH+1.7,up.z)); LIGHT.count++;
   b.top = mount(top); b.upper = mount(upper); b.roof = mount(roof); b.level = 2;
   // fachada fechada (de fora): paredes, andar de cima e telhado numa malha só
-  b.closed = new THREE.Mesh(fuse([b.top,b.upper,b.roof], scene), paint); b.closed.castShadow = b.closed.receiveShadow = true; b.closed.matrixAutoUpdate = false; scene.add(b.closed);
+  b.closed = new THREE.Mesh(fuse([b.top,b.upper,b.roof], scene), world); b.closed.castShadow = b.closed.receiveShadow = true; b.closed.matrixAutoUpdate = false; scene.add(b.closed);
   b.top.visible = b.upper.visible = b.roof.visible = false;
   // brilho da lanterna do 2º andar: só aparece com alguém lá em cima (de fora ele vazava pela parede e ficava flutuando)
   b.pool = new THREE.Mesh(poolGeo([{x:upool.x,z:upool.z,r:Math.min(3.4,Math.min(w,d)/2-.6),y:FH+.1}]), poolMat); b.pool.visible = false; b.upper.add(b.pool);
@@ -865,7 +985,7 @@ for (const [x,z,w,d] of [[62,78,12,1.4],[79,66,1.4,13],[58,59,1.4,6],[-72,74,10,
   put(cube(w,2.4+rnd()*2,d,0x7b6a5c,x,1.4,z)); blockRect(x,z,w,d);
 }
 for (const [x,z] of [[73,73],[-73,68]]){
-  const g = add(new THREE.BoxGeometry(1.5,1,1.1),0x8c5a2b,x,.5,z); blockRect(x,z,1.5,1.1,.05);
+  const g = scrapCrate(x,.5,z); blockRect(x,z,1.5,1.1,.05);
   crates.push({x,z,mesh:g,open:0,label:'Caixa de sucata'}); clearAreas.push({x,z,r:7});
 }
 // rochas, mesas e árvores secas
@@ -897,7 +1017,7 @@ function deco(o){
   put(cube(1.1,1.9,.1,0x3a2616,x,.95,z+face*(d/2+.04)));
   let top = h, tw = w, td = d, tx = x, tz = z;
   if (style === 'tower'){ put(cube(w*.62,2.4,d*.62,tint(wall,1.08),x,h+1.2,z)); put(cube(.12,1.6,.12,0x35241a,x,h+3.2,z)); put(cube(.9,.55,.06,0xb4492f,x+.5,h+3.7,z)); top = h+2.4; tw = w*.62; td = d*.62; }
-  roofParts(parts,tx,tz,tw,td,top,style === 'tower' ? 'hip' : style,roof,wall); parts.forEach(put);
+  roofParts(parts,tx,tz,tw,td,top,style === 'tower' ? 'hip' : style,roof,wall); roofKind(parts,0,style === 'tower' ? 'hip' : style,wall); parts.forEach(put);
   if (o.chim){ put(cube(.8,o.chim,.8,tint(wall,.7),x+w*.28,top+o.chim/2-.2,z-d*.2)); put(cube(1,.18,1,tint(wall,.5),x+w*.28,top+o.chim,z-d*.2)); }
 }
 for (const o of [
@@ -940,7 +1060,7 @@ function turbine(x,z,big){
   put(cube(1.9*k,.85*k,.85*k,0xeceeef,x-.1,H+.25,z)); put(cube(.5*k,.5*k,.5*k,0xc9402f,x-1.05*k,H+.25,z));
   const bl = [cube(.5*k,.5*k,.5*k,0xd0d4d6,0,0,0)], c = R/2+.3;
   for (let i=0;i<3;i++){ const a = i*2.094; bl.push(part(CUBE,0xf2f4f5,0,c*Math.cos(a),c*Math.sin(a),.1,R,.5*k,a,0,0)); }
-  const r = new THREE.Mesh(bake(bl), paint); r.position.set(x-1.3*k, H+.25, z); r.rotation.x = Math.random()*6; scene.add(r); ROTORS.push(r);
+  const r = new THREE.Mesh(bake(bl), worldTurning); r.position.set(x-1.3*k, H+.25, z); r.rotation.x = Math.random()*6; scene.add(r); ROTORS.push(r);
   return addMachine(big ? 'turbG' : 'turbP', x, z, [x+.1,H+.85*k,z]);
 }
 function estufa(x,z){
@@ -1061,6 +1181,10 @@ function signTexture(key){
   const fs = lines.length > 1 ? 52 : name.length > 8 ? 54 : 74;
   g.font = '700 '+fs+'px Rajdhani, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = '#1d140d'; g.fillStyle = '#ffe2a8'; g.lineJoin = 'round';
   lines.forEach((t,i) => { const y = 128 + (i-(lines.length-1)/2)*(fs+6); g.strokeText(t.toUpperCase(),358,y,260); g.fillText(t.toUpperCase(),358,y,260); });
+  // poeira de areia acumulada na placa
+  const dust = g.createLinearGradient(0,150,0,256); dust.addColorStop(0,'rgba(204,153,97,0)'); dust.addColorStop(1,'rgba(204,153,97,.75)'); g.fillStyle = dust; g.fillRect(0,150,512,106);
+  let sd = key.length*977; const r = () => (sd = (sd*16807) % 2147483647) / 2147483647;
+  for (let i=0;i<900;i++){ const y = Math.pow(r(),.6)*256; g.fillStyle = 'rgba('+(r()<.8?'214,166,108':'120,70,35')+','+(.18+r()*.35)+')'; g.fillRect(r()*512, y, 2+r()*4, 2+r()*3); }
   const tex = new THREE.CanvasTexture(cv); return tex;
 }
 const SIGNS = [];
@@ -1109,7 +1233,7 @@ function ruin(x,z,seed,name){
   for (const [px,pz] of [[-W/2,-D/2],[W/2,-D/2],[-W/2,D/2],[W/2,D/2]]){ const h = 1.5+r()*3.2; put(part(DRY_TRUNK,0x9a8873,x+px,h/2,z+pz,2.2,h/2.4,2.2)); blockRect(x+px,z+pz,.8,.8,.1); }
   for (let i=0;i<9;i++) put(part(ROCK,0x7b6a5c,x+(r()-.5)*(W+8),.25,z+(r()-.5)*(D+8),.3+r()*.5,.25+r()*.3,.3+r()*.5,0,r()*6));
   for (const [cx,cz] of [[-W*.2,-D*.18],[W*.18,D*.05]]){
-    const g = add(new THREE.BoxGeometry(1.5,1,1.1),0x8c5a2b,x+cx,.5,z+cz); g.visible = false; blockRect(x+cx,z+cz,1.5,1.1,.05);
+    const g = scrapCrate(x+cx,.5,z+cz); g.visible = false; blockRect(x+cx,z+cz,1.5,1.1,.05);
     const k = {x:x+cx,z:z+cz,mesh:g,open:0,label:'Caixa de sucata',rich:1.9}; crates.push(k); chunkOf(k.x,k.z).crates.push(k);
   }
   clearAreas.push({x,z,r:15}); LANDMARKS.push({x,z,kind:'ruina',name});
@@ -1167,14 +1291,15 @@ const TSEG = 125;
     tmp.copy(base).lerp(h > 3 ? hi : lo, Math.min(1, Math.abs(h-3)/(h > 3 ? 8 : 5)) * (h > 3 ? .55 : .35)); col[i*3] = tmp.r; col[i*3+1] = tmp.g; col[i*3+2] = tmp.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col,3)); g.computeVertexNormals();
-  const tm = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors:true})); tm.receiveShadow = true; tm.matrixAutoUpdate = false; scene.add(tm);
+  asGround(g);
+  const tm = new THREE.Mesh(g, world); tm.receiveShadow = true; tm.matrixAutoUpdate = false; scene.add(tm);
   ground.position.y = -.08; // fora do mapa
 }
 
 function loadChunk(c){
   if (c.on) return; c.on = true;
-  for (const L of [c.parts, c.flats]) for (const p of L) if (!p.hd){ p.hd = 1; const h = hAt(p.x,p.z); if (h) p.y += h + (L === c.flats ? .1 : 0); }
-  const mk = (list,cast) => { const m = new THREE.Mesh(bake(list), paint); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; };
+  for (const L of [c.parts, c.flats]) for (const p of L) if (!p.hd){ p.hd = 1; const h = hAt(p.x,p.z); if (h){ p.y += h + (L === c.flats ? .1 : 0); p.gh = h; } }
+  const mk = (list,cast) => { const m = new THREE.Mesh(bake(list), world); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; };
   if (c.parts.length) c.mesh = mk(c.parts,false); // o mundo aberto não projeta sombra: poupa a passada de sombras
   if (c.flats.length) c.fmesh = mk(c.flats,false);
   c.crates.forEach(k => k.mesh.visible = true);
@@ -2686,6 +2811,7 @@ function draw(){
         + (Q.mode === 'custom' ? row('Resolução', '100% é a da tela', seg([[.5,'50%'],[.75,'75%'],[1,'100%']], Q.res, 'set-res-'))
           + row('Detalhe da sombra', '', seg([[0,'Nenhum'],[1024,'Baixo'],[2048,'Alto']], Q.sh, 'set-sh-')) : '')
         + row('Sombras', 'Desligar alivia aparelhos fracos', seg([['1','Ligadas'],['0','Desligadas']], Q.noSh ? '0' : '1', 'shadows-'))
+        + row('Texturas', 'Areia, ferrugem e materiais', seg([['1','Ligadas'],['0','Desligadas']], Q.noTex ? '0' : '1', 'tex-'))
         + row('Limite de FPS', 'Menos quadros gastam menos bateria', seg([[0,'Livre'],[60,'60'],[30,'30']], Q.cap, 'cap-'))
         + row('Contador de FPS', '', seg([['1','Mostrar'],['0','Esconder']], Q.fps ? '1' : '0', 'fps-'));
     } else {
@@ -2957,16 +3083,17 @@ const onAct = e=>{
   if (a === 'help') return help();
   if (a === 'title') return title();
   if (a === 'close') return ['story','creator','ready'].includes(ui.view) || (!G.running && !introOn) ? leaveNew() : closeModal();
-  if (/^(fps|shadows|names|gfx|cap|set)-/.test(a)){
+  if (/^(fps|shadows|names|tex|gfx|cap|set)-/.test(a)){
     if (a.startsWith('fps-')) Q.fps = a === 'fps-1';
     else if (a.startsWith('shadows-')){ Q.noSh = a === 'shadows-0'; applyQuality(); }
     else if (a.startsWith('names-')) Q.names = a === 'names-1';
+    else if (a.startsWith('tex-')){ Q.noTex = a === 'tex-0'; TEXU.uOn.value = Q.noTex ? 0 : 1; }
     else if (a.startsWith('set-')){ const [,k,v] = a.split('-');
       if (k === 'res') Q.res = Number(v); else if (k === 'sh') Q.sh = Number(v); else if (k === 'view') Q.view = Number(v);
       applyQuality(); Q.dirty = true; }
     else if (a.startsWith('cap-')){ Q.cap = Number(a.slice(4)); Q.t = Q.n = Q.good = 0; Q.hold = 2; }
     else { const v = a.slice(4); Q.mode = v === 'auto' || v === 'custom' ? v : Number(v); Q.level = v === 'auto' || v === 'custom' ? 2 : Number(v); Q.ceil = 3; Q.scale = 1; Q.t = Q.n = Q.good = 0; applyQuality(); }
-    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, names:Q.names, nosh:Q.noSh})); } catch(e){}
+    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, names:Q.names, nosh:Q.noSh, notex:Q.noTex})); } catch(e){}
     hud(); return draw();
   }
   if (a.startsWith('go-')){ ui.view = a.slice(3); ui.pick = null; if (ui.view==='talk') ui.say = 'Mais alguma coisa?'; $('card').scrollTop = 0; return draw(); }
@@ -3520,7 +3647,7 @@ if (matchMedia('(pointer:coarse)').matches){ Q.level = 0; Q.ceil = 2; Q.scale = 
 try {
   const p = JSON.parse(localStorage.getItem(GFX));
   if (p){ Q.fps = !!p.fps; if (p.cap === 30 || p.cap === 60) Q.cap = p.cap; if (LEVELS[p.mode]){ Q.mode = Q.level = p.mode; } else if (p.mode === 'custom'){ Q.mode = 'custom'; Q.level = 2; }
-    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.names === false) Q.names = false; if (p.nosh) Q.noSh = true; }
+    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.names === false) Q.names = false; if (p.nosh) Q.noSh = true; if (p.notex){ Q.noTex = true; TEXU.uOn.value = 0; } }
 } catch(e){}
 function applyQuality(){
   const custom = Q.mode === 'custom', dpr = window.devicePixelRatio||1, L = custom ? {pr:Math.min(dpr*Q.res, 2.5), shadow:Q.sh} : LEVELS[Q.level];
