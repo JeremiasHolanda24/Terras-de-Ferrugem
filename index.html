@@ -2136,6 +2136,16 @@ function save(){
   const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
+// desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
+function warmBuildings(){
+  try {
+    const list = [];
+    for (const b of BUILDINGS) for (const m of [b.top, b.upper, b.roof, b.inner]) if (m){ list.push([m, m.visible, m.frustumCulled]); m.visible = true; m.frustumCulled = false; }
+    renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+    for (const [m,v,f] of list){ m.visible = v; m.frustumCulled = f; }
+    Q.dirty = true;
+  } catch(e){}
+}
 function start(data, slot){
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
   G.slot = slot || G.slot || 1;
@@ -2177,7 +2187,7 @@ function start(data, slot){
   bld('home').label = G.owned ? 'Sua casa' : 'Casa à venda';
   selected.add(squad()[0].id);
   cam.tx = squad()[0].x; cam.tz = squad()[0].z; cam.x = cam.tx; cam.z = cam.tz; cam.follow = false; streamWorld(true);
-  hideIntro(); hideModal(); setSpeed(1); renderSquad(); hud();
+  hideIntro(); hideModal(); setSpeed(1); renderSquad(); hud(); placeCamera(); warmBuildings();
   log(data ? 'Jogo carregado. Seu esquadrão está de volta.' : 'Vocês chegaram à cidade com quase nada.', GOLD);
   log('Comece minerando a oeste da cidade e venda na loja.');
 }
@@ -2345,7 +2355,7 @@ function draw(){
       +`<button data-a="fps"${Q.fps?' class="on"':''}>Mostrar FPS</button></div><h2>Limite de FPS</h2><p>Limitar a 30 ou 60 quadros por segundo economiza bateria e esquenta menos.</p><div class="actions">`+[[0,'Sem limite'],[60,'60 FPS'],[30,'30 FPS']].map(([v,n]) => `<button data-a="cap-${v}"${Q.cap===v?' class="on"':''}>${n}</button>`).join('')+`</div><div class="actions"><button class="primary" data-a="close">Voltar</button><button data-a="askNew">Novo jogo</button></div>`);
   } else if (view === 'pause'){
     showWin('<h2>Menu</h2><p>Jogo '+(G.slot||1)+' · Dia '+G.day+' · '+G.money+' moedas'+(ui.saved ? ' · <b style="color:var(--good)">salvo</b>' : '')+'</p><div class="actions">'
-      +'<button class="primary" data-a="close">Voltar ao jogo</button><button data-a="savenow">Salvar agora</button><button data-a="slots">Jogos salvos</button><button data-a="help">Como jogar e desempenho</button><button data-a="quit" class="danger">Salvar e sair para a tela inicial</button></div>');
+      +'<button class="primary" data-a="close">Voltar ao jogo</button><button data-a="savenow">Salvar agora</button><button data-a="slots">Jogos salvos</button><button data-a="shtoggle">Sombras: '+(Q.noSh ? 'desligadas' : 'ligadas')+'</button><button data-a="help">Como jogar e desempenho</button><button data-a="quit" class="danger">Salvar e sair para a tela inicial</button></div>');
   } else if (view === 'slots'){
     const rows = SAVESLOTS.map(i => { const v = readSave(i), cur = G.running && (G.slot||1) === i;
       if (ui.delAsk === i) return '<div class="info"><span>Apagar o jogo '+i+'? Não dá para desfazer.</span><button class="danger" data-a="delyes" data-s="'+i+'">Apagar</button><button data-a="delno">Cancelar</button></div>';
@@ -2554,6 +2564,7 @@ const onAct = e=>{
   const sl = Number(b.dataset.s) || 0;
   if (a === 'new'){ if (G.running) save(); return start(null, sl || G.slot || 1); }
   if (a === 'load'){ if (G.running) save(); const d = readSave(sl || latestSlot()); return d ? start(d, sl || latestSlot()) : title(); }
+  if (a === 'shtoggle'){ Q.noSh = !Q.noSh; applyQuality(); try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, names:Q.names, nosh:Q.noSh})); } catch(e){} return draw(); }
   if (a === 'pause'){ ui.saved = false; return openWin('pause'); }
   if (a === 'savenow'){ save(); ui.saved = true; return draw(); }
   if (a === 'quit'){ save(); G.running = false; hideModal(); return title(); }
@@ -2572,7 +2583,7 @@ const onAct = e=>{
       applyQuality(); Q.dirty = true; }
     else if (a.startsWith('cap-')){ Q.cap = Number(a.slice(4)); Q.t = Q.n = Q.good = 0; Q.hold = 2; }
     else { const v = a.slice(4); Q.mode = v === 'auto' || v === 'custom' ? v : Number(v); Q.level = v === 'auto' || v === 'custom' ? 2 : Number(v); Q.ceil = 3; Q.scale = 1; Q.t = Q.n = Q.good = 0; applyQuality(); }
-    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, names:Q.names})); } catch(e){}
+    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, names:Q.names, nosh:Q.noSh})); } catch(e){}
     hud(); return draw();
   }
   if (a.startsWith('go-')){ ui.view = a.slice(3); ui.pick = null; if (ui.view==='talk') ui.say = 'Mais alguma coisa?'; $('card').scrollTop = 0; return draw(); }
@@ -3123,12 +3134,12 @@ if (matchMedia('(pointer:coarse)').matches){ Q.level = 0; Q.ceil = 2; Q.scale = 
 try {
   const p = JSON.parse(localStorage.getItem(GFX));
   if (p){ Q.fps = !!p.fps; if (p.cap === 30 || p.cap === 60) Q.cap = p.cap; if (LEVELS[p.mode]){ Q.mode = Q.level = p.mode; } else if (p.mode === 'custom'){ Q.mode = 'custom'; Q.level = 2; }
-    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.names === false) Q.names = false; }
+    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.names === false) Q.names = false; if (p.nosh) Q.noSh = true; }
 } catch(e){}
 function applyQuality(){
   const custom = Q.mode === 'custom', dpr = window.devicePixelRatio||1, L = custom ? {pr:Math.min(dpr*Q.res, 2.5), shadow:Q.sh} : LEVELS[Q.level];
   renderer.setPixelRatio(custom ? L.pr : Math.min(dpr, L.pr) * (Q.mode === 'auto' ? Q.scale : 1)); renderer.setSize(cam.w,cam.h);
-  sun.castShadow = L.shadow > 0;
+  sun.castShadow = L.shadow > 0 && !Q.noSh;
   if (L.shadow && sun.shadow.mapSize.x !== L.shadow){
     sun.shadow.mapSize.set(L.shadow,L.shadow);
     if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; }
