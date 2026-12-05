@@ -24,4 +24,4 @@ Abra o `index.html` no navegador (ou o link do GitHub Pages). Funciona melhor co
 
 ## Tecnologia
 
-HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/) r128 carregado por CDN. Câmera e controles próprios.
+HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/) r128 carregado por CDN. Som gerado no próprio jogo com o núcleo do [Audiorective](https://www.npmjs.com/package/@audiorective/core), embutido no arquivo (licenças em `THIRD_PARTY_LICENSES.txt`). Câmera e controles próprios.
