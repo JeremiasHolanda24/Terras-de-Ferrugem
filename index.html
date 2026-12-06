@@ -242,6 +242,7 @@ button.slot:hover{background:#2a241b}
 .sw button{width:32px;height:32px;min-height:0;padding:0;border:2px solid #0f0d0b;box-shadow:0 0 0 1px #5c5446}
 .sw button.on{box-shadow:0 0 0 2px #fff0c8}
 .sumup{display:grid;gap:8px}
+.repl{display:flex;flex-direction:column;gap:6px;margin:6px 0}.repl .seg{display:flex;flex-direction:column}.repl small{color:#b9ad95}
 .sumup h3{font-size:24px;color:var(--rust);margin:0}
 .creator .opt{grid-template-columns:minmax(0,1fr) minmax(0,3fr)}
 @media (max-width:560px){.stories{grid-template-columns:minmax(0,1fr)}.crt{grid-template-columns:minmax(0,1fr)}.pv{z-index:1;background:#191613;padding-bottom:6px;top:60px}.pvc{height:170px;width:auto;margin:0 auto}.pv>button{display:block}.creator .opt{grid-template-columns:minmax(0,1fr);gap:4px}}
@@ -1845,7 +1846,7 @@ function speedOf(u){
   const lg = limb(u,5)+limb(u,6); v *= .6 + .2*lg; if (lg < .3) v *= .5; // sem as pernas só rasteja
   return v;
 }
-const unitY = u => { const c = u.carriedBy && byId(u.carriedBy); return c ? unitY(c) + .85 : u.climb ? u.cy : u.floor*FH + hAt(u.x,u.z); };
+const unitY = u => { const c = u.carriedBy && byId(u.carriedBy); return c ? unitY(c) + .85 : u.climb || u.fly ? u.cy : u.floor*FH + hAt(u.x,u.z); };
 // andar de cima é uma sala aberta: vai em linha reta
 function glide(u,t,dt){
   const d = dist(u,t), step = speedOf(u)*dt; u.moving = true;
@@ -2121,6 +2122,30 @@ function think(u){
     else if (Math.random() < .08) order(u,{type:'move',x:u.home.x+rand(-6,6),z:u.home.z+rand(-6,6)});
   }
 }
+// boneco de treino usado por gente do jogador: chama o guarda livre mais próximo (primeiro os do posto)
+function callEvict(p){
+  if (units.some(g => g.order && g.order.type === 'evict' && g.order.id === p.id)) return;
+  const free_ = units.filter(g => g.team === 'guard' && standing(g) && !g.carry && !g.climb && g.name !== 'Guarda do cofre' && !(g.order && /attack|jail|evict/.test(g.order.type)));
+  free_.sort((a,b) => (b.post?1:0) - (a.post?1:0) || dist(a,p) - dist(b,p));
+  if (!free_[0]) return;
+  order(free_[0], {type:'evict', id:p.id});
+  log('Um guarda viu '+p.name+' usando os bonecos da guarda e vai tirá-lo do quartel!', BAD);
+}
+// a pancada e o arremesso para a rua; dói, mas não derruba nem mata
+function tossOut(t){
+  const b = bld('posto'), q = nearestFree(b.x, b.z + b.s*(b.d/2+3.2)), y = unitY(t);
+  const hurt = Math.max(0, Math.min(15, t.hp - t.max*.3));
+  t.hp -= hurt; t.combatT = 3; pop(t, hurt ? '-'+Math.round(hurt) : 'expulso', '#ff9a85'); SFX.play('hit', t.x, t.z);
+  order(t, null);
+  t.fly = {k:0, x0:t.x, y0:y, z0:t.z, x1:q.x, y1:hAt(q.x,q.z), z1:q.z};
+  t.climb = null; t.cy = y; t.floor = 0; t.b = null;
+  log('O guarda bateu em '+t.name+' e o jogou para fora do quartel.', BAD);
+}
+function flyStep(u,dt){
+  const f = u.fly; f.k = Math.min(1, f.k + dt/.8); const k = f.k;
+  u.x = f.x0 + (f.x1-f.x0)*k; u.z = f.z0 + (f.z1-f.z0)*k; u.cy = f.y0 + (f.y1-f.y0)*k + Math.sin(k*Math.PI)*3;
+  if (k >= 1){ u.fly = null; u.stun = 1.8; }
+}
 // celas: livre quando ninguém preso nem a caminho
 function cellFree(c){
   if (c.occ){ const p = byId(c.occ); if (p && !p.dead && p.jailed === c.i) return false; c.occ = null; }
@@ -2196,13 +2221,18 @@ function act(u,dt){
     const d = DUMMIES[o.d], t = {x:d.sx, z:d.sz, floor:1, b:d.b};
     if (u.floor !== 1 || u.b !== d.b || dist(u,t) > .3){ walk(u,t,.25,dt); if (u.stuck) finish(); return; }
     u.face = Math.atan2(d.x-u.x, d.z-u.z); u.path = [];
-    if (u.cd <= 0){
-      const c = WCLS[u.weapon], v = u.ws[c] || 0;
-      if (v >= WS_CAP){ log(u.name+' já aprendeu tudo que os bonecos ensinam ('+c+' '+WS_CAP+').', GOOD); return finish(); }
-      u.cd = 1.2*WEAPONS[u.weapon].cd; u.swing = 1; const nv = Math.min(WS_CAP, v + .5*(1 - v/WS_CAP*.6)); u.ws[c] = nv;
-      if (Math.floor(nv/5) > Math.floor(v/5)) { log(u.name+' melhorou em '+c+': '+Math.floor(nv)+'.', GOOD); pop(u,c+' '+Math.floor(nv),'#a8e6a0'); }
-    }
+    // os bonecos são só da guarda: o personagem não aprende nada e um guarda vem tirá-lo dali
+    if (u.cd <= 0){ u.cd = 1.2*WEAPONS[u.weapon].cd; u.swing = 1; callEvict(u); }
     return;
+  }
+  if (o.type === 'evict'){
+    const t = byId(o.id);
+    const inside = t && ((t.climb && t.climb.key === 'posto') || (buildingAt(t) || {}).key === 'posto');
+    if (!t || !standing(t) || t.fly || !inside) return finish();
+    if (t.climb || u.floor !== t.floor || dist(u,t) > 1.7){ walk(u,t,1.3,dt); if (u.stuck) finish(); return; }
+    u.face = Math.atan2(t.x-u.x, t.z-u.z); u.path = []; u.swing = 1; u.combatT = 3;
+    tossOut(t);
+    return finish();
   }
   if (o.type === 'carry'){
     const t = byId(o.id);
@@ -2441,6 +2471,8 @@ function tick(dt){
       if (!c || c.carry !== u.id || c.dead || c.down){ if (c && c.carry === u.id) c.carry = null; u.carriedBy = null; }
       else { u.x = c.x; u.z = c.z; u.floor = c.floor; u.b = c.b; u.face = c.face; }
     }
+    if (u.fly){ flyStep(u,dt); continue; }
+    if (u.stun > 0){ u.stun -= dt; u.moving = false; continue; }
     if (u.climb){ climbStep(u,dt); continue; }
     const safeTown = inTown(u);
     if (u.down){
@@ -2721,7 +2753,7 @@ function openWin(view, data){ Object.assign(ui, {pick:null, tap:0}, data); ui.vi
 let introOn = false;
 function title(){
   const ls = latestSlot(), sv = ls && readSave(ls), fr = freeSlot();
-  $('imenu').innerHTML = (sv ? '<button class="primary" data-a="load" data-s="'+ls+'">Continuar<small>Jogo '+ls+' · Dia '+sv.day+' · '+sv.money+' moedas</small></button><button data-a="slots">Jogos salvos</button><button data-a="'+(fr ? 'new" data-s="'+fr : 'slots')+'">Novo jogo</button>' : '<button class="primary" data-a="new" data-s="1">Começar</button>')
+  $('imenu').innerHTML = (sv ? '<button class="primary" data-a="load" data-s="'+ls+'">Continuar<small>Jogo '+ls+' · Dia '+sv.day+' · '+sv.money+' moedas</small></button><button data-a="slots">Jogos salvos</button><button data-a="new" data-s="'+fr+'">Novo jogo</button>' : '<button class="primary" data-a="new" data-s="1">Começar</button>')
     + '<button data-a="config">Configurações</button><button data-a="help">Como jogar</button>';
   $('modal').hidden = true; $('intro').hidden = false; document.body.classList.add('intro'); introOn = true;
   Object.assign(cam, {x:0, z:-2, tx:0, tz:-2, d:62, td:62, pitch:.6, tpitch:.6});
@@ -2816,12 +2848,12 @@ function draw(){
         + row('Contador de FPS', '', seg([['1','Mostrar'],['0','Esconder']], Q.fps ? '1' : '0', 'fps-'));
     } else {
       body = row('Distância de visão', 'Quanto do mapa é desenhado', seg([[.7,'Curta'],[1,'Média'],[1.3,'Longa']], Q.view, 'set-view-'))
-        + row('Nomes', 'Sobre os seus personagens', seg([['1','Mostrar'],['0','Esconder']], Q.names ? '1' : '0', 'names-'));
+        + row('Outros nomes', 'Camas, moradores, escadas e objetos. Os do seu grupo sempre aparecem.', seg([['1','Mostrar'],['0','Esconder']], Q.labels ? '1' : '0', 'names-'));
     }
     showWin(mhead('Configurações') + '<div class="mtabs">' + seg([['som','Som'],['graf','Gráficos'],['tela','Tela']], tab, 'tab-') + '</div>' + body, 'menu');
   } else if (view === 'story'){
     const d = ui.draft, cur = storyOf(d.story);
-    showWin(mhead('Escolha a sua história', 'Passo 1 de 3 · Jogo '+ui.slot, true)
+    showWin(mhead('Escolha a sua história', 'Passo 1 de 3'+(ui.slot ? ' · Jogo '+ui.slot : ''), true)
       + '<div class="stories">' + STORIES.map(o => `<button data-a="st-${o.id}" aria-pressed="${o === cur}"${o === cur ? ' class="on"' : ''}><b>${o.name}</b><small>${o.sum}</small></button>`).join('') + '</div>'
       + `<p class="tale">${cur.text}</p>`
       + '<div class="cfoot"><button data-a="cancel-new">Cancelar</button><button class="primary" data-a="story-next">Criar personagem</button></div>', 'menu story');
@@ -2843,8 +2875,11 @@ function draw(){
     const things = [WEAPONS[u.weapon].name, u.armor ? ARMORS[u.armor].name : '', u.pack ? PACKS[u.pack].name : '', ...Object.entries(st.inv).map(([id,n]) => n+'× '+ITEMS[id].name)].filter(Boolean).join(', ');
     showWin(mhead('Tudo pronto', 'Passo 3 de 3 · Personagem salvo', true)
       + '<div class="crt"><div class="pv"><div id="pvbox"></div></div><div class="sumup">'
-      + `<h3>${d.name}</h3><p class="tale">${st.text}</p><p><b>${st.name}</b> · ${st.money} moedas${st.mate ? ' · um parceiro de estrada vai com você' : ''}</p><p><small>Leva: ${things}.</small></p>`
-      + '</div></div><div class="cfoot"><button data-a="edit">Editar personagem</button><button class="primary" data-a="begin">Iniciar</button></div>', 'menu creator');
+      + `<h3>${d.name}</h3>`
+      + (ui.full ? '<div class="repl"><b>Substituir qual jogo?</b><small>Os três espaços estão ocupados. O escolhido será apagado.</small>' + seg(SAVESLOTS.map(i => { const v = readSave(i); return [i, 'Jogo '+i+(v ? ' · '+v.squad[0].name+', dia '+v.day : '')]; }), ui.slot, 'rep-') + '</div>' : '')
+      + `<p class="tale">${st.text}</p><p><b>${st.name}</b> · ${st.money} moedas${st.mate ? ' · um parceiro de estrada vai com você' : ''}</p><p><small>Leva: ${things}.</small></p>`
+      + '</div></div>'
+      + '<div class="cfoot"><button data-a="edit">Editar personagem</button><button class="primary" data-a="begin"'+(ui.slot ? '' : ' disabled')+'>Iniciar</button></div>', 'menu creator');
     mountPreview();
   } else if (view === 'pause'){
     showWin(mhead('Jogo pausado', 'Jogo '+(G.slot||1)+' · Dia '+G.day+' · '+G.money+' moedas', true)
@@ -3058,7 +3093,7 @@ const onAct = e=>{
   const b = e.target.closest('button'); if (!b || !b.dataset.a) return;
   const a = b.dataset.a;
   const sl = Number(b.dataset.s) || 0;
-  if (a === 'new'){ if (G.running) save(); return openWin('story', {slot:sl || G.slot || 1, draft:newDraft()}); }
+  if (a === 'new'){ if (G.running) save(); return openWin('story', {slot:sl || freeSlot(), full:!(sl || freeSlot()), draft:newDraft()}); }
   if (a === 'cancel-new') return leaveNew();
   if (a.startsWith('st-')){ ui.draft.story = a.slice(3); return draw(); }
   if (a === 'story-next' || a === 'edit'){ ui.view = 'creator'; draw(); $('card').scrollTop = 0; return; }
@@ -3067,7 +3102,8 @@ const onAct = e=>{
   if (a.startsWith('lk-')){ const [,k,i] = a.split('-'); ui.draft[k] = isColor(k) ? LOOK[k][Number(i)] : Number(i); return draw(); }
   if (a === 'rnd'){ Object.assign(ui.draft, randomLook()); return draw(); }
   if (a === 'rndname'){ let n = pick(NAMES); while (n === ui.draft.name) n = pick(NAMES); ui.draft.name = n; return draw(); }
-  if (a === 'begin'){ if (G.running) save(); start(null, ui.slot, ui.draft); return save(); }
+  if (a.startsWith('rep-')){ ui.slot = Number(a.slice(4)); return draw(); }
+  if (a === 'begin'){ if (!ui.slot) return; if (G.running) save(); start(null, ui.slot, ui.draft); return save(); }
   if (a === 'load'){ if (G.running) save(); const d = readSave(sl || latestSlot()); return d ? start(d, sl || latestSlot()) : title(); }
   if (a === 'config') return openWin('config', {tab:'som'});
   if (a.startsWith('tab-')){ ui.tab = a.slice(4); draw(); $('card').scrollTop = 0; return; }
@@ -3086,14 +3122,14 @@ const onAct = e=>{
   if (/^(fps|shadows|names|tex|gfx|cap|set)-/.test(a)){
     if (a.startsWith('fps-')) Q.fps = a === 'fps-1';
     else if (a.startsWith('shadows-')){ Q.noSh = a === 'shadows-0'; applyQuality(); }
-    else if (a.startsWith('names-')) Q.names = a === 'names-1';
+    else if (a.startsWith('names-')) Q.labels = a === 'names-1';
     else if (a.startsWith('tex-')){ Q.noTex = a === 'tex-0'; TEXU.uOn.value = Q.noTex ? 0 : 1; }
     else if (a.startsWith('set-')){ const [,k,v] = a.split('-');
       if (k === 'res') Q.res = Number(v); else if (k === 'sh') Q.sh = Number(v); else if (k === 'view') Q.view = Number(v);
       applyQuality(); Q.dirty = true; }
     else if (a.startsWith('cap-')){ Q.cap = Number(a.slice(4)); Q.t = Q.n = Q.good = 0; Q.hold = 2; }
     else { const v = a.slice(4); Q.mode = v === 'auto' || v === 'custom' ? v : Number(v); Q.level = v === 'auto' || v === 'custom' ? 2 : Number(v); Q.ceil = 3; Q.scale = 1; Q.t = Q.n = Q.good = 0; applyQuality(); }
-    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, names:Q.names, nosh:Q.noSh, notex:Q.noTex})); } catch(e){}
+    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, labels:Q.labels, nosh:Q.noSh, notex:Q.noTex})); } catch(e){}
     hud(); return draw();
   }
   if (a.startsWith('go-')){ ui.view = a.slice(3); ui.pick = null; if (ui.view==='talk') ui.say = 'Mais alguma coisa?'; $('card').scrollTop = 0; return draw(); }
@@ -3414,7 +3450,7 @@ function command(sx,sy,touch,additive){
   if (hit && hit.type==='dummy'){
     const ds = DUMMIES.filter(d => d.b === hit.obj.b);
     list.forEach((u,i) => order(u,{type:'train', d:(i ? ds[(ds.indexOf(hit.obj)+i) % ds.length] : hit.obj).id}));
-    log(list[0].name+' vai treinar com '+WEAPONS[list[0].weapon].name.toLowerCase()+' ('+WCLS[list[0].weapon]+').'); return hud();
+    log('Os bonecos são só da guarda. '+list[0].name+' vai mesmo assim…', BAD); return hud();
   }
   if (hit && (hit.type==='bed' || hit.type==='seat')){
     // o primeiro vai para o lugar clicado; os outros ocupam os vizinhos livres
@@ -3641,13 +3677,13 @@ function drawMap(){
 /* ---------- Qualidade gráfica ---------- */
 const GFX = 'ferrugem-gfx';
 const LEVELS = [ {pr:.8, shadow:0}, {pr:1.1, shadow:1024}, {pr:1.5, shadow:2048}, {pr:2, shadow:2048} ];
-const Q = {mode:'auto', level:2, ceil:3, t:0, n:0, good:0, fps:false, rate:0, ft:0, fn:0, frame:0, dirty:true, cap:0, hz:60, scale:1, hold:0, iv:[], res:1, sh:1024, view:1, names:true};
+const Q = {mode:'auto', level:2, ceil:3, t:0, n:0, good:0, fps:false, rate:0, ft:0, fn:0, frame:0, dirty:true, cap:0, hz:60, scale:1, hold:0, iv:[], res:1, sh:1024, view:1, labels:false};
 // celular (toque): começa mais leve e deixa a qualidade automática subir se der conta
 if (matchMedia('(pointer:coarse)').matches){ Q.level = 0; Q.ceil = 2; Q.scale = .9; Q.view = .85; }
 try {
   const p = JSON.parse(localStorage.getItem(GFX));
   if (p){ Q.fps = !!p.fps; if (p.cap === 30 || p.cap === 60) Q.cap = p.cap; if (LEVELS[p.mode]){ Q.mode = Q.level = p.mode; } else if (p.mode === 'custom'){ Q.mode = 'custom'; Q.level = 2; }
-    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.names === false) Q.names = false; if (p.nosh) Q.noSh = true; if (p.notex){ Q.noTex = true; TEXU.uOn.value = 0; } }
+    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.labels) Q.labels = true; if (p.nosh) Q.noSh = true; if (p.notex){ Q.noTex = true; TEXU.uOn.value = 0; } }
 } catch(e){}
 function applyQuality(){
   const custom = Q.mode === 'custom', dpr = window.devicePixelRatio||1, L = custom ? {pr:Math.min(dpr*Q.res, 2.5), shadow:Q.sh} : LEVELS[Q.level];
@@ -3727,7 +3763,7 @@ function drawOverlay(dt){
   };
   for (const b of BUILDINGS){
     if (b.level === 2) continue; // ninguém do jogador dentro: nenhum nome flutuante
-    if (cam.d > 65) continue;
+    if (!Q.labels || cam.d > 65) continue;
     if (b.level === 1){ DUMMIES.forEach(k => { if (k.b !== b.key) return; const p = project(k.x,FH+2.7,k.z); if (p) tag('Boneco de treino', p.x, p.y, '#ffe2a8', 12); });
     BEDS.forEach(k => { if (k.b !== b.key) return; const p = project(k.x,FH+1.1,k.z); if (!p) return;
       if (squad().some(o => o.pose==='sleep' && o.bed===k.id)) return;
@@ -3742,7 +3778,7 @@ function drawOverlay(dt){
     if (u.far || concealed(u) || (buildingAt(u) && buildingAt(u).level === 2)) continue;
     const p = project(u.x, unitY(u) + (u.down||u.pose==='sleep' ? 1.4 : u.pose==='sit' ? 2.4 : u.boss ? 3.6 : 2.8), u.z); if (!p) continue;
     if (u.team==='player'){ if (!u.dead) tag(u.name+(u.jailed!=null?' (preso)':u.down?' (caído)':u.wanted?' (procurado)':''),p.x,p.y-8,selected.has(u.id)?'#ffcf7a':'#fff'); }
-    else if (Q.names && cam.d < 60 && !u.dead && buildingAt(u)) label(u.down ? u.name+(u.jailed != null ? ' (preso)' : u.looted?' (saqueado)':' (caído)') : u.name, p.x, p.y-8, u.team==='guard'?'#b9d8ee':u.team==='civil'?'#ffe2a8':'#ff9a85', 12);
+    else if (Q.labels && cam.d < 60 && !u.dead && buildingAt(u)) label(u.down ? u.name+(u.jailed != null ? ' (preso)' : u.looted?' (saqueado)':' (caído)') : u.name, p.x, p.y-8, u.team==='guard'?'#b9d8ee':u.team==='civil'?'#ffe2a8':'#ff9a85', 12);
     if (!u.dead && u.team==='player'){
       ctx.fillStyle = '#1b120c'; ctx.fillRect(p.x-19,p.y-4,38,5);
       ctx.fillStyle = u.down ? '#8a8a8a' : u.team==='player'||u.team==='guard'||u.team==='civil' ? '#8fbf5a' : '#d9503f';
@@ -3776,7 +3812,7 @@ function animate(dt){
     const ddx = u.x-cam.x, ddz = u.z-cam.z, dd = ddx*ddx + ddz*ddz;
     if (u.far || dd > view2){ if (u.mesh.parent) scene.remove(u.mesh); if (u.ring) u.ring.visible = false; continue; }
     if (!u.mesh.parent) scene.add(u.mesh);
-    const lying = u.down || u.dead, pose = lying ? 'lie' : u.pose, show = !concealed(u), y = unitY(u);
+    const lying = u.down || u.dead || !!u.fly || u.stun > 0, pose = lying ? 'lie' : u.pose, show = !concealed(u), y = unitY(u);
     if (u.guard > 0) u.guard -= dt;
     let off = 0; if (u.dodge > 0){ u.dodge -= dt; off = Math.sin(Math.max(0,u.dodge)/.28*Math.PI)*.5; }
     u.mesh.visible = show; u.mesh.position.set(u.x + Math.cos(u.face)*off, y, u.z - Math.sin(u.face)*off); u.mesh.rotation.y = u.face;
