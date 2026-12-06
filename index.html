@@ -269,7 +269,7 @@ button.slot:hover{background:#2a241b}
       <button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button>
       <button id="rl" aria-label="Girar para a esquerda">⟲</button><button id="rr" aria-label="Girar para a direita">⟳</button>
       <button id="all" title="Tecla G">Todos</button><button id="follow" title="Tecla F">Seguir</button>
-      <button id="floor" title="Tecla V">Andar</button><button id="menu" aria-label="Menu">Menu</button><button id="full" hidden>Tela cheia</button>
+      <button id="city" title="Enviar o grupo a pé para o Rochedo" hidden>Rochedo</button><button id="floor" title="Tecla V">Andar</button><button id="menu" aria-label="Menu">Menu</button><button id="full" hidden>Tela cheia</button>
     </div>
   </div>
   <div id="bottom">
@@ -702,6 +702,8 @@ const BUILDINGS = [
   {key:'inn', label:'Pousada', x:27, z:12, w:14, d:9, s:-1, wall:0xa88a64, roofColor:0x4a3a52, cloth:0x6a5aa0, beds:5, rent:18, style:'gable', chim:[[4,-1.5,2]]}
 ];
 const SP = 1.3, sc = v => Math.abs(v) < 5 ? v : v*SP; // vila mais espaçada
+const CITY = {x:180, z:112, R:28}; // Rochedo, a cidade mineradora
+const CITY_GATES = [[CITY.x-CITY.R, CITY.z],[CITY.x, CITY.z-CITY.R]];
 BUILDINGS.forEach(b => { b.x0 = b.x; b.z0 = b.z; b.x = Math.round(sc(b.x)*2)/2; b.z = Math.round(sc(b.z)*2)/2; });
 const BEDS = [], SEATS = [], DUMMIES = [];
 const WALKS = [];
@@ -1285,7 +1287,8 @@ const poolMesh = new THREE.Mesh(poolGeo(LIGHT.pools), poolMat); poolMesh.renderO
 // placa de madeira inclinada para a câmera, com o símbolo do que o prédio vende e o nome
 const SIGN_DEF = {
   armas:['Armas','espadas'], armaduras:['Armaduras','elmo'], mochilas:['Mochilas','mochila'], bar:['Bar','caneca'],
-  posto:['Posto da Guarda','escudo'], deposito:['Depósito','moedas'], baterias:['Baterias','bateria'], inn:['Pousada','cama']
+  posto:['Posto da Guarda','escudo'], deposito:['Depósito','moedas'], baterias:['Baterias','bateria'], inn:['Pousada','cama'],
+  cforja:['Forja','espadas'], cmercado:['Empório','mochila'], cposto:['Guarda','escudo'], cpousada:['Pousada','cama']
 };
 const SIGNED = new Set(Object.keys(SIGN_DEF));
 function signIcon(g,kind,cx,cy,r){
@@ -1340,8 +1343,8 @@ function signTexture(key){
   const tex = new THREE.CanvasTexture(cv); return tex;
 }
 const SIGNS = [];
-for (const key of SIGNED){
-  const b = bld(key); if (!b) continue;
+function makeSign(key){
+  const b = bld(key); if (!b) return;
   const s = b.s, z = b.z + s*(b.d/2 + 2.2);
   let x = b.x + Math.min(3.6, b.w/2 - 1.8); if (!free(x+1.7,z) || !free(x-1.7,z)) x = b.x - Math.min(3.6, b.w/2 - 1.8);
   const tilt = -.62, gp = new THREE.Group(); gp.position.set(x,2.75,z); gp.rotation.y = s > 0 ? 0 : Math.PI;
@@ -1349,6 +1352,7 @@ for (const key of SIGNED){
   m.rotation.x = tilt; m.castShadow = true; gp.add(m); scene.add(gp); SIGNS.push({key,x,z,mesh:gp});
   for (const dx of [-1.55,1.55]){ put(cube(.2,2.2,.2,0x4a301f,x+dx,1.1,z)); blockRect(x+dx,z,.3,.3,.1); }
 }
+for (const key of SIGNED) makeSign(key);
 
 /* ================= Mundo aberto em blocos ================= */
 // Fora do miolo (±100 m, vila e arredores) o mapa é gerado por blocos de 50 m com semente fixa.
@@ -1392,11 +1396,124 @@ function ruin(x,z,seed,name){
 // acampamentos e veios distantes (os de dentro do miolo continuam como antes)
 [{x:-150,z:-60,tier:1,n:3},{x:105,z:-62,tier:1,n:3},{x:-172,z:122,tier:2,n:4},{x:122,z:152,tier:2,n:5},{x:34,z:-172,tier:0,n:2},
  {x:-30,z:190,tier:3,n:4},{x:205,z:22,tier:3,n:3},{x:-208,z:-152,tier:2,n:5},{x:92,z:-205,tier:1,n:3},{x:-118,z:204,tier:0,n:2},
- {x:178,z:-70,tier:1,n:3},{x:-92,z:-120,tier:0,n:2}].forEach(c => { CAMPS.push(c); campDecor(c); });
+ {x:178,z:-70,tier:1,n:3},{x:-92,z:-120,tier:0,n:2},
+ {x:106,z:38,tier:1,n:3},{x:112,z:108,tier:2,n:3}].forEach(c => { CAMPS.push(c); campDecor(c); });
 [[-132,-24,'cobre'],[-137,-31,'cobre'],[128,40,'ferro'],[134,47,'ferro'],[40,-132,'cobre'],[-42,132,'ferro'],[-46,138,'ferro'],
  [192,-34,'cobre'],[-182,92,'ferro'],[160,-175,'cobre'],[-98,-200,'ferro'],[60,205,'cobre']].forEach(([x,z,k]) => oreVein(x,z,k));
 [[-148,22,'Ruínas do Moinho'],[160,70,'Ruínas da Estação'],[-62,-162,'Ruínas do Poço Seco'],[62,172,'Ruínas do Forte'],[-196,-62,'Ruínas da Mina Velha'],[205,-130,'Ruínas do Depósito']]
   .forEach(([x,z,n],i) => ruin(x,z,901+i*17,n));
+
+
+/* ---------- Rochedo: cidade mineradora entre rochas, com torres e cúpulas ---------- */
+{
+  const lc = LIGHT.count, C = CITY, R = C.R, GW = 3.6, rc = mulberry(4242);
+  clearAreas.push({x:C.x, z:C.z, r:R+14});
+  const STN = 0x8c7860, STD = 0x5f4d3d, ROCKC = [0x7d5640,0x8f6244,0x6f4c38,0x86593f], DOMES = [0x3f7a78,0x7a3f5a,0x4d9a86,0xb08a3a];
+  const CYL = new THREE.CylinderGeometry(1,1,1,10), CYLT = new THREE.CylinderGeometry(.82,1,1,10), HEMI = new THREE.SphereGeometry(1,12,7,0,Math.PI*2,0,Math.PI/2), CONE = new THREE.ConeGeometry(1,1,6), WHEEL = new THREE.CylinderGeometry(1,1,.35,14);
+  // muralha: cortina de pedra com ameias; portões a oeste e ao norte, de frente para a vila
+  const wall = (x,z,w,d) => {
+    put(cube(w,4.2,d,STN,x,2.1,z)); put(cube(w+.2,.6,d+.2,STD,x,.3,z)); put(cube(w+.2,.4,d+.2,STD,x,4.4,z)); blockRect(x,z,w,d,0);
+    const n = Math.max(2, Math.round(Math.max(w,d)/2.4));
+    for (let i=0;i<n;i+=2){ const t = (i+.5)/n-.5; if (w > d) put(cube(1.1,.8,d+.2,STN,x+t*w,4.9,z)); else put(cube(w+.2,.8,1.1,STN,x,4.9,z+t*d)); }
+  };
+  const seg = (a,b,fix,horiz) => { const mid = (a+b)/2, len = Math.abs(b-a); if (horiz) wall(mid,fix,len,2); else wall(fix,mid,2,len); };
+  seg(C.x-R, C.x-GW, C.z-R, true); seg(C.x+GW, C.x+R, C.z-R, true);          // norte (portão no meio)
+  seg(C.z-R, C.z-GW, C.x-R, false); seg(C.z+GW, C.z+R, C.x-R, false);        // oeste (portão no meio)
+  seg(C.z-R, C.z+R, C.x+R, false); seg(C.x-R, C.x+R, C.z+R, true);           // leste e sul fechados na rocha
+  put(cube(GW*2+3,1.1,2.6,STD,C.x,5.3,C.z-R)); put(cube(2.6,1.1,GW*2+3,STD,C.x-R,5.3,C.z));
+  // torres redondas com cúpulas
+  const tower = (x,z,rad,h,di) => {
+    put(part(CYLT,STN,x,h/2,z,rad,h,rad)); put(part(CYL,STD,x,h*.45,z,rad*1.06,.45,rad*1.06)); put(part(CYL,STD,x,h+.2,z,rad*1.25,.4,rad*1.25));
+    put(part(HEMI,DOMES[di%4],x,h+.4,z,rad*1.1,rad*1.35,rad*1.1)); put(part(CONE,0xd9b04a,x,h+.4+rad*1.35+.5,z,.12,1.4,.12));
+    for (let k=0;k<4;k++){ const a = k*Math.PI/2+.4; put(cube(.35,1.1,.3,0x2a1d14,x+Math.cos(a)*rad*.95,h*.72,z+Math.sin(a)*rad*.95,-a)); }
+    blockRect(x,z,rad*2,rad*2,.1);
+  };
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz],i) => tower(C.x+sx*R, C.z+sz*R, 3.2, 9, i));
+  [[R,-14],[R,14],[-14,R],[14,R]].forEach(([dx,dz],i) => tower(C.x+dx, C.z+dz, 2, 7, i+1));
+  [[C.x-GW-1.8,C.z-R],[C.x+GW+1.8,C.z-R],[C.x-R,C.z-GW-1.8],[C.x-R,C.z+GW+1.8]].forEach(([x,z],i) => tower(x,z,1.8,7.5,i));
+  // casas de adobe: cúpulas, terraços e torres de vigia
+  const house = (u,v,w,d,h,kind,di) => {
+    const x = C.x+u, z = C.z+v, col = [0xa88a68,0xb99a74,0x9a7e60,0xc2a47c][(Math.abs(u*7+v*3)|0)%4];
+    put(cube(w,h,d,col,x,h/2,z)); put(cube(w+.3,.35,d+.3,STD,x,h+.1,z)); put(cube(w+.1,.5,d+.1,STD,x,.25,z));
+    const fx = Math.abs(v) >= 12 ? 0 : (u < 0 ? 1 : -1), fz = fx ? 0 : (v < 0 ? 1 : -1), dx = x+fx*(w/2+.05), dz = z+fz*(d/2+.05);
+    put(cube(fx?.15:1.3,2.1,fx?1.3:.15,0x2a1d14,dx,1.05,dz));
+    for (const o of [-1.7,1.7]) if (Math.abs(o) < (fx?d:w)/2-.5) put(cube(fx?.12:.8,.8,fx?.8:.12,0x3a4a52,dx+(fx?0:o),1.9,dz+(fx?o:0)));
+    const m = Math.min(w,d);
+    if (kind === 'dome'){ put(part(CYL,col,x,h+.8,z,m*.34,.9,m*.34)); put(part(HEMI,DOMES[di%4],x,h+1.2,z,m*.4,m*.46,m*.4)); put(part(CONE,0xd9b04a,x,h+1.2+m*.46+.4,z,.1,1,.1)); }
+    else if (kind === 'tower'){ put(cube(m*.55,h*.8,m*.55,col,x,h+h*.4,z)); put(cube(m*.62,.35,m*.62,STD,x,h+h*.8,z)); put(part(HEMI,DOMES[di%4],x,h+h*.8+.15,z,m*.3,m*.4,m*.3)); put(part(CONE,0xd9b04a,x,h+h*.8+m*.4+.55,z,.09,1.1,.09)); }
+    else { for (const [px,pz,pw,pd] of [[0,-d/2,w,.3],[0,d/2,w,.3],[-w/2,0,.3,d],[w/2,0,.3,d]]) put(cube(pw,.5,pd,col,x+px,h+.5,z+pz)); put(part(CYL,0x6a4a34,x+w*.2,h+.9,z-d*.2,.8,1.1,.8)); put(part(CYL,0x2c2f33,x+w*.2,h+1.5,z-d*.2,.86,.12,.86)); }
+    blockRect(x,z,w,d,.1);
+  };
+  [[-22,-10,6,6,3.4,'dome'],[-22,-19,6,6,3,'flat'],[22,-10,6,6,3.6,'tower'],[22,-19,6,6,3,'dome'],[22,10,6,6,3,'flat'],[22,19,6,6,3.8,'dome'],
+   [-12,-21,7,5,3,'dome'],[12,-21,7,5,3.4,'flat'],[-10,22,7,5,3.2,'flat'],[10,22,7,5,3.6,'tower']].forEach(([u,v,w,d,h,k],i) => house(u,v,w,d,h,k,i));
+  // construções de dois andares (lojas, guarda e pousada)
+  const CB = [
+    {key:'cforja', label:'Forja do Rochedo', x:C.x-10, z:C.z-10, w:13, d:9, s:1, wall:0x9a7a5a, roofColor:0x3f7a78, cloth:0xb4492f, beds:2, rent:16, style:'fort', look:'torre'},
+    {key:'cmercado', label:'Empório do Rochedo', x:C.x+10, z:C.z-10, w:13, d:9, s:1, wall:0xb09070, roofColor:0x7a3f5a, cloth:0x4f8a5a, beds:2, rent:16, style:'hip', look:'cupula'},
+    {key:'cposto', label:'Guarda do Rochedo', x:C.x-10, z:C.z+12, w:12, d:9, s:-1, wall:0x7d8086, roofColor:0x2f4f6a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, look:'torre'},
+    {key:'cpousada', label:'Pousada Veio Fundo', x:C.x+10, z:C.z+12, w:13, d:9, s:-1, wall:0xa8886a, roofColor:0x5a4a7a, cloth:0x6a5aa0, beds:4, rent:14, style:'gable', look:'barro'}
+  ];
+  CB.forEach(b => { b.city = true; b.x0 = b.x; b.z0 = b.z; LOOKS_OF[b.key] = b.look; BUILDINGS.push(b); building(b); });
+  for (const k of ['cforja','cmercado']) counter(bld(k),-1.5,5);
+  counter(bld('cposto'),-3,3);
+  PLACES.cforja = place('cforja',-1.5,'Brigite Forjadeira','Mestra da forja',0xb4492f,0x8a5a3c);
+  PLACES.cmercado = place('cmercado',-1.5,'Seu Quintino','Dono do empório',0x4f8a5a,0xe0ac82);
+  PLACES.cposto = place('cposto',-3,'Capitão Rocha','Capitão da Guarda do Rochedo',0x2f4f6a,0xb87a52);
+  table(bld('cpousada'),-3.2,1.4); table(bld('cpousada'),.8,1.4);
+  decor.forge = p => { put(cube(1.6,.9,1.2,0x4a4038,p.x,.45,p.z)); put(cube(1.2,.2,.9,0xff7a2a,p.x,.95,p.z)); put(cube(.5,2.2,.5,0x3a3430,p.x,1.5,p.z-.4)); put(cube(.5,.5,.5,0x2c2f33,p.x+1.4,.25,p.z)); blockRect(p.x,p.z,2.4,1.4,0); };
+  decor.forge(bw(bld('cforja'),-4.6,2.4)); decor.rack(bw(bld('cforja'),-5.2,-1.2)); decor.rack(bw(bld('cforja'),3,-1)); decor.dummy(bw(bld('cforja'),4.4,2.8));
+  decor.bags(bw(bld('cmercado'),-4.7,1.4)); decor.bags(bw(bld('cmercado'),-4.7,3.2)); decor.crate(bw(bld('cmercado'),3,-.4)); decor.crate(bw(bld('cmercado'),4.2,2.4));
+  decor.crate(bw(bld('cpousada'),-4.9,-3.4)); decor.crate(bw(bld('cposto'),4.6,-2));
+  CB.forEach(b => makeSign(b.key));
+  // cela da guarda: três cubículos encostados na muralha oeste
+  {
+    const x0 = C.x-27, x1 = C.x-22.6, v0 = C.z+6, n = 3, wc = 4;
+    for (let i=0;i<=n;i++){ put(cube(x1-x0,2.2,.3,STN,(x0+x1)/2,1.1,v0+i*wc)); blockRect((x0+x1)/2,v0+i*wc,x1-x0,.3,0); }
+    put(cube(.14,.14,n*wc,0x2c2f33,x1,2.1,v0+n*wc/2)); blockRect(x1,v0+n*wc/2,.3,n*wc,0);
+    for (let i=0;i<n;i++){
+      const zc = v0+(i+.5)*wc;
+      for (let k=0;k<9;k++) if (k !== 4) put(cube(.07,1.9,.07,0x2c2f33,x1,1.05,zc-wc/2+.35+k*(wc-.7)/8));
+      put(cube(.1,1.7,1.15,0x555b62,x1,.95,zc)); put(cube(.14,.16,.16,0xc9a24a,x1,.95,zc+.35));
+      put(cube(1.7,.3,.9,0x5a4a38,x0+1.1,.25,zc-.8)); put(cube(1.5,.1,.8,0x8a7f6a,x0+1.1,.45,zc-.8));
+      CELLS.push({i:CELLS.length, x:(x0+x1)/2, z:zc, door:{x:x1+1.5, z:zc}, occ:null, res:null, city:true});
+    }
+    decor.dummy({x:C.x-18,z:C.z+4.6}); decor.rack({x:C.x-19.2,z:C.z+20});
+  }
+  // poço da mina na praça, trilhos, vagonetes e a boca da mina
+  { const hx = C.x, hz = C.z;
+    put(part(CYL,0x3a2f26,hx,.4,hz,1.7,.8,1.7));
+    for (const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) put(cube(.35,6,.35,0x4a301f,hx+a*1.2,3,hz+b*1.2));
+    put(cube(3,.3,.3,0x35241a,hx,5.6,hz-1.2)); put(cube(3,.3,.3,0x35241a,hx,5.6,hz+1.2)); put(cube(.3,.3,3,0x35241a,hx-1.2,4,hz)); put(cube(.3,.3,3,0x35241a,hx+1.2,4,hz));
+    put(part(WHEEL,0x2c2f33,hx,6.3,hz,1.5,1,1.5,0,0,Math.PI/2)); put(part(CYL,0x6b4a2c,hx,3.4,hz,.07,4,.07));
+    blockRect(hx,hz,3.6,3.6,.1);
+    const mx = C.x+R-1.6;
+    for (const o of [-1.9,1.9]) put(cube(.6,3.6,.6,0x4a301f,mx,1.8,C.z+o)); put(cube(.7,.6,4.8,0x35241a,mx,3.8,C.z)); put(cube(.3,3.2,3.2,0x120c08,mx+.8,1.6,C.z)); blockRect(mx,C.z,.8,4.8,0);
+    for (const o of [-.45,.45]) fput(cube(19,.1,.12,0x555b62,C.x+16.5,.1,C.z+o));
+    for (let i=0;i<15;i++) fput(cube(.2,.08,1.3,0x4a301f,C.x+8+i*1.2,.06,C.z));
+    for (const [ux,c1] of [[14,0x6e747a],[20,0x3f9a82]]){ const x = C.x+ux; put(cube(1.7,.8,1.1,0x6b4a2c,x,.65,C.z)); put(cube(1.5,.1,1,0x35241a,x,1.05,C.z));
+      for (let i=0;i<4;i++) put(part(GEM,c1,x-.5+i*.35,1.2+((i*3)%2)*.2,C.z+(i%2?.2:-.2))); blockRect(x,C.z,1.8,1.2,0); }
+    oreVein(C.x+19,C.z-4.6,'ferro'); oreVein(C.x+19,C.z+4.6,'cobre'); ores[ores.length-1].city = ores[ores.length-2].city = true;
+  }
+  // ruas e praça
+  const strip = (x,z,w,d,c,y) => fput(cube(w,.04,d,c,x,y,z));
+  strip(C.x-.5,C.z,2*R-1,7.4,0x6e5c48,.04); strip(C.x-.5,C.z,2*R-1,6.4,0x9b8970,.05);
+  strip(C.x,C.z,7.4,2*R-2,0x6e5c48,.04); strip(C.x,C.z,6.4,2*R-2,0x9b8970,.05);
+  fput(part(DISC12,0x7d6b55,C.x,.07,C.z,8,8,1,-Math.PI/2)); fput(part(DISC12,0xb09a7c,C.x,.08,C.z,7,7,1,-Math.PI/2));
+  for (const [u,v] of [[-5,-4.5],[5,-4.5],[-5,4.5],[5,4.5],[0,-20],[0,20],[-20,-3.8],[-20,3.8],[14,-3.8],[14,3.8]]) lampPost(C.x+u,C.z+v);
+  // as rochas em volta: altas a leste e ao sul, mais baixas junto às entradas (que ficam livres)
+  for (let i=0;i<90;i++){
+    const a = rc()*6.283, ca = Math.cos(a), sa = Math.sin(a), edge = R/Math.max(Math.abs(ca),Math.abs(sa)), dd = edge+3+rc()*(i%3 ? 9 : 16);
+    const x = C.x+ca*dd, z = C.z+sa*dd, u = x-C.x, v = z-C.z;
+    if ((v < 0 && Math.abs(u) < 9 && v > -R-34) || (u < 0 && Math.abs(v) < 9 && u > -R-34)) continue;
+    const sz = (3.2+rc()*4.6)*((u > 0 || v > 0) ? 1.2 : 1);
+    put(part(ROCK,ROCKC[(rc()*4)|0],x,sz*.5,z,sz,sz*(.7+rc()*.5),sz*(.8+rc()*.4),0,rc()*6)); blockRect(x,z,sz*1.5,sz*1.5,.1);
+  }
+  for (let i=0;i<9;i++){ const x = C.x+R+8+rc()*14, z = C.z-R+rc()*(2*R+10), sz = 8+rc()*4;
+    put(part(ROCK,ROCKC[i%4],x,sz*.6,z,sz,sz*1.2,sz,0,rc()*6)); blockRect(x,z,sz*1.5,sz*1.5,.1); }
+  LANDMARKS.push({x:C.x,z:C.z,kind:'cidade',name:'Rochedo',hidden:true});
+  LIGHT.count = lc; // a cidade tem a própria energia
+  bulbMesh.geometry.dispose(); bulbMesh.geometry = bake(LIGHT.bulbs); poolMesh.geometry.dispose(); poolMesh.geometry = poolGeo(LIGHT.pools);
+}
 
 // decoração de cada bloco: rochas, árvores secas, tufos, manchas de areia e marcas de vento
 for (let cz=0; cz<CHN; cz++) for (let cx=0; cx<CHN; cx++){
@@ -1670,12 +1787,15 @@ function hostile(a,b){
 const GATE_PTS = [[0,WR],[0,-WR],[WR,0],[-WR,0]];
 // dentro dos muros, ou perto de qualquer um dos 4 portões (quem saiu do próprio acampamento)
 const inZone = o => (Math.abs(o.x) < WR+2 && Math.abs(o.z) < WR+2) || (GATE_PTS.some(q => Math.hypot(o.x-q[0], o.z-q[1]) < 34) && (!o.home || Math.hypot(o.x-o.home.x, o.z-o.home.z) > 10));   // vila + arredores dos portões
+const inCityZone = o => (Math.abs(o.x-CITY.x) < CITY.R+2 && Math.abs(o.z-CITY.z) < CITY.R+2) || CITY_GATES.some(q => Math.hypot(o.x-q[0], o.z-q[1]) < 28);
+const nearCity = (o,r=70) => Math.hypot(o.x-CITY.x, o.z-CITY.z) < r;
+const zoneHit = (g,o) => g.city ? inCityZone(o) : inZone(o);
 // saqueador humano perto dos portões, dentro da vila ou que agrediu alguém: todos os guardas reagem
 function alertFoe(g){
   let best = null, bd = 170;
   for (const o of units){
     if (!standing(o) || o.floor !== g.floor || !hostile(g,o) || o.team === 'player') continue;
-    if (!(inZone(o) || o.alarm > 0)) continue;
+    if (!(zoneHit(g,o) || (o.alarm > 0 && (g.city ? nearCity(o,60) : !nearCity(o,60))))) continue;
     const d = dist(g,o); if (d < bd){ bd = d; best = o; }
   }
   return best;
@@ -1688,7 +1808,8 @@ function crime(u, sev, why, sight, at){
 }
 const bailOf = u => 75*u.crimes + 25*u.crimes*u.crimes;
 const WPS = [], WP0 = [[0,-28],[0,-10],[-14,-2],[-30,-2],[14,-2],[30,-2],[0,12],[0,28],[0,0],[-8,-2],[8,-2]].map(([x,z]) => [sc(x),sc(z)]);
-const initWps = () => { WPS.length = 0; for (const [x,z] of WP0) WPS.push(nearestFree(x,z)); };
+const CWPS = [], CWP0 = [[0,-20],[0,-7],[-18,0],[18,-2],[0,7],[0,20],[-8,0],[8,2],[0,0],[-19,11],[19,-12]];
+const initWps = () => { WPS.length = 0; for (const [x,z] of WP0) WPS.push(nearestFree(x,z)); CWPS.length = 0; for (const [x,z] of CWP0) CWPS.push(nearestFree(CITY.x+x,CITY.z+z)); };
 const CIVS = [['Dona Marta',0x9a5a7a],['Seu Zé',0x6a7a4a],['Tia Cora',0xa8793a],['Dito',0x4a6a8a],['Velha Ana',0x7a5a8a],['Tito carroceiro',0x8a6a4a]];
 function spawnHauler(){
   const dp = bld('deposito'), q = nearestFree(dp.x, dp.z + dp.s*(dp.d/2+1.6));
@@ -1778,6 +1899,15 @@ function spawnGuards(){
   gates.forEach(([x,z]) => makeUnit({team:'guard', inv:{pao:1,kit:1}, name:'Guarda', x, z, home:{x,z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:x<0?5:2, armor:4, helm:3, pants:2, color:0x3f566a}));
   [[.9,1.9],[-2,.9]].map(([lx,lz]) => { const q = bw(bld('deposito'),lx,lz); return [q.x,q.z]; }).forEach(([x,z]) => { const p = nearestFree(x,z); makeUnit({team:'guard', inv:{pao:1,kit:1}, name:'Guarda do cofre', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:2, armor:4, helm:3, pants:2, color:0x3f566a}); });
   post.forEach(([x,z],i) => { const p = nearestFree(x,z); makeUnit({team:'guard', post:true, inv:{pao:1,kit:1}, patrol:i%2===0, name:'Guarda', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:[5,2,1][i%3], armor:4, helm:3, pants:2, color:0x3f566a}); });
+}
+function spawnCity(){
+  const C = CITY, R = C.R;
+  const g = (lx,lz,o) => { const p = nearestFree(C.x+lx, C.z+lz); return makeUnit(Object.assign({team:'guard', city:true, inv:{pao:1,kit:1}, name:'Guarda do Rochedo', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:5, armor:4, helm:3, pants:2, color:0x2f4f6a}, o||{})); };
+  g(-R+4,-3,{weapon:2}); g(-R+4,3); g(-3,-R+4,{weapon:2}); g(3,-R+4);
+  g(-12,5,{post:true,weapon:2}); g(-8,5.5,{post:true}); g(-19,12,{post:true,weapon:1});
+  g(0,-8,{patrol:true}); g(0,8,{patrol:true,weapon:2});
+  [['Mineiro Tobias',0x7a6a4a],['Dona Lúcia',0x8a5a6a],['Zé Pedreiro',0x5a6a7a],['Cacá ajudante',0x9a7a3a]].forEach(([name,color],i) => { const w = CWPS[(i*3+1) % CWPS.length];
+    makeUnit({team:'civil', city:true, name, color, skin:pick(SKINS), x:w.x+rand(-1,1), z:w.z+rand(-1,1), home:{x:w.x,z:w.z}, max:70, atk:8, def:8, tough:12, ath:8, weapon:0, inv:pick([{pao:2},{pao:1,kit:1},{cacto:3},{carne:1,pao:1}])}); });
 }
 function rollRecruit(){
   const used = [...units.filter(u=>u.team==='player'), ...G.candidates.filter(Boolean)].map(u=>u.name);
@@ -1890,12 +2020,20 @@ const STOCK = {
   armas:{w0:3,w3:3,w1:2,w4:2,w5:1,w7:1,w2:1,w6:1},
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1},
   mochilas:{k1:4,k2:3,k3:2,k4:1,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
-  bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5}
+  bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
+  cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1},
+  cmercado:{k1:3,k2:3,k3:2,k4:2,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5}
 };
 const freshStock = () => JSON.parse(JSON.stringify(STOCK));
 // como no Kenshi: cada comerciante só compra o que vende e tem um caixa limitado
 const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida'], bar:['comida','cura']};
-const CASH = {armas:700, armaduras:700, mochilas:500, bar:250};
+const CASH = {armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmercado:800};
+// o Rochedo tem preços próprios: paga bem pelo minério e pelas armas que ele mesmo forja, mas comida e curativo vêm de longe
+const PRICEX = {cforja:{arma:.85, armadura:.9, 'minério':1.4}, cmercado:{comida:1.5, cura:1.35, mochila:.88}};
+const mulOf = (place,id) => (PRICEX[place] && PRICEX[place][ITEMS[id].cat]) || 1;
+const priceOf = (place,id) => Math.max(1, Math.round(ITEMS[id].price*mulOf(place,id)));
+const sellOf = (place,id) => Math.max(1, Math.round(ITEMS[id].sell*mulOf(place,id)));
+const isPost = k => k === 'posto' || k === 'cposto';
 const accepts = (place,id) => true;
 const BASELOAD = 30, MAXSQUAD = 6;
 const capOf = u => u.cap || BASELOAD + (PACKS[u.pack] ? PACKS[u.pack].cap : 0);
@@ -1964,7 +2102,7 @@ function healBy(u,amount){
 
 /* ================= Estado do jogo ================= */
 const SAVE = 'ferrugem-save-v1';
-const G = {farT:0, alertT:0, money:150, time:.3, day:1, speed:1, running:false, boss:false, hudT:0, saveT:0, stock:freshStock(), cash:{...CASH}, candidates:[null,null,null], owned:false, floorView:'auto'};
+const G = {farT:0, alertT:0, money:150, time:.3, day:1, speed:1, running:false, boss:false, hudT:0, saveT:0, stock:freshStock(), cash:{...CASH}, candidates:[null,null,null], owned:false, cityKnown:false, floorView:'auto'};
 const selected = new Set();
 
 function log(text, color){
@@ -2254,12 +2392,12 @@ function think(u){
       if (Math.random() < .5) order(u,{type:'move',x:g.p.x+rand(-1.8,1.8),z:g.p.z+rand(-1.8,1.8)}); u.pause = rand(4,10); return;
     }
     if (u.pause > 0){ u.pause -= .4; return; }
-    const w = pick(WPS); order(u,{type:'move',x:w.x+rand(-1.5,1.5),z:w.z+rand(-1.5,1.5)}); u.pause = rand(3,9); return;
+    const w = pick(u.city ? CWPS : WPS); order(u,{type:'move',x:w.x+rand(-1.5,1.5),z:w.z+rand(-1.5,1.5)}); u.pause = rand(3,9); return;
   }
   if (u.team==='guard'){
     const al = !u.floor && alertFoe(u);
     if (al){
-      if (al.team === 'bandit' && G.alertT <= 0){ G.alertT = 20; log('Saqueadores perto da vila! Os guardas foram atrás deles.', BAD); }
+      if (al.team === 'bandit' && G.alertT <= 0){ G.alertT = 20; log('Saqueadores perto d'+(u.city?'o Rochedo':'a vila')+'! Os guardas foram atrás deles.', BAD); }
       order(u,{type:'attack',id:al.id}); return;
     }
     const f = findFoe(u, u.post ? 28 : 17);
@@ -2269,7 +2407,7 @@ function think(u){
       if (v){ v.c.res = u.id; order(u,{type:'jail',id:v.t.id,cell:v.c.i}); }
       else if (u.patrol && !u.floor && !u.carry){
         if (u.pause > 0){ u.pause -= .4; return; }
-        u.pi = ((u.pi === undefined ? (u.id*3) : u.pi) + 1) % WPS.length; const w = WPS[u.pi];
+        const WL = u.city ? CWPS : WPS; u.pi = ((u.pi === undefined ? (u.id*3) : u.pi) + 1) % WL.length; const w = WL[u.pi];
         order(u,{type:'move',x:w.x+rand(-1,1),z:w.z+rand(-1,1)}); u.pause = rand(1,4);
       }
       else if (u.floor || dist(u,u.home) > 1) order(u,{type:'move',x:u.home.x,z:u.home.z});
@@ -2290,7 +2428,7 @@ function think(u){
 // boneco de treino usado por gente do jogador: chama o guarda livre mais próximo (primeiro os do posto)
 function callEvict(p){
   if (units.some(g => g.order && g.order.type === 'evict' && g.order.id === p.id)) return;
-  const free_ = units.filter(g => g.team === 'guard' && standing(g) && !g.carry && !g.climb && g.name !== 'Guarda do cofre' && !(g.order && /attack|jail|evict/.test(g.order.type)));
+  const free_ = units.filter(g => g.team === 'guard' && !!g.city === nearCity(p,75) && standing(g) && !g.carry && !g.climb && g.name !== 'Guarda do cofre' && !(g.order && /attack|jail|evict/.test(g.order.type)));
   free_.sort((a,b) => (b.post?1:0) - (a.post?1:0) || dist(a,p) - dist(b,p));
   if (!free_[0]) return;
   order(free_[0], {type:'evict', id:p.id});
@@ -2318,10 +2456,11 @@ function cellFree(c){
   return true;
 }
 function arrestable(g){
-  const c = CELLS.find(cellFree); if (!c) return null;
+  const c = CELLS.find(k => cellFree(k) && !!k.city === !!g.city); if (!c) return null;
   let best = null, bd = 130;
   for (const o of units){
     if (!(o.team === 'bandit' || (o.team === 'player' && o.wanted)) || !o.down || o.dead || o.carriedBy || o.jailed != null || o.floor) continue;
+    if (g.city ? !nearCity(o,75) : nearCity(o,75)) continue;
     if (units.some(x => x.order && x.order.type === 'jail' && x.order.id === o.id)) continue;
     const d = dist(g,o); if (d < bd){ bd = d; best = o; }
   }
@@ -2332,7 +2471,7 @@ function freeCaptive(p, bailed){
   p.down = false; p.hp = Math.max(p.hp, p.max*.6); p.looted = false; p.wanted = false;
   if (c){ p.x = c.door.x; p.z = c.door.z; }
   if (p.team === 'bandit'){ // saqueador cumpre a pena e é posto para fora dos portões
-    const h = p.home || {x:60,z:0}, d = Math.hypot(h.x,h.z) || 1, q = nearestFree(h.x/d*(WR+17), h.z/d*(WR+17));
+    const h = p.home || {x:60,z:0}, d = Math.hypot(h.x,h.z) || 1, q = c && c.city ? nearestFree(CITY.x-CITY.R-12, CITY.z+(Math.random()-.5)*6) : nearestFree(h.x/d*(WR+17), h.z/d*(WR+17));
     p.x = q.x; p.z = q.z; p.floor = 0; p.b = null; log('Os guardas soltaram '+p.name+' fora dos muros. Ele não é bem-vindo na vila.', GOLD);
     return order(p,{type:'move',x:h.x,z:h.z});
   }
@@ -2350,7 +2489,7 @@ function act(u,dt){
   if (o.type === 'attack'){
     const t = byId(o.id);
     if (!t || !standing(t)) return finish();
-    if (u.team!=='player' && !(u.team==='guard' && (inZone(t) || t.alarm > 0)) && dist(u,u.home) > (u.team==='guard'?(u.post?60:28):40)){ order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
+    if (u.team!=='player' && !(u.team==='guard' && (zoneHit(u,t) || t.alarm > 0)) && dist(u,u.home) > (u.team==='guard'?(u.post?60:28):40)){ order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
     if (o.auto && dist(u,t) > 16) return finish();
     const reach = (u.team==='beast' ? 1.9 : WEAPONS[u.weapon].reach) + (t.boss||u.boss ? .5 : 0);
     const walled = !u.floor && dist(u,t) > 2 && !clear(u,t);
@@ -2375,7 +2514,7 @@ function act(u,dt){
       t.crimes += Math.max(1, t.pend || 1); t.pend = 0; t.wanted = false; t.jailUntil = G.day + 1 + t.crimes;
       const cash = Math.min(t.hotCash || 0, G.money); G.money -= cash; t.hotCash = 0;
       let lost = cash; for (const id in t.hot) lost += take(t,id,Math.min(t.hot[id], count(t,id))); t.hot = {};
-      log(u.name+' prendeu '+t.name+'. Pena até o dia '+t.jailUntil+' ou fiança de '+bailOf(t)+' moedas, com o Sargento Brás.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
+      log(u.name+' prendeu '+t.name+'. Pena até o dia '+t.jailUntil+' ou fiança de '+bailOf(t)+' moedas, com '+(c.city ? 'o Capitão Rocha, no Rochedo' : 'o Sargento Brás')+'.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
     } else {
       t.jailUntil = G.day + 2; const n = Object.keys(t.inv).reduce((a,id) => a + count(t,id), 0); t.inv = {}; t.alarm = 0;
       log(u.name+' prendeu '+t.name+' no posto da guarda.'+(n ? ' Os guardas confiscaram '+n+' itens.' : ''), GOOD);
@@ -2639,7 +2778,7 @@ function tick(dt){
     if (u.fly){ flyStep(u,dt); continue; }
     if (u.stun > 0){ u.stun -= dt; u.moving = false; continue; }
     if (u.climb){ climbStep(u,dt); continue; }
-    const safeTown = inTown(u);
+    const safeTown = inTown(u) || inCityZone(u);
     if (u.down){
       if (!u.bleed) healBy(u, dt*(safeTown?2.2:1.1)*(u.team==='bandit'?.5:1));
       // sem comida: na cidade, ou com todos caídos, a pessoa consegue algo para não travar o jogo
@@ -2698,7 +2837,7 @@ const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readS
 const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -2757,12 +2896,13 @@ function newSquad(d){
 function start(data, slot, draft){
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
   G.slot = slot || G.slot || 1;
-  Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, floorView:'auto', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
+  Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, floorView:'auto', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
   PW.batt = 30; MACH.forEach(m => { m.inv = {}; m.prog = 0; m.n = 0; m.own = {}; if (m.T.kind === 'vault') stockVault(m); });
   crates.forEach(k => { k.open = 0; k.mesh.scale.set(1,1,1); });
   if (data){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
-    if (data.stock && data.stock.armas) G.stock = data.stock;
+    G.cityKnown = !!data.cityKnown;
+    if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
     if (typeof data.batt === 'number') PW.batt = clamp(data.batt, 0, MT.bank.kwh);
     const oldMach = Array.isArray(data.mach) && data.mach.length < MACH.length;
@@ -2792,7 +2932,7 @@ function start(data, slot, draft){
   if (data && Array.isArray(data.candidates)) G.candidates = data.candidates;
   else for (let i=0;i<3;i++) G.candidates[i] = rollRecruit();
   Object.values(PLACES).forEach(q => { q.unit = null; q.fig.g.visible = true; }); Object.values(NPCS).forEach(n => { n.unit = null; n.fig.g.visible = true; });
-  initWps(); syncPatrons(); spawnGuards(); spawnCivils(); CAMPS.forEach(spawnCamp);
+  initWps(); syncPatrons(); spawnGuards(); spawnCivils(); spawnCity(); CAMPS.forEach(spawnCamp);
   bld('home').label = G.owned ? 'Sua casa' : 'Casa à venda';
   selected.add(squad()[0].id);
   cam.tx = squad()[0].x; cam.tz = squad()[0].z; cam.x = cam.tx; cam.z = cam.tz; cam.follow = false; streamWorld(true);
@@ -3062,13 +3202,13 @@ function draw(){
     const b = bld(ui.place);
     showWin(head(p.keeper, p.role+', conversando com '+byId(ui.who).name, portrait(p.look))
       + `<p class="speech">${ui.say}</p><div class="replies">`
-      + (ui.place==='posto' ? squad().filter(o => o.jailed != null).map(o => btn('bail-'+o.id,'Pagar a fiança de '+o.name+' ('+bailOf(o)+' moedas; solto no dia '+o.jailUntil+').', G.money >= bailOf(o))).join('') + btn('law','Quais são as regras da vila?') : btn('go-trade', TALKBUY[ui.place]))
+      + (isPost(ui.place) ? squad().filter(o => o.jailed != null && !!(CELLS[o.jailed]||{}).city === (ui.place === 'cposto')).map(o => btn('bail-'+o.id,'Pagar a fiança de '+o.name+' ('+bailOf(o)+' moedas; solto no dia '+o.jailUntil+').', G.money >= bailOf(o))).join('') + btn('law', ui.place === 'cposto' ? 'Quais são as regras do Rochedo?' : 'Quais são as regras da vila?') : btn('go-trade', TALKBUY[ui.place]))
       + (ui.place==='bar' ? btn('go-recruit','Quem está procurando trabalho?') : '')
-      + (ui.place==='posto' ? '' : btn('rentbed','Quero uma cama no andar de cima ('+b.rent+' moedas).')) + btn('rumor','Ouviu alguma novidade?')
-      + (ui.place==='posto' ? '' : btn('hit','Agredir '+p.keeper, true, 'class="danger"')) + btn('close','Até mais.') + '</div>');
+      + (isPost(ui.place) ? '' : btn('rentbed','Quero uma cama no andar de cima ('+b.rent+' moedas).')) + btn('rumor','Ouviu alguma novidade?')
+      + (isPost(ui.place) ? '' : btn('hit','Agredir '+p.keeper, true, 'class="danger"')) + btn('close','Até mais.') + '</div>');
   } else if (view === 'uchat'){
     const t = byId(ui.cu); if (!t || t.dead) return closeModal();
-    showWin(head(t.name, t.team === 'guard' ? 'Guarda da vila' : (t.act || 'Morador'), portrait(t))
+    showWin(head(t.name, t.team === 'guard' ? (t.city ? 'Guarda do Rochedo' : 'Guarda da vila') : (t.act || 'Morador'), portrait(t))
       + `<p class="speech">${ui.say}</p><div class="replies">`
       + btn('cwork', t.team === 'guard' ? 'Como está o patrulhamento?' : 'Como vai o seu dia?') + btn('cnews','Alguma novidade na vila?') + btn('crumor','O que você sabe daqui?')
       + btn('chit','Agredir '+t.name, true, 'class="danger"') + btn('close','Até mais.') + '</div>');
@@ -3082,19 +3222,19 @@ function draw(){
     const list = nearPlace(ui.place); let u = list.find(o => o.id === ui.who) || list[0]; if (!u) return closeModal(); ui.who = u.id;
     const stock = G.stock[ui.place];
     const goods = Object.keys(ITEMS).filter(id => stock[id] > 0 && (ui.cat === 'tudo' || ITEMS[id].cat === ui.cat)).map(id => ({id, n:stock[id]}));
-    const cats = ui.place === 'mochilas' ? [['tudo','Tudo'],['mochila','Mochilas'],['cura','Cura'],['comida','Comida']] : ui.place === 'bar' ? [['tudo','Tudo'],['comida','Comida'],['cura','Cura']] : [];
-    const oreValue = list.reduce((s,o) => s + count(o,'ferro')*ITEMS.ferro.sell + count(o,'cobre')*ITEMS.cobre.sell, 0);
+    const cats = ui.place === 'cforja' ? [['tudo','Tudo'],['arma','Armas'],['armadura','Armaduras']] : ui.place === 'mochilas' || ui.place === 'cmercado' ? [['tudo','Tudo'],['mochila','Mochilas'],['cura','Cura'],['comida','Comida']] : ui.place === 'bar' ? [['tudo','Tudo'],['comida','Comida'],['cura','Cura']] : [];
+    const oreValue = list.reduce((s,o) => s + count(o,'ferro')*sellOf(ui.place,'ferro') + count(o,'cobre')*sellOf(ui.place,'cobre'), 0);
     let buttons = '';
     if (ui.pick){
       const id = ui.pick.id, it = ITEMS[id];
       const hotN = (u.hot && u.hot[id]) || 0;
-      const why = ui.pick.side !== 'shop' ? '' : G.money < it.price ? 'Faltam moedas.' : !room(u,id) ? 'Sem carga livre na mochila.' : '';
-      buttons = ui.pick.side === 'shop' ? (why ? '<small role="status">'+why+'</small>' : '') + btn('buy','Comprar por '+it.price, !why && stock[id] > 0, 'class="primary"')
-        : btn('sell','Vender 1 por '+it.sell, count(u,id)-hotN > 0, 'class="primary"') + (count(u,id)-hotN > 1 ? btn('sellall','Vender '+(count(u,id)-hotN)+' por '+(count(u,id)-hotN)*it.sell) : '') + (hotN ? '<small role="status">Roubado da vila: ninguém compra.</small>' : '');
+      const why = ui.pick.side !== 'shop' ? '' : G.money < priceOf(ui.place,id) ? 'Faltam moedas.' : !room(u,id) ? 'Sem carga livre na mochila.' : '';
+      buttons = ui.pick.side === 'shop' ? (why ? '<small role="status">'+why+'</small>' : '') + btn('buy','Comprar por '+priceOf(ui.place,id), !why && stock[id] > 0, 'class="primary"')
+        : btn('sell','Vender 1 por '+sellOf(ui.place,id), count(u,id)-hotN > 0, 'class="primary"') + (count(u,id)-hotN > 1 ? btn('sellall','Vender '+(count(u,id)-hotN)+' por '+(count(u,id)-hotN)*sellOf(ui.place,id)) : '') + (hotN ? '<small role="status">Roubado da vila: ninguém compra.</small>' : '');
     }
     showWin(head(SHOPNAME[ui.place], p.keeper+' · seu dinheiro: '+G.money+' moedas', portrait(p.look)) + tabs(list)
-      + `<div class="trade"><section><h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), id => '+'+ITEMS[id].sell)}</section>`
-      + `<section><h3><span>Mercadoria</span><span>preço</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => ITEMS[id].price)}</section></div>`
+      + `<div class="trade"><section><h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), id => '+'+sellOf(ui.place,id))}</section>`
+      + `<section><h3><span>Mercadoria</span><span>preço</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => priceOf(ui.place,id))}</section></div>`
       + `<div class="foot">${info(buttons)}<div class="actions">${ui.place !== 'bar' ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
     const t = byId(ui.npc); if (!t || t.dead) return closeModal();
@@ -3155,6 +3295,25 @@ const GREET = {posto:['Aqui a lei é simples: não mexa no que é da vila.','Vei
   armaduras:['Um couro bem curtido salva mais gente que qualquer espada.','Pesada demais cansa. Leve demais não protege.','Prove o que quiser, mas não rasgue.'],
   mochilas:['Quem carrega pouco anda longe. Quem carrega demais não anda.','Mochila boa é metade da viagem.','Curativo, ração e bolsa: é tudo comigo.'],
   bar:['Senta. Aqui ninguém pergunta de onde você veio.','Tem gente sem rumo no canto. Talvez sirva para você.','Se for brigar, brigue lá fora.']};
+Object.assign(SHOPNAME, {cforja:'Forja do Rochedo', cmercado:'Empório do Rochedo'});
+Object.assign(TALKBUY, {cforja:'Quero ver armas e armaduras.', cmercado:'Quero mochilas e suprimentos.'});
+Object.assign(GREET, {
+  cforja:['Aqui o aço sai da própria mina. Vende minério? Pago melhor que a vila.','Ferro bom, cobre melhor. O que traz?','Arma forjada hoje, mais barata que a de fora.'],
+  cmercado:['Tudo isto veio a pé, de longe. Comida e curativo têm preço de viagem.','Mochila é barata, barriga cheia é cara. Faça as contas.','Se trouxe pouca comida, vai pagar o dobro.'],
+  cposto:['No Rochedo vale a lei da guarda. Não mexa com morador.','Veio pagar fiança ou só passar o tempo?','Dois portões e muitos olhos. Comporte-se.']});
+const CITY_HINT = 'Rochedo? Uma cidade de mineradores entre as rochas, bem a sudeste, longe daqui. Muralha própria, guarda própria e preços diferentes. A pé é caminho longo: leve comida e curativos, tem bandido pelo caminho e a noite fecha tudo.';
+const CITY_NEWS = ['A forja paga mais pelo minério do que a vila.','Comida e curativo custam mais caro aqui: tudo chega de longe.','A guarda do Rochedo vigia os dois portões dia e noite.','Bandidos rondam o caminho até a vila. Ninguém viaja desprevenido.','A mina nunca para, nem de noite.'];
+const CITY_RUMORS = ['Há veios de ferro e cobre dentro dos muros, bem junto da boca da mina.','Não há estrada até a vila. Siga para o noroeste e desvie dos acampamentos.','O chefe Garra-Seca acampa a oeste, perto da vila. Gente forte passa por ele.'];
+function discoverCity(){ if (G.cityKnown) return; G.cityKnown = true; log('Rochedo, a cidade mineradora, foi marcada no mapa. Toque no ícone dela no minimapa (ou no botão Rochedo) para enviar o grupo a pé.', GOLD); }
+function travelCity(){
+  const able = squad().filter(standing); if (!able.length) return;
+  const tx = CITY.x-CITY.R+9, tz = CITY.z+1;
+  able.forEach((u,i) => { const q = nearestFree(tx+(i%3)*1.4, tz+((i/3)|0)*1.4); order(u,{type:'move',x:q.x,z:q.z}); selected.add(u.id); });
+  const food = able.reduce((a,u) => a + Object.keys(u.inv).reduce((s,id) => s + (ITEMS[id] && ITEMS[id].cat === 'comida' ? count(u,id) : 0), 0), 0);
+  log('O grupo segue a pé para o Rochedo. Use 4× para encurtar a viagem.', GOLD);
+  if (food < able.length*2) log('Pouca comida para a viagem: não há paradas no caminho.', BAD);
+  cam.follow = true; hud();
+}
 const RUMORS = ['Os veios a oeste são seguros para quem está começando.','Há cobre a leste e no sudoeste, mas o caminho é perigoso.','O chefe Garra-Seca acampa nas ruínas do sudeste. Leve um grupo forte.','Carniceiros rondam o sul e o oeste. Eles não param só porque você caiu.','Há caixas de sucata escondidas em ruínas ao sul.','Bandido fica mais ousado à noite.','Quem apanha e levanta fica mais resistente.'];
 function openPlace(key, u){ openWin('talk', {place:key, who:u.id, cat:'tudo', say:pick(GREET[key])}); }
 const CHAT = {candidate:['Estou sem rumo. Se pagar, eu vou.','Sei me virar com pouco.','Cansei de ficar nesta mesa.'], resident:['Limpe os pés antes de entrar.','Alugo as camas de cima, se precisar.','A cidade já foi maior.'], patron:['Já fui minerador. As costas não deixam esquecer.','Sente-se. A cadeira não cobra.','Comida quente aqui é o ensopado do Barnabé.']};
@@ -3167,6 +3326,8 @@ const SAYS = {
   'Tito carroceiro':{hi:['Carroça quebrada não leva ninguém.','Já fui até o fim da estrada leste. Não recomendo.','Se precisar de frete, converse com o dono da carroça. Ou seja, eu.'],job:['A roda vive soltando. O deserto come madeira.','Sem carga, sem trabalho. Hoje está fraco.','Rodo a estrada de manhã e conserto de tarde.'],opin:['Estrada leste anda perigosa depois do cair da noite.','Bandido gosta de carroça. Parece prêmio.']},
   guard:{hi:['Circulando. Está tudo sob controle.','Sem confusão e a gente se dá bem.','Anda, solta o que for da vila.'],job:['Ronda, ronda e mais ronda. É o que a gente faz.','O posto me chama às vezes. O Sargento Brás é exigente.','Ando de dia, ando de noite. As pernas já reclamam.'],opin:['Roubo é roubo. Não importa quanto seja.','Quem faz errado, a gente prende. Simples assim.']}
 };
+SAYS.cguard = {hi:['Bem-vindo ao Rochedo. Armas na bainha.','Forasteiro é bem-vindo, confusão não.','Circulando.'],job:['Ronda de pedra em pedra. O pior é subir nas torres.','O Capitão Rocha não perdoa atraso.','Dois portões, pouca gente. A gente se divide.'],opin:['Roubo no Rochedo rende cela e fiança alta.','Quem machuca morador sai carregado.']};
+SAYS.cciv = {hi:['Pó de rocha em tudo. Você se acostuma.','Vieram a pé? Com aquele caminho? Respeito.','O Rochedo é pequeno, mas a mina nunca para.'],job:['Carrego pedra desde antes do sol.','A mina dá cobre e ferro. O resto a gente compra caro.','Hoje o veio rendeu pouco.'],opin:['A vila paga barato pelo nosso minério. Aqui a forja paga melhor.','Comida chega de longe e custa o dobro. Traga a sua.']};
 const ACTSAY = {
   early:['Ainda estou terminando o café.','O dia mal começou, deixa eu acordar.'], lunch:['Estou almoçando, mas pode falar.','O ensopado hoje está bom.'],
   social:['Fim de dia é para descansar a cabeça.','Depois do trabalho, só quero uma mesa.'], home:['Já está tarde. Vou para casa.','Amanhã tem mais.'], work:['Tenho serviço, mas dá um minuto.']
@@ -3186,12 +3347,12 @@ function newsLines(h){
   return out;
 }
 function civSay(t, kind, prev){
-  const h = byId(ui.who), S = SAYS[t.team === 'guard' ? 'guard' : t.name] || SAYS.guard;
+  const h = byId(ui.who), S = SAYS[t.team === 'guard' ? (t.city ? 'cguard' : 'guard') : t.name] || (t.city ? SAYS.cciv : SAYS.guard);
   let pool = [];
   if (kind === 'hi') pool = [...S.hi, ...(ACTSAY[t.actk] || [])];
   else if (kind === 'work') pool = [...S.job, ...(ACTSAY[t.actk] || [])];
-  else if (kind === 'news') pool = newsLines(h);
-  else pool = [...S.opin, ...RUMORS];
+  else if (kind === 'news') pool = t.city ? CITY_NEWS : newsLines(h);
+  else pool = [...S.opin, ...(t.city ? CITY_RUMORS : RUMORS)];
   let r = pick(pool), n = 0; while (r === prev && n++ < 8) r = pick(pool);
   return r;
 }
@@ -3214,14 +3375,14 @@ function gameOver(){
 function buy(u,id){
   const it = ITEMS[id], stock = G.stock[ui.place];
   if (!(stock[id] > 0)) return;
-  if (G.money < it.price) return log('Moedas insuficientes.', BAD);
+  if (G.money < priceOf(ui.place,id)) return log('Moedas insuficientes.', BAD);
   if (!room(u,id)) return log(u.name+' não aguenta mais peso.', BAD);
-  G.money -= it.price; stock[id]--; give(u,id,1);
+  G.money -= priceOf(ui.place,id); stock[id]--; give(u,id,1);
 }
 function sell(u,id,n){
   const it = ITEMS[id], ok = count(u,id) - ((u.hot && u.hot[id]) || 0);
   if (ok <= 0) return log(PLACES[ui.place].keeper+' não compra mercadoria roubada da vila!', BAD);
-  const k = take(u,id,Math.min(n,ok)), stock = G.stock[ui.place]; G.money += k*it.sell; if (k && stock[id] !== undefined) stock[id] += k;
+  const k = take(u,id,Math.min(n,ok)), stock = G.stock[ui.place]; G.money += k*sellOf(ui.place,id); if (k && stock[id] !== undefined) stock[id] += k;
 }
 function equip(u,id){
   const it = ITEMS[id]; if (!it.slot || !take(u,id,1)) return;
@@ -3311,10 +3472,12 @@ const onAct = e=>{
     if (q && q.jailed != null){ if (G.money >= bailOf(q)){ G.money -= bailOf(q); freeCaptive(q, true); ui.say = 'Está pago. '+q.name+' está livre. Da próxima vez a fiança sobe.'; } else ui.say = 'Faltam moedas para a fiança.'; }
     hud(); return draw();
   }
+  if (a === 'law' && ui.place === 'cposto'){ ui.say = 'No Rochedo, agredir morador ou pegar o que não é seu rende cela. A guarda bate até derrubar, e cada reincidência aumenta a pena e a fiança. Fiança se paga aqui, comigo.'; return draw(); }
   if (a === 'law'){ ui.say = 'Pegar o que é da vila, como o que sai das máquinas, é roubo, e agredir morador também. Se um guarda vir, ele apanha até desmaiar e vai para a cela. Cada reincidência aumenta a pena e a fiança.'; return draw(); }
   if (a === 'rentbed'){ const who = byId(ui.who), key = ui.place; hideModal(); sleepNow([who], key); return hud(); }
   if (a === 'cwork' || a === 'cnews' || a === 'crumor'){ const t = byId(ui.cu); if (t) ui.say = civSay(t, a.slice(1), ui.say); return draw(); }
   if (a === 'chit'){ const who = byId(ui.who), t = byId(ui.cu); if (!who || !t) return; closeModal(); selected.clear(); selected.add(who.id); order(who,{type:'attack',id:t.id}); log(who.name+' parte para cima de '+t.name+'!', BAD); return hud(); }
+  if (a === 'rumor' && !G.cityKnown && (ui.place === 'bar' || (ui.view === 'chat' && NPCS[ui.npc] && ['bar','inn'].includes(NPCS[ui.npc].b)))){ ui.say = CITY_HINT; discoverCity(); return draw(); }
   if (a === 'rumor'){ let r = pick(RUMORS); while (r === ui.say) r = pick(RUMORS); ui.say = r; return draw(); }
   if (a === 'who'){ ui.who = Number(b.dataset.id); ui.pick = null; return draw(); }
   if (a === 'mgo'){ const lead = chosen()[0] || squad().find(standing), m = mtarget(); if (lead && m){ const q = nearestFree(m.x + 2.4, m.z + 2.6); order(lead,{type:'move',x:q.x,z:q.z}); log(lead.name+' vai até '+(m.T ? m.T.short.toLowerCase() : m.name)+'.'); } return closeModal(); }
@@ -3466,6 +3629,8 @@ function hud(){
       else { b.textContent = 'Falar com '+PLACES[k].keeper; b.onclick = () => { b.blur(); talkTo(k); }; }
       $('ctx').appendChild(b); });
   }
+  if (!G.cityKnown && squad().some(u => nearCity(u,80))) discoverCity();
+  $('city').hidden = !G.cityKnown;
   setText($('floor'), {auto:'Andar: auto', 0:'Térreo', 1:'2º andar'}[G.floorView]);
   $('follow').classList.toggle('on', cam.follow);
 }
@@ -3784,7 +3949,7 @@ addEventListener('keydown', e=>{
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const click = (id,fn) => $(id).addEventListener('click', e => { fn(); e.currentTarget.blur(); });
-click('zin', ()=>zoom(.75)); click('zout', ()=>zoom(1.33));
+click('city', travelCity); click('zin', ()=>zoom(.75)); click('zout', ()=>zoom(1.33));
 click('rl', ()=>cam.tyaw += .5); click('rr', ()=>cam.tyaw -= .5);
 if (document.fullscreenEnabled){ $('ifull').hidden = false; if (matchMedia('(pointer:coarse)').matches) $('full').hidden = false; }
 const toggleFull = async () => { try {
@@ -3797,7 +3962,10 @@ click('all', selectAll); click('follow', toggleFollow); click('floor', cycleFloo
 
 const mapEl = $('map'), mc = mapEl.getContext('2d');
 function mapJump(e){ const r = mapEl.getBoundingClientRect(); cam.follow = false; cam.tx = ((e.clientX-r.left)/r.width*2-1)*H; cam.tz = ((e.clientY-r.top)/r.height*2-1)*H; }
-mapEl.addEventListener('pointerdown', e => { mapEl.setPointerCapture(e.pointerId); mapJump(e); });
+mapEl.addEventListener('pointerdown', e => {
+  const r = mapEl.getBoundingClientRect(), k = 300/(H*2);
+  if (G.cityKnown && G.running && Math.hypot((e.clientX-r.left)/r.width*300-(CITY.x+H)*k, (e.clientY-r.top)/r.height*300-(CITY.z+H)*k) < 16){ travelCity(); return; }
+  mapEl.setPointerCapture(e.pointerId); mapJump(e); });
 mapEl.addEventListener('pointermove', e => { if (e.buttons) mapJump(e); });
 // o fundo do mapa é desenhado uma vez só
 const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = 300;
@@ -3814,15 +3982,15 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   g.strokeStyle = '#a08c70'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(X(1-WR),X(-2)); g.lineTo(X(WR-1),X(-2)); g.moveTo(X(0),X(1-WR)); g.lineTo(X(0),X(WR-1)); g.stroke();
   g.fillStyle = '#b5a58c'; g.beginPath(); g.arc(X(0),X(-2),9*k,0,6.283); g.fill();
   g.fillStyle = '#4f9fb0'; g.beginPath(); g.arc(X(0),X(-2),2*k,0,6.283); g.fill();
-  BUILDINGS.forEach(b => { g.fillStyle = '#'+b.roofColor.toString(16).padStart(6,'0'); g.fillRect(X(b.x-b.w/2),X(b.z-b.d/2),b.w*k,b.d*k); g.strokeStyle = '#2d1f15'; g.lineWidth = 1.5; g.strokeRect(X(b.x-b.w/2),X(b.z-b.d/2),b.w*k,b.d*k);
+  BUILDINGS.filter(b => !b.city).forEach(b => { g.fillStyle = '#'+b.roofColor.toString(16).padStart(6,'0'); g.fillRect(X(b.x-b.w/2),X(b.z-b.d/2),b.w*k,b.d*k); g.strokeStyle = '#2d1f15'; g.lineWidth = 1.5; g.strokeRect(X(b.x-b.w/2),X(b.z-b.d/2),b.w*k,b.d*k);
     g.fillStyle = '#e9dfc6'; g.fillRect(X(b.x)-2.5,X(b.z+b.s*b.d/2)-1.5,5,3); });
   g.strokeStyle = '#4b3424'; g.lineWidth = 4;
   for (const sg of [-1,1]) for (const t of [-1,1]){ g.beginPath(); g.moveTo(X(t*4.8+t*3),X(sg*WR)); g.lineTo(X(t*WR),X(sg*WR)); g.moveTo(X(sg*WR),X(t*4.8+t*3)); g.lineTo(X(sg*WR),X(t*WR)); g.stroke(); }
   g.fillStyle = '#4b3424'; for (const sg of [-1,1]) for (const t of [-1,1]){ g.fillRect(X(t*4.8)-3,X(sg*WR)-3,6,6); g.fillRect(X(sg*WR)-3,X(t*4.8)-3,6,6); }
   g.fillStyle = 'rgba(40,24,14,.8)'; g.font = '700 10px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText('VILA',X(0),X(-WR-2.6));
   // veios e acampamentos
-  ores.forEach(o => { const x = X(o.x), y = X(o.z); g.fillStyle = o.kind==='ferro'?'#e3e8ea':'#58e6c1'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-6); g.lineTo(x+5,y); g.lineTo(x,y+6); g.lineTo(x-5,y); g.closePath(); g.fill(); g.stroke(); });
-  LANDMARKS.forEach(l => { const x = X(l.x), y = X(l.z); g.fillStyle = '#d9c9a6'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.4; g.fillRect(x-4,y-4,8,8); g.strokeRect(x-4,y-4,8,8); });
+  ores.filter(o => !o.city).forEach(o => { const x = X(o.x), y = X(o.z); g.fillStyle = o.kind==='ferro'?'#e3e8ea':'#58e6c1'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-6); g.lineTo(x+5,y); g.lineTo(x,y+6); g.lineTo(x-5,y); g.closePath(); g.fill(); g.stroke(); });
+  LANDMARKS.filter(l => !l.hidden).forEach(l => { const x = X(l.x), y = X(l.z); g.fillStyle = '#d9c9a6'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.4; g.fillRect(x-4,y-4,8,8); g.strokeRect(x-4,y-4,8,8); });
   CAMPS.forEach(c => { const x = X(c.x), y = X(c.z); g.fillStyle = c.tier===3?'#8a2b7a':c.tier===2?'#a2231a':'#c8442b'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-7); g.lineTo(x+6.5,y+5); g.lineTo(x-6.5,y+5); g.closePath(); g.fill(); g.stroke(); });
   const vg = g.createRadialGradient(150,150,120,150,150,215); vg.addColorStop(0,'rgba(30,18,10,0)'); vg.addColorStop(1,'rgba(30,18,10,.5)'); g.fillStyle = vg; g.fillRect(0,0,300,300);
   g.strokeStyle = 'rgba(20,12,6,.8)'; g.lineWidth = 3; g.strokeRect(1.5,1.5,297,297);
@@ -3831,6 +3999,13 @@ function drawMap(){
   const k = 300/(H*2), X = v => (v+H)*k;
   mc.drawImage(mapBase,0,0);
   const dot = (o,r,c,line) => { mc.fillStyle = c; mc.beginPath(); mc.arc(X(o.x),X(o.z),r,0,6.283); mc.fill(); if (line){ mc.strokeStyle = line; mc.lineWidth = 1.6; mc.stroke(); } };
+  if (G.cityKnown){ // a cidade só aparece depois de descoberta
+    const x = X(CITY.x), y = X(CITY.z), q = CITY.R*k;
+    mc.fillStyle = 'rgba(200,180,150,.35)'; mc.fillRect(x-q,y-q,q*2,q*2); mc.strokeStyle = '#4b3424'; mc.lineWidth = 2; mc.strokeRect(x-q,y-q,q*2,q*2);
+    mc.fillStyle = '#3f7a78'; mc.beginPath(); mc.arc(x,y-1,6,Math.PI,0); mc.fill(); mc.stroke(); mc.fillStyle = '#d9b04a'; mc.fillRect(x-1,y-12,2,6);
+    mc.fillStyle = '#b08a3a'; mc.fillRect(x-6,y-1,12,6); mc.strokeRect(x-6,y-1,12,6);
+    mc.fillStyle = 'rgba(40,24,14,.9)'; mc.font = '700 10px Rajdhani, sans-serif'; mc.textAlign = 'center'; mc.fillText('ROCHEDO',x,y-q-3);
+  }
   crates.forEach(o => { if (!o.open) dot(o,4.5,'#ffd27a','#3b2a12'); });
   units.forEach(u => { if (standing(u) && u.team!=='guard' && u.team!=='civil') dot(u, u.team==='player'?5.5:3.8, u.team==='player'?'#ffffff':u.team==='beast'?'#b04fa0':'#e0392a', u.team==='player'?'#1d140c':'#2a0c08'); });
   mc.save(); mc.translate(X(cam.x),X(cam.z)); mc.rotate(-cam.yaw);
