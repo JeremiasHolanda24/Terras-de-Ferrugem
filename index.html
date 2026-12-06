@@ -663,6 +663,7 @@ for (let i=0;i<260;i++){ // marcas de vento nas dunas
 const TOWN = {x:0, z:0, r:52};
 const WALL = 0x8a6a4c, TOWER = 0x6d513a, WR = 48, WT = 2, WH = 3, WLEN = WR-5, WC = 6+WLEN/2, WTL = WLEN-3.6, WTC = WC-1.2;
 const tint = (c,k) => (Math.min(255,((c>>16)&255)*k)<<16) | (Math.min(255,((c>>8)&255)*k)<<8) | Math.min(255,(c&255)*k);
+const WALL_TAPER = new THREE.CylinderGeometry(.7,1,1,4), WALL_DRUM = new THREE.CylinderGeometry(1,1,1,12), WALL_DOME = new THREE.SphereGeometry(1,12,5,0,Math.PI*2,0,Math.PI/2);
 for (const s of [-1,1]){
   for (const t of [-1,1]){
     put(cube(WLEN,WH,WT, WALL, t*WC, WH/2, s*WR)); blockRect(t*WC, s*WR, WLEN, WT);
@@ -676,17 +677,23 @@ for (const s of [-1,1]){
     put(cube(4,6.2,4, TOWER, cx, 3.1, cz)); put(cube(4.6,.5,4.6, 0x5a4230, cx, 6.4, cz)); blockRect(cx, cz, 4, 4);
     for (const [mx,mz] of [[-1.9,-1.9],[1.9,-1.9],[-1.9,1.9],[1.9,1.9]]) put(cube(.8,.9,.8, TOWER, cx+mx, 7.1, cz+mz));
   }
+  for (const t of [-1,1]){
+    for (let k=-2;k<=2;k++){ const a = t*(WC+k*7.6), o = s*(WR+WT/2+.05);
+      for (const [px,pz] of [[a,o],[o,a]]){ put(part(WALL_TAPER,tint(WALL,.85),px,1.75,pz,.62,3.5,.62,0,Math.PI/4,0)); put(cube(.22,.8,.22,0x35241a,px,3.8,pz)); } }
+    const cx = t*WR, cz = s*WR; // cúpula de chapa enferrujada nas torres de canto
+    put(part(WALL_DRUM,tint(WALL,1.15),cx,7.25,cz,1.45,1.3,1.45)); const cap = part(WALL_DOME,0x6b747a,cx,7.9,cz,1.6,1.15,1.6); cap.kind = 4; put(cap);
+  }
   // vigas sobre os portões
   put(cube(8.4,.9,1.8, 0x5a4230, 0, 4.3, s*WR)); put(cube(1.8,.9,8.4, 0x5a4230, s*WR, 4.3, 0));
 }
 // construções de dois andares: térreo, parte de cima das paredes, 2º andar e telhado
 const FH = 3;
 const BUILDINGS = [
-  {key:'mochilas', label:'Mochilas', x:-27, z:-12, w:14, d:9, s:1, wall:0xa8855a, roofColor:0x4a5f3f, cloth:0x4f8a5a, beds:2, rent:22, style:'gable', chim:[[-4,-1,1.8]]},
+  {key:'mochilas', label:'Mochilas', x:-27, z:-12, w:14, d:9, s:1, wall:0x7a5636, roofColor:0x4a5f3f, cloth:0x4f8a5a, beds:2, rent:22, style:'gable', chim:[[-4,-1,1.8]]},
   {key:'armaduras', label:'Armaduras', x:-12, z:-12, w:12, d:10, s:1, wall:0xb89268, roofColor:0x56606a, cloth:0x7a8a96, beds:3, rent:25, style:'fort'},
   {key:'armas', label:'Armas', x:12, z:-12, w:13, d:9, s:1, wall:0xa5775a, roofColor:0x6b3f2a, cloth:0xb4492f, beds:3, rent:25, style:'hip', chim:[[3.5,1,2.2]]},
   {key:'bar', label:'Bar', x:27, z:-12, w:14, d:10, s:1, wall:0xa97f5c, roofColor:0x3f4f52, cloth:0x4d7d78, beds:4, rent:20, style:'barrel', chim:[[-5,0,1.6]]},
-  {key:'casa2', label:'Casa da Lavadeira', x:-27, z:12, w:8, d:8, s:-1, wall:0xb09a72, roofColor:0x5c5a4a, cloth:0x8f6fa6, beds:3, rent:0, resident:true, style:'gable', chim:[[2.4,1.5,1.7]]},
+  {key:'casa2', label:'Casa da Lavadeira', x:-27, z:12, w:8, d:8, s:-1, wall:0x6b4a2c, roofColor:0x5c5a4a, cloth:0x8f6fa6, beds:3, rent:0, resident:true, style:'gable', chim:[[2.4,1.5,1.7]]},
   {key:'home', label:'Casa à venda', x:-12, z:12, w:12, d:9, s:-1, wall:0x9f7a58, roofColor:0x7a5a3a, cloth:0x3d6f8f, beds:3, price:600, rent:0, style:'flat', tank:[-3.5,-1.5]},
   {key:'house', label:'Casa dos moradores', x:12, z:12, w:9, d:8, s:-1, wall:0xb89268, roofColor:0x82452f, cloth:0xa6563a, beds:3, rent:0, resident:true, style:'hip', chim:[[-2.5,1.5,1.9]]},
   {key:'posto', label:'Posto da Guarda', x:-26.5, z:24, w:11, d:9, s:-1, wall:0x80858c, roofColor:0x38495a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, dummies:[[-3.2,1.7],[-.6,1.7]]},
@@ -767,6 +774,112 @@ function table(b,lx,lz){
     SEATS.push({id:SEATS.length, b:b.key, x, z:c.z, face:-side*Math.PI/2, npc:null});
   }
 }
+/* ---------- Enfeites das casas: barro e pedra, barracos de tábua e chapa, cúpulas e torres ---------- */
+// só enfeite: não muda paredes, portas nem caminhos (o que fica baixo sai no máximo um palmo da parede)
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const DRUM = new THREE.CylinderGeometry(1,1,1,12), TAPER = new THREE.CylinderGeometry(.9,1,1,4), DOME = new THREE.SphereGeometry(1,12,5,0,Math.PI*2,0,Math.PI/2), PEBBLE = new THREE.DodecahedronGeometry(1,0);
+const WOOD = 0x5a3b22, DARKWOOD = 0x35241a, SCRAP = 0x6b747a, HOLE = 0x2a1d14;
+const as = (k,p) => { p.kind = k; return p; };
+function houseKit(emit, o){
+  const {x,z,w,d,y,s,wall,roof,cloth,look} = o, r = mulberry(o.seed), hw = w/2, hd = d/2;
+  // posição local: lx para o lado, lz do fundo (-) para a porta (+)
+  const box = (bw_,bh,bd,c,lx,ly,lz,rx=0,ry=0,rz=0) => part(CUBE,c,x+lx,ly,z+s*lz,bw_,bh,bd,rx*s,ry,rz);
+  const geo = (g,c,lx,ly,lz,sx,sy,sz,rx=0,ry=0,rz=0) => part(g,c,x+lx,ly,z+s*lz,sx,sy,sz,rx*s,ry,rz);
+  const stone = tint(wall,.72), light = tint(wall,1.15);
+  // pedras soltas e entulho nos cantos de trás
+  for (const e of [-1,1]) for (let i=0;i<4;i++) emit(as(0, geo(PEBBLE, tint(0x8a7767,.85+r()*.3), e*(hw+.15+r()*.25), .12+r()*.12, -hd-.2+r()*1.3, .18+r()*.2, .14+r()*.16, .18+r()*.2, r(), r()*6, 0)));
+  const barrel = (lx,lz) => { emit(as(2, geo(DRUM,0x7a5636,lx,.42,lz,.27,.84,.27))); for (const h of [.18,.66]) emit(as(4, geo(DRUM,SCRAP,lx,h,lz,.29,.07,.29))); };
+  barrel(-hw-.42, -hd+1.8); barrel(-hw-.4, -hd+2.45);
+  // batentes de madeira na porta
+  for (const e of [-1,1]){ emit(box(.22,1.3,.2,DARKWOOD, e*1.68,.65,hd+.16)); emit(box(.22,1.2,.2,DARKWOOD, e*1.68,1.9,hd+.16)); }
+  emit(box(3.9,.22,.3,DARKWOOD, 0,2.62,hd+.18));
+  // escada de mão encostada na lateral
+  const ladder = (lx, y0, y1, lz) => {
+    for (const e of [-.28,.28]) for (let a=y0; a<y1-.01; a+=1.2){ const h = Math.min(1.2,y1-a); emit(box(.09,h,.09,WOOD, lx, a+h/2, lz+e)); }
+    for (let a=y0+.35; a<y1; a+=.42) emit(box(.07,.07,.62,WOOD, lx, a, lz));
+  };
+  // toldo de pano preso na parede, com duas mãos-francesas
+  const awning = (e, lz, len, h, c, k) => {
+    emit(as(k, box(1.15,.07,len,c, e*(hw+.68), h, lz, 0,0,-e*.32)));
+    emit(as(k, box(.07,.28,len,tint(c,.8), e*(hw+1.22), h-.31, lz)));
+    for (const q of [-len/2+.12, len/2-.12]){ emit(box(1.25,.08,.08,DARKWOOD, e*(hw+.72), h-.16, lz+q, 0,0,-e*.32)); emit(box(.09,1.0,.09,DARKWOOD, e*(hw+.48), h-.62, lz+q, 0,0,-e*.62)); }
+  };
+  const patch = (lx,ly,lz,ww,hh,side) => emit(as(4, side ? box(.07,hh,ww, r()<.5 ? SCRAP : 0x8a97a0, lx,ly,lz, (r()-.5)*.16,0,0) : box(ww,hh,.07, r()<.5 ? SCRAP : 0x8a97a0, lx,ly,lz, 0,0,(r()-.5)*.16)));
+  const flag = (lx,ly,lz) => { emit(box(.1,2.6,.1,DARKWOOD,lx,ly+1.3,lz)); emit(as(0,box(1.15,.62,.05,cloth,lx+.62,ly+2.22,lz,0,.12,-.05))); emit(as(0,box(.55,.3,.05,tint(cloth,.8),lx+1.4,ly+2.05,lz+.07,0,.3,-.18))); };
+  const parapet = (cx,cz,ww,dd,py,h) => {
+    for (const e of [-1,1]){ emit(box(ww+.3,h,.3,wall, cx,py+h/2,cz+e*dd/2)); emit(box(ww+.4,.12,.4,stone, cx,py+h+.05,cz+e*dd/2)); emit(box(.3,h,dd,wall, cx+e*ww/2,py+h/2,cz)); emit(box(.4,.12,dd,stone, cx+e*ww/2,py+h+.05,cz)); }
+    for (const a of [-1,1]) for (const b_ of [-1,1]) emit(box(.2,h+.75,.2,DARKWOOD, cx+a*ww/2,py+(h+.75)/2,cz+b_*dd/2));
+  };
+  const windows = (lx,ly,lz) => { emit(as(7,box(.62,.55,.06,HOLE,lx,ly,lz))); emit(box(.9,.12,.2,DARKWOOD,lx,ly+.36,lz)); emit(box(.8,.09,.16,WOOD,lx,ly-.33,lz)); };
+  const tower = (lx,lz,rad,h) => {
+    emit(geo(DRUM,wall, lx,y+h/2,lz, rad,h,rad));
+    emit(geo(DRUM,stone, lx,y+h,lz, rad*1.12,.22,rad*1.12));
+    for (let i=0;i<6;i++){ const a = i/6*6.283; emit(as(7, box(.3,.5,.08,HOLE, lx+Math.sin(a)*rad,y+h*.58,lz+Math.cos(a)*rad, 0,s*a === 0 ? 0 : s>0 ? a : Math.PI-a,0))); }
+    emit(as(4, geo(DOME,roof, lx,y+h+.1,lz, rad*1.02,rad*.8,rad*1.02)));
+    emit(box(.09,1.1,.09,DARKWOOD, lx,y+h+rad*.8+.55,lz));
+  };
+
+  if (look !== 'barraco'){
+    // contrafortes de barro, mais largos embaixo
+    const cuts = [[0,1.3],[1.3,3],[3,4.1],[4.1,y]].filter(c => c[1] > c[0]);
+    for (const a of [-1,1]) for (const b_ of [-1,1]) for (const [y0,y1] of cuts){
+      const rad = .66 - .04*y0; emit(as(1, geo(TAPER, stone, a*hw, (y0+y1)/2, b_*hd, rad, y1-y0, rad, 0,Math.PI/4,0)));
+    }
+    // pontas das vigas do piso aparecendo na frente e atrás
+    for (let lx=-hw+1; lx<=hw-.9; lx+=1.35) for (const e of [-1,1]) emit(box(.17,.17,.55,WOOD, lx, 3.04, e*(hd+.3)));
+    ladder(-hw-.3, 0, Math.min(y+.9, 6.4), hd-1.5);
+    awning(1, .2, Math.min(3.4,d*.45), 2.75, cloth, 0);
+    patch(-hw-.24, 2.0, -.4, 1.1, .9, true);
+    emit(box(w+.3,.28,d+.3,stone, 0,y+.1,0));
+  }
+
+  if (look === 'barro'){
+    parapet(0,0,w,d,y+.2,.55);
+    // cômodo de cima, recuado para um canto, com o próprio parapeito
+    const rw = w*.46, rd = d*.52, cx = -hw+rw/2+.35, cz = -hd+rd/2+.35, rh = 1.9;
+    emit(box(rw,rh,rd,light, cx,y+.2+rh/2,cz));
+    parapet(cx,cz,rw,rd,y+.2+rh,.35);
+    windows(cx-rw*.18, y+1.35, cz+rd/2+.03); emit(as(2,box(.8,1.35,.08,WOOD, cx+rw*.22,y+.9,cz+rd/2+.04)));
+    ladder(cx+rw/2+.16, y+.2, y+rh+1, cz);
+    // varal de panos sobre o terraço, em quatro postes
+    const ax = hw*.45, az = hd*.22, aw = Math.min(3.2,w*.36), ad = Math.min(3,d*.42);
+    for (const a of [-1,1]) for (const b_ of [-1,1]) emit(box(.1,b_ < 0 ? 1.9 : 1.55,.1,DARKWOOD, ax+a*aw/2, y+.2+(b_ < 0 ? .95 : .78), az+b_*ad/2));
+    emit(as(0,box(aw+.3,.07,ad*.55,cloth, ax,y+1.95,az-ad*.24, .13))); emit(as(0,box(aw+.15,.07,ad*.5,tint(cloth,.82), ax,y+1.76,az+ad*.26, .2,.03,0)));
+    for (let i=0;i<4;i++) emit(box(.28,.07,1.7+r(),i%2?WOOD:0x7a5636, -hw*.5+i*.34, y+.32+i*.02, hd*.45, 0,(r()-.5)*.35,0));
+    flag(hw-.5, y+.2, hd-.6);
+  } else if (look === 'cupula'){
+    parapet(0,0,w,d,y+.2,.4);
+    const rad = Math.min(w,d)*.31;
+    tower(-w*.08,-d*.06,rad,1.5);
+    emit(geo(DRUM,light, hw*.62,y+.75,hd*.5, .75,1.1,.75)); emit(as(4,geo(DOME,roof, hw*.62,y+1.3,hd*.5, .8,.55,.8)));
+    emit(as(4,geo(DRUM,SCRAP, hw*.62,y+.62,-hd*.55, .5,.85,.5)));
+    flag(-hw+.5, y+.2, hd-.6);
+  } else if (look === 'torre'){
+    tower(-hw+1.9,-hd+1.9,1.55,2.7);
+    flag(hw-.4, y+.4, hd-.4);
+  } else if (look === 'barraco'){
+    // telhado de uma água, alto na frente, com remendos de chapa
+    const run = d+1.2, rise = Math.min(1.7, d*.17), ang = Math.atan2(rise,run), len = Math.hypot(run,rise), mid = y+.18+rise/2;
+    const at = (lx,t,up,ww,h,dd,c,ry=0) => box(ww,h,dd,c, lx, mid+(t-.5)*rise+up, (t-.5)*run, -ang,ry,0);
+    emit(as(4, at(0,.5,0,w+.8,.16,len,roof)));
+    for (let i=0;i<9;i++) emit(as(4, at((r()-.5)*(w-1.6), .12+r()*.76, .1+i*.004, .9+r()*1.4, .05, .8+r()*1.3, [SCRAP,0x8a97a0,0x5a5f66,roof][i%4], (r()-.5)*.3)));
+    for (const lx of [-w*.28,w*.28]) emit(as(2, at(lx,.5,.18,.16,.14,len+.25,DARKWOOD)));
+    // fechamento das laterais e da frente, em degraus, até encostar no telhado
+    for (let i=0;i<5;i++){ const t = (i+.5)/5, h = Math.max(.12, t*rise+.1); for (const e of [-1,1]) emit(box(.24,h,d/5+.02,wall, e*(hw-.06), y+h/2, -hd+(i+.5)*d/5)); }
+    emit(box(w,rise,.24,wall, 0,y+rise/2,hd-.06));
+    // claraboia sobre o telhado
+    emit(box(w*.45,.5,1.5,wall, -w*.08,mid+.4,-.2)); emit(as(4,box(w*.45+.5,.12,1.9,SCRAP, -w*.08,mid+.74,-.2,-.12)));
+    for (let i=-2;i<=2;i++) emit(as(7,box(.45,.26,.06,HOLE, -w*.08+i*w*.08,mid+.42,.56)));
+    // pilares e travessas de madeira por fora, puxadinho de chapa e remendos
+    for (const e of [-1,1]) for (const b_ of [-1,0,1]){ emit(box(.2,1.3,.2,DARKWOOD, e*(hw+.14),.65,b_*hd)); emit(box(.2,Math.max(.2,y-1.3),.2,DARKWOOD, e*(hw+.14),(y+1.3)/2,b_*hd)); }
+    for (const e of [-1,1]){ emit(box(.1,.16,d+.3,DARKWOOD, e*(hw+.22),3.05,0)); emit(box(w+.3,.16,.1,DARKWOOD, 0,3.05,e*(hd+.22))); }
+    awning(-1, -.6, Math.min(4,d*.55), 2.85, SCRAP, 4);
+    awning(1, hd*.35, Math.min(2.4,d*.35), 2.6, 0x5a5f66, 4);
+    patch(hw+.25, 1.9, -hd*.45, 1.3, 1.0, true); patch(-w*.28, 3.8, -hd-.24, 1.2, .9, false); patch(w*.22, 2.1, -hd-.24, 1.5, 1.1, false);
+    for (let i=0;i<3;i++) emit(box(.12,1.7,.3,i%2?WOOD:0x7a5636, hw+.34, .8, -hd+1+i*.36, 0,0,.18));
+  }
+}
+const LOOKS_OF = {mochilas:'barraco', armaduras:'barro', armas:'barro', bar:'cupula', casa2:'barraco', home:'barro', house:'cupula', posto:'torre', baterias:'industrial', deposito:'cupula', inn:'barro'};
 function building(b){
   const {x,z,w,d} = b, t = .4, door = 3.2, side = (w-door)/2, top = [], upper = [], roof = [];
   for (const [lx,lz,ww,dd] of [[0,-d/2,w,t],[-w/2,0,t,d],[w/2,0,t,d],[-(door+side)/2,d/2,side,t],[(door+side)/2,d/2,side,t]]){
@@ -787,7 +900,11 @@ function building(b){
   for (const [lx,lz,ww,dd] of [[0,-d/2,w,t],[0,d/2,w,t],[-w/2,0,t,d],[w/2,0,t,d]]){
     const p = bw(b,lx,lz); upper.push(cube(ww,1.1,dd,b.wall,p.x,FH+.55,p.z)); roof.push(cube(ww,1.4,dd,b.wall,p.x,FH+1.8,p.z));
   }
-  { const from = roof.length; roofParts(roof,x,z,w,d,FH+2.5,b.style,b.roofColor,b.wall); roofKind(roof,from,b.style,b.wall); } roofExtras(roof,b,FH+2.5);
+  const look = LOOKS_OF[b.key], plain = look === 'torre' || look === 'industrial'; // fortes e a casa de baterias mantêm o telhado próprio
+  if (plain){ const from = roof.length; roofParts(roof,x,z,w,d,FH+2.5,b.style,b.roofColor,b.wall); roofKind(roof,from,b.style,b.wall); }
+  roofExtras(roof,b,FH+2.5);
+  houseKit(p => { if (p.y < 1.3) put(p); else (p.y < 3.05 ? top : p.y < 4.1 ? upper : roof).push(p); },
+    {x,z,w,d,y:FH+2.5,s:b.s,wall:b.wall,roof:b.roofColor,cloth:b.cloth,look,seed:Math.round(x*31+z*7)+900});
   for (const lx of [-w/4,w/4]) for (const e of [-1,1]){ const p = bw(b,lx,e*(d/2+.22)); roof.push(cube(1.2,.8,.08,0x2a1d14,p.x,FH+1.7,p.z)); }
   for (let i=0;i<b.beds;i++){
     const lx = -w/2+1.2+i*2, lz = -d/2+1.5, p = bw(b,lx,lz), pillow = bw(b,lx,lz-.75), stand = bw(b,lx,lz+1.75);
@@ -1045,6 +1162,12 @@ function deco(o){
   for (const e of [-1,1]) for (const k of w >= 5 ? [-.3,.3] : [0]) if (e !== face || w >= 5) put(cube(.75,.85,.08,0x2a1d14,x+k*w,h*.62,z+e*(d/2+.03)));
   put(cube(1.1,1.9,.1,0x3a2616,x,.95,z+face*(d/2+.04)));
   let top = h, tw = w, td = d, tx = x, tz = z;
+  const kit = {gable:'barraco', barrel:'cupula', tower:'torre'}[style];
+  if (kit){
+    if (kit === 'torre'){ put(cube(w+.3,.35,d+.3,tint(wall,.72),x,h+.1,z)); }
+    houseKit(put, {x,z,w,d,y:h,s:face,wall,roof,cloth:0xa6563a,look:kit,seed:Math.round(x*13+z*5)+500});
+    return;
+  }
   if (style === 'tower'){ put(cube(w*.62,2.4,d*.62,tint(wall,1.08),x,h+1.2,z)); put(cube(.12,1.6,.12,0x35241a,x,h+3.2,z)); put(cube(.9,.55,.06,0xb4492f,x+.5,h+3.7,z)); top = h+2.4; tw = w*.62; td = d*.62; }
   roofParts(parts,tx,tz,tw,td,top,style === 'tower' ? 'hip' : style,roof,wall); roofKind(parts,0,style === 'tower' ? 'hip' : style,wall); parts.forEach(put);
   if (o.chim){ put(cube(.8,o.chim,.8,tint(wall,.7),x+w*.28,top+o.chim/2-.2,z-d*.2)); put(cube(1,.18,1,tint(wall,.5),x+w*.28,top+o.chim,z-d*.2)); }
@@ -1241,7 +1364,6 @@ function getChunk(cx,cz){
 const chunkOf = (x,z) => getChunk(cIdx(x), cIdx(z));
 SINK = p => chunkOf(p.x,p.z).parts.push(p);
 const fput = p => chunkOf(p.x,p.z).flats.push(p);
-const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const DRY_TRUNK = new THREE.CylinderGeometry(.14,.28,2.4,5), DRY_BRANCH = new THREE.CylinderGeometry(.05,.1,1.3,4), TUFT = new THREE.ConeGeometry(.55,.7,5);
 const LANDMARKS = []; // pontos de interesse mostrados no minimapa
 

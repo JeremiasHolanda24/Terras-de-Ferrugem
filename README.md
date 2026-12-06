@@ -12,6 +12,7 @@ Jogo 3D de mundo aberto, visto de cima e inspirado em Kenshi. Você comanda um p
 - **Seu grupo:** inventário por grade, equipamentos, habilidades de arma e de medicina, e recrutamento de gente nova. Segure o dedo num personagem para curar, carregar, ver o inventário ou atacar.
 - **Mapa grande:** 500 × 500 m carregado aos poucos, com relevo, acampamentos, veios de minério e ruínas.
 - **Jogo novo:** escolha entre quatro histórias de começo e personalize o personagem (nome, pele, corpo, altura, cabelo, barba, acessório e roupas) antes de entrar no mundo.
+- **Casas com estilos diferentes:** construções de barro com terraço e toldos, barracos de tábua e chapa, cúpulas e torres, numa vila murada.
 - **Texturas feitas por código:** tijolo, madeira e telha em tudo o que é construção, areia acumulada e ferrugem no metal, também nas pessoas e feras. Dá para desligar em Configurações › Gráficos.
 - **Salvamento automático** no navegador.
 
