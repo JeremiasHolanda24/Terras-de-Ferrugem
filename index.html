@@ -111,6 +111,7 @@ body.intro #top,body.intro #side,body.intro #bottom{display:none}
 .mbar{display:block;height:8px;background:#0f0d0b;border:1px solid #3a342b}.mbar i{display:block;height:100%;background:var(--rust)}.mbar.bad i{background:var(--bad)}
 .rate{font:700 14px var(--display)}.rate.Alta{color:#8fd96a}.rate.Média{color:#e9c542}.rate.Baixa{color:#e0503a}
 .slot.dim{opacity:.35}
+.slot.q1{border-color:#7fbf6a;box-shadow:inset 0 0 0 1px #7fbf6a88}.slot.q2{border-color:#5aa8e8;box-shadow:inset 0 0 0 1px #5aa8e888}.slot.q3{border-color:#b476e6;box-shadow:inset 0 0 0 1px #b476e688}.slot.q4{border-color:#f0b840;box-shadow:inset 0 0 0 1px #f0b840aa,0 0 6px #f0b84066}
 .slot.stolen{outline:2px solid #d9503f;outline-offset:-2px}.slot.stolen::after{content:'roubado';position:absolute;left:1px;bottom:1px;font:700 8px var(--display);color:#fff;background:#b53a2a;padding:0 3px;line-height:11px;pointer-events:none}
 button.danger{color:#ffb4a4;border-color:#7a3a30}
 .trade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -1345,7 +1346,7 @@ function signTexture(key){
 const SIGNS = [];
 function makeSign(key){
   const b = bld(key); if (!b) return;
-  const s = b.s, z = b.z + s*(b.d/2 + 2.2);
+  const s = b.s, z = b.z + s*(b.d/2 + (b.city ? 1.3 : 2.2));
   let x = b.x + Math.min(3.6, b.w/2 - 1.8); if (!free(x+1.7,z) || !free(x-1.7,z)) x = b.x - Math.min(3.6, b.w/2 - 1.8);
   const tilt = -.62, gp = new THREE.Group(); gp.position.set(x,2.75,z); gp.rotation.y = s > 0 ? 0 : Math.PI;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.8), new THREE.MeshLambertMaterial({map:signTexture(key), emissive:0x32261a, side:THREE.DoubleSide}));
@@ -1450,20 +1451,20 @@ function ruin(x,z,seed,name){
   const CB = [
     {key:'cforja', label:'Forja do Rochedo', x:C.x-10, z:C.z-10, w:13, d:9, s:1, wall:0x9a7a5a, roofColor:0x3f7a78, cloth:0xb4492f, beds:2, rent:16, style:'fort', look:'torre'},
     {key:'cmercado', label:'Empório do Rochedo', x:C.x+10, z:C.z-10, w:13, d:9, s:1, wall:0xb09070, roofColor:0x7a3f5a, cloth:0x4f8a5a, beds:2, rent:16, style:'hip', look:'cupula'},
-    {key:'cposto', label:'Guarda do Rochedo', x:C.x-10, z:C.z+12, w:12, d:9, s:-1, wall:0x7d8086, roofColor:0x2f4f6a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, look:'torre'},
+    {key:'cposto', label:'Guarda do Rochedo', x:C.x-10, z:C.z+12, w:11, d:9, s:-1, wall:0x7d8086, roofColor:0x2f4f6a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, look:'torre'},
     {key:'cpousada', label:'Pousada Veio Fundo', x:C.x+10, z:C.z+12, w:13, d:9, s:-1, wall:0xa8886a, roofColor:0x5a4a7a, cloth:0x6a5aa0, beds:4, rent:14, style:'gable', look:'barro'}
   ];
   CB.forEach(b => { b.city = true; b.x0 = b.x; b.z0 = b.z; LOOKS_OF[b.key] = b.look; BUILDINGS.push(b); building(b); });
   for (const k of ['cforja','cmercado']) counter(bld(k),-1.5,5);
-  counter(bld('cposto'),-3,3);
+  counter(bld('cposto'),-1,3);
   PLACES.cforja = place('cforja',-1.5,'Brigite Forjadeira','Mestra da forja',0xb4492f,0x8a5a3c);
   PLACES.cmercado = place('cmercado',-1.5,'Seu Quintino','Dono do empório',0x4f8a5a,0xe0ac82);
-  PLACES.cposto = place('cposto',-3,'Capitão Rocha','Capitão da Guarda do Rochedo',0x2f4f6a,0xb87a52);
+  PLACES.cposto = place('cposto',-1,'Capitão Rocha','Capitão da Guarda do Rochedo',0x2f4f6a,0xb87a52);
   table(bld('cpousada'),-3.2,1.4); table(bld('cpousada'),.8,1.4);
   decor.forge = p => { put(cube(1.6,.9,1.2,0x4a4038,p.x,.45,p.z)); put(cube(1.2,.2,.9,0xff7a2a,p.x,.95,p.z)); put(cube(.5,2.2,.5,0x3a3430,p.x,1.5,p.z-.4)); put(cube(.5,.5,.5,0x2c2f33,p.x+1.4,.25,p.z)); blockRect(p.x,p.z,2.4,1.4,0); };
-  decor.forge(bw(bld('cforja'),-4.6,2.4)); decor.rack(bw(bld('cforja'),-5.2,-1.2)); decor.rack(bw(bld('cforja'),3,-1)); decor.dummy(bw(bld('cforja'),4.4,2.8));
-  decor.bags(bw(bld('cmercado'),-4.7,1.4)); decor.bags(bw(bld('cmercado'),-4.7,3.2)); decor.crate(bw(bld('cmercado'),3,-.4)); decor.crate(bw(bld('cmercado'),4.2,2.4));
-  decor.crate(bw(bld('cpousada'),-4.9,-3.4)); decor.crate(bw(bld('cposto'),4.6,-2));
+  decor.forge(bw(bld('cforja'),-4.6,2.4)); decor.rack(bw(bld('cforja'),-5.2,-1.2)); decor.rack(bw(bld('cforja'),3,-1)); decor.dummy(bw(bld('cforja'),-5.4,-3.2));
+  decor.bags(bw(bld('cmercado'),-4.7,1.4)); decor.bags(bw(bld('cmercado'),-4.7,3.2)); decor.crate(bw(bld('cmercado'),3,-.4)); decor.crate(bw(bld('cmercado'),-5.5,-3));
+  decor.crate(bw(bld('cpousada'),-4.9,-3.4));
   CB.forEach(b => makeSign(b.key));
   // cela da guarda: três cubículos encostados na muralha oeste
   {
@@ -1492,7 +1493,7 @@ function ruin(x,z,seed,name){
     for (let i=0;i<15;i++) fput(cube(.2,.08,1.3,0x4a301f,C.x+8+i*1.2,.06,C.z));
     for (const [ux,c1] of [[14,0x6e747a],[20,0x3f9a82]]){ const x = C.x+ux; put(cube(1.7,.8,1.1,0x6b4a2c,x,.65,C.z)); put(cube(1.5,.1,1,0x35241a,x,1.05,C.z));
       for (let i=0;i<4;i++) put(part(GEM,c1,x-.5+i*.35,1.2+((i*3)%2)*.2,C.z+(i%2?.2:-.2))); blockRect(x,C.z,1.8,1.2,0); }
-    oreVein(C.x+19,C.z-4.6,'ferro'); oreVein(C.x+19,C.z+4.6,'cobre'); ores[ores.length-1].city = ores[ores.length-2].city = true;
+    oreVein(C.x+23.4,C.z-5.2,'ferro'); oreVein(C.x+23.4,C.z+5.2,'cobre'); ores[ores.length-1].city = ores[ores.length-2].city = true;
   }
   // ruas e praça
   const strip = (x,z,w,d,c,y) => fput(cube(w,.04,d,c,x,y,z));
@@ -1502,13 +1503,14 @@ function ruin(x,z,seed,name){
   for (const [u,v] of [[-5,-4.5],[5,-4.5],[-5,4.5],[5,4.5],[0,-20],[0,20],[-20,-3.8],[-20,3.8],[14,-3.8],[14,3.8]]) lampPost(C.x+u,C.z+v);
   // as rochas em volta: altas a leste e ao sul, mais baixas junto às entradas (que ficam livres)
   for (let i=0;i<90;i++){
-    const a = rc()*6.283, ca = Math.cos(a), sa = Math.sin(a), edge = R/Math.max(Math.abs(ca),Math.abs(sa)), dd = edge+3+rc()*(i%3 ? 9 : 16);
+    const a = rc()*6.283, ca = Math.cos(a), sa = Math.sin(a), edge = R/Math.max(Math.abs(ca),Math.abs(sa)), dd = edge+5+rc()*(i%3 ? 10 : 18);
     const x = C.x+ca*dd, z = C.z+sa*dd, u = x-C.x, v = z-C.z;
+    if (dd < edge+7) continue;
     if ((v < 0 && Math.abs(u) < 9 && v > -R-34) || (u < 0 && Math.abs(v) < 9 && u > -R-34)) continue;
-    const sz = (3.2+rc()*4.6)*((u > 0 || v > 0) ? 1.2 : 1);
+    const sz = (2.4+rc()*3.6)*((u > 0 || v > 0) ? 1.15 : 1);
     put(part(ROCK,ROCKC[(rc()*4)|0],x,sz*.5,z,sz,sz*(.7+rc()*.5),sz*(.8+rc()*.4),0,rc()*6)); blockRect(x,z,sz*1.5,sz*1.5,.1);
   }
-  for (let i=0;i<9;i++){ const x = C.x+R+8+rc()*14, z = C.z-R+rc()*(2*R+10), sz = 8+rc()*4;
+  for (let i=0;i<7;i++){ const x = C.x+R+16+rc()*12, z = C.z-R+rc()*(2*R+10), sz = 6.5+rc()*3;
     put(part(ROCK,ROCKC[i%4],x,sz*.6,z,sz,sz*1.2,sz,0,rc()*6)); blockRect(x,z,sz*1.5,sz*1.5,.1); }
   LANDMARKS.push({x:C.x,z:C.z,kind:'cidade',name:'Rochedo',hidden:true});
   LIGHT.count = lc; // a cidade tem a própria energia
@@ -1885,6 +1887,9 @@ function spawnCamp(c){
       const t = [ {max:48,atk:3,def:3,w:[0,0,3],a:[0],h:[0],m:[20,50]}, {max:75,atk:15,def:12,w:[1,4,5],a:[0,3],h:[0,1],m:[50,110]}, {max:95,atk:24,def:20,w:[1,4,7,5],a:[1,4],h:[0,2],m:[90,170]} ][c.tier];
       o = {team:'bandit', name:['Saqueador faminto','Bandido','Capanga'][c.tier], max:t.max, atk:t.atk, def:t.def, weapon:pick(t.w), armor:pick(t.a), helm:pick(t.h),
            tough:t.atk, ath:6+c.tier*4, color:0x6a3a2c, loot:{money:Math.round(rand(...t.m)), food:Math.random()<.6?1:0, kit:Math.random()<.25?1:0}};
+      const rq = () => { const r = Math.random(); return c.tier === 0 ? (r < .12 ? 1 : 0) : c.tier === 1 ? (r < .35 ? 1 : 0) : (r < .1 ? 3 : r < .5 ? 2 : 1); };
+      o.qual = {weapon:rq(), armor:rq(), helm:rq(), pants:rq()};
+      if (c.tier===2 && i===0) o.qual = {weapon:3, armor:3, helm:2, pants:2};
       if (c.tier===2 && i===0) Object.assign(o,{name:'Chefe Garra-Seca', boss:true, max:170, atk:36, def:30, weapon:7, armor:2, helm:2, pants:1, loot:{money:900,food:5,kit:3}});
     }
     Object.assign(o, {x:p.x, z:p.z, home:{x:p.x,z:p.z}});
@@ -2016,6 +2021,26 @@ for (const id in ITEMS){
     : it.slot === 'pack' ? [[1,1],[1,1],[2,2],[2,2],[2,3]][it.n] : id === 'cirurgia' ? [2,1] : [1,1];
   if (it.sell === undefined) it.sell = Math.max(1, Math.round(it.price*.4));
 }
+// qualidade: quanto melhor o grau, mais dano ou proteção, mais raro e mais caro (Comum, Boa, Fina, Excelente, Obra-prima)
+const QUAL = [
+  {n:'Comum', dmg:1, cut:1, price:1, col:null},
+  {n:'Boa', dmg:1.12, cut:1.12, price:1.6, col:'#7fbf6a'},
+  {n:'Fina', dmg:1.26, cut:1.25, price:2.6, col:'#5aa8e8'},
+  {n:'Excelente', dmg:1.42, cut:1.4, price:4.2, col:'#b476e6'},
+  {n:'Obra-prima', dmg:1.65, cut:1.6, price:7, col:'#f0b840'}
+];
+const baseId = id => id.replace(/q\d$/, '');
+const ql = (u,slot) => (u.qual && u.qual[slot]) || 0;
+const qid = (pre,u,slot) => pre + u[slot] + (ql(u,slot) ? 'q'+ql(u,slot) : '');
+for (const id of Object.keys(ITEMS)){
+  const it = ITEMS[id]; if (!it.slot || it.slot === 'pack') continue;
+  const data = SLOTS[id[0]][1][it.n]; it.q = 0;
+  for (let q=1;q<=4;q++){
+    const Q = QUAL[q], price = Math.round(it.price*Q.price);
+    const desc = it.slot === 'weapon' ? it.desc.replace(/^Dano \d+/, 'Dano '+Math.round(data.dmg*Q.dmg)) : it.desc.replace(/Reduz \d+%/, 'Reduz '+Math.round(data.cut*Q.cut*100)+'%');
+    ITEMS[id+'q'+q] = Object.assign({}, it, {q, name: it.name+' ('+Q.n+')', price, sell: Math.max(1, Math.round(price*.4)), desc: desc+' Qualidade '+Q.n.toLowerCase()+': mais rara e mais cara.'});
+  }
+}
 const STOCK = {
   armas:{w0:3,w3:3,w1:2,w4:2,w5:1,w7:1,w2:1,w6:1},
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1},
@@ -2024,7 +2049,13 @@ const STOCK = {
   cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1},
   cmercado:{k1:3,k2:3,k3:2,k4:2,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5}
 };
-const freshStock = () => JSON.parse(JSON.stringify(STOCK));
+// cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja do Rochedo tem mais sorte)
+const QCH = {armas:[.3,.12,.04,0], armaduras:[.3,.12,.04,0], cforja:[.4,.25,.12,.04]};
+function freshStock(){
+  const st = JSON.parse(JSON.stringify(STOCK));
+  for (const place in QCH) for (const id of Object.keys(st[place])){ if (!ITEMS[id].slot) continue; for (let q=1;q<=4;q++) if (Math.random() < QCH[place][q-1]) st[place][id+'q'+q] = 1; }
+  return st;
+}
 // como no Kenshi: cada comerciante só compra o que vende e tem um caixa limitado
 const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida'], bar:['comida','cura']};
 const CASH = {armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmercado:800};
@@ -2074,7 +2105,7 @@ function consume(u,from,id,by){
   if (id === 'cirurgia' && u.scars && u.scars.some(v => v > 0)){ u.scars = u.scars.map(v => v*.6); pop(u,'sequelas aliviadas','#e0a0ff'); }
   return true;
 }
-const protection = u => Math.min(.65, ARMORS[u.armor].cut + (HELMS[u.helm] ? HELMS[u.helm].cut : 0) + (PANTS[u.pants] ? PANTS[u.pants].cut : 0));
+const protection = u => Math.min(.65, ARMORS[u.armor].cut*QUAL[ql(u,'armor')].cut + (HELMS[u.helm] ? HELMS[u.helm].cut*QUAL[ql(u,'helm')].cut : 0) + (PANTS[u.pants] ? PANTS[u.pants].cut*QUAL[ql(u,'pants')].cut : 0));
 const heaviness = u => (ARMORS[u.armor].slow||0) + (HELMS[u.helm]?.slow||0) + (PANTS[u.pants]?.slow||0);
 
 /* ---------- Corpo ---------- */
@@ -2314,7 +2345,7 @@ function strike(a,b){
     if (WEAPONS[a.weapon].dmg >= 60 && Math.random() < .35){ soak = .4; pop(b,'guarda quebrada','#ffd08a'); }
     else { pop(b,'bloqueou','#cfd8dc'); SFX.play('block',b.x,b.z); return; }
   }
-  let dmg = WEAPONS[a.weapon].dmg * (1 + a.atk/60 + ws/120) * rand(.75,1.2) * soak;
+  let dmg = WEAPONS[a.weapon].dmg * QUAL[ql(a,'weapon')].dmg * (1 + a.atk/60 + ws/120) * rand(.75,1.2) * soak;
   if (a.team==='beast') dmg = 13*rand(.8,1.25);
   else dmg *= .65 + .35*limb(a,4);
   if (a.team==='player' && a.hunger <= 0) dmg *= .6;
@@ -2595,7 +2626,7 @@ function act(u,dt){
       t.looted = true; L = t.loot || {money:0,food:0,kit:0}; t.loot = {money:0,food:0,kit:0};
       if (t.team==='bandit' && !t.stripped){
         t.stripped = true;
-        for (const [k,pre] of [['weapon','w'],['armor','a'],['helm','h'],['pants','p']]) if (t[k] > 0) found.push(pre+t[k]);
+        for (const [k,pre] of [['weapon','w'],['armor','a'],['helm','h'],['pants','p']]) if (t[k] > 0) found.push(qid(pre,t,k));
       }
     }
     let got = 0, lost = 0;
@@ -2830,7 +2861,7 @@ function tick(dt){
 }
 
 /* ================= Salvamento ================= */
-const KEEP = ['pack','name','x','z','hp','max','atk','def','tough','ath','mine','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
+const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
 const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
 function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
@@ -2999,7 +3030,7 @@ Object.assign(ICON, {
   eat: `<path d="M14 6v14c0 6 8 6 8 0V6M18 6v36M34 6c-8 4-8 18 0 21v15" fill="none" stroke="currentColor" stroke-width="4"/>`,
   sleep: `<path d="M5 10v30M5 30h38v10M14 30v-8h29v8" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="11" cy="23" r="3" fill="currentColor"/>`
 });
-const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[id]}</svg>`;
+const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[id] || ICON[baseId(id)]}</svg>`;
 const hex = n => '#'+n.toString(16).padStart(6,'0');
 function lookPortrait(u, helm, shirt, skin){
   const c = hex(u.hairColor), k = u.hair, b = u.beard, a = u.acc;
@@ -3076,14 +3107,14 @@ function grid(side, list, tag, cols=6, dim){
   const area = list.reduce((t,o) => t + ITEMS[o.id].sz[0]*ITEMS[o.id].sz[1], 0), rows = Math.max(4, Math.ceil(area*1.3/cols)+1);
   const cells = list.map((o,i) => {
     const it = ITEMS[o.id], on = ui.pick && ui.pick.side === side && ui.pick.i === i && ui.pick.id === o.id;
-    return `<button class="slot${on?' on':''}${dim && dim(o.id)?' dim':''}${o.hot?' stolen':''}" style="grid-column:span ${it.sz[0]};grid-row:span ${it.sz[1]}" draggable="true" data-a="pick" data-side="${side}" data-i="${i}" data-id="${o.id}" title="${it.name}${o.hot?' (roubado)':''}" aria-label="${it.name}, ${o.n}${o.hot?', roubado':''}">${icon(o.id)}${tag?`<span class="tag">${tag(o.id)}</span>`:''}${o.n>1||side==='shop'?`<span class="qty">${o.n}</span>`:''}</button>`;
+    return `<button class="slot${on?' on':''}${it.q ? ' q'+it.q : ''}${dim && dim(o.id)?' dim':''}${o.hot?' stolen':''}" style="grid-column:span ${it.sz[0]};grid-row:span ${it.sz[1]}" draggable="true" data-a="pick" data-side="${side}" data-i="${i}" data-id="${o.id}" title="${it.name}${o.hot?' (roubado)':''}" aria-label="${it.name}, ${o.n}${o.hot?', roubado':''}">${icon(o.id)}${tag?`<span class="tag">${tag(o.id)}</span>`:''}${o.n>1||side==='shop'?`<span class="qty">${o.n}</span>`:''}</button>`;
   });
   return `<div class="grid" style="--c:${cols};--rows:${rows}" data-drop="${side}">${cells.join('')}</div>`;
 }
 function info(buttons){
   if (!ui.pick) return '<div class="info"><small>Toque num item para ver os detalhes.</small></div>';
   const it = ITEMS[ui.pick.id];
-  return `<div class="info">${icon(ui.pick.id)}<div class="desc"><b>${it.name}</b><small>${it.desc} Peso ${it.w} kg.</small></div>${buttons}</div>`;
+  return `<div class="info">${icon(ui.pick.id)}<div class="desc"><b${it.q ? ' style="color:'+QUAL[it.q].col+'"' : ''}>${it.name}</b><small>${it.desc} Peso ${it.w} kg.</small></div>${buttons}</div>`;
 }
 const btn = (a,label,ok=true,extra='') => `<button data-a="${a}" ${extra}${ok?'':' disabled'}>${label}</button>`;
 const nearPlace = k => squad().filter(u => standing(u) && !u.floor && dist(u,PLACES[k]) < 14);
@@ -3261,7 +3292,7 @@ function draw(){
     const nav = `<div class="tabs">${btn('go-inv','Inventário',true,view==='inv'?'class="on"':'')}${btn('go-stats','Atributos',true,view==='stats'?'class="on"':'')}</div>`;
     let body;
     if (view === 'inv'){
-      const gear = pre => { const [slot,,title] = SLOTS[pre], n = u[slot], id = pre+n, cls = 'ks '+slot;
+      const gear = pre => { const [slot,,title] = SLOTS[pre], n = u[slot], id = pre+n+(ql(u,slot) ? 'q'+ql(u,slot) : ''), cls = 'ks '+slot+(ql(u,slot) ? ' q'+ql(u,slot) : '');
         if (slot !== 'weapon' && !n) return `<span class="slot empty ${cls}" title="${title}: vazio">${icon(id)}<i>${title}</i></span>`;
         const on = ui.pick && ui.pick.side==='gear' && ui.pick.id===id;
         return `<button class="slot ${cls}${on?' on':''}" draggable="true" data-a="pick" data-side="gear" data-id="${id}" data-i="-1" title="${title}: ${ITEMS[id].name}">${icon(id)}<i>${title}</i></button>`; };
@@ -3386,18 +3417,18 @@ function sell(u,id,n){
 }
 function equip(u,id){
   const it = ITEMS[id]; if (!it.slot || !take(u,id,1)) return;
-  const pre = id[0], prev = it.slot === 'weapon' || u[it.slot] ? pre+u[it.slot] : null;
+  const pre = id[0], prev = it.slot === 'weapon' || u[it.slot] ? qid(pre,u,it.slot) : null;
   if (it.slot === 'pack'){ // trocar de mochila não pode deixar a carga acima do limite
     const cap = BASELOAD + PACKS[it.n].cap, after = load(u) + (prev ? ITEMS[prev].w : 0);
     if (after > cap){ u.inv[id] = count(u,id)+1; return log(u.name+' leva peso demais para trocar de mochila.', BAD); }
   }
-  u[it.slot] = it.n; if (prev) u.inv[prev] = count(u,prev)+1; dress(u);
+  u[it.slot] = it.n; u.qual = u.qual || {}; u.qual[it.slot] = it.q || 0; if (prev) u.inv[prev] = count(u,prev)+1; dress(u);
 }
 function unequip(u,id){
   const slot = ITEMS[id].slot; if (slot === 'weapon' || !u[slot]) return;
   if (!room(u,id)) return log('Sem espaço na mochila.', BAD);
   if (slot === 'pack' && load(u) + ITEMS[id].w > BASELOAD) return log(u.name+' precisa esvaziar a mochila antes de tirá-la.', BAD);
-  u[slot] = 0; give(u,id,1); dress(u);
+  u[slot] = 0; if (u.qual) u.qual[slot] = 0; give(u,id,1); dress(u);
 }
 function use(u,id){
   const it = ITEMS[id], hurt = u.hp < u.max-1 || (it.limbs && [3,4,5,6].some(i => fresh(u,i)));
@@ -3413,7 +3444,7 @@ function mainAction(u){
 function settle(){ // limpa a seleção quando o item acaba
   const k = ui.pick, u = byId(ui.who);
   if (k && ui.view === 'machine'){ const m = mtarget(); if ((k.side==='mach' && !count(m,k.id)) || (k.side==='me' && u && !count(u,k.id))) ui.pick = null; return; }
-  if (k && u && ((k.side==='me' && !count(u,k.id)) || (k.side==='shop' && !G.stock[ui.place][k.id]) || (k.side==='gear' && u[ITEMS[k.id].slot] !== ITEMS[k.id].n))) ui.pick = null;
+  if (k && u && ((k.side==='me' && !count(u,k.id)) || (k.side==='shop' && !G.stock[ui.place][k.id]) || (k.side==='gear' && (u[ITEMS[k.id].slot] !== ITEMS[k.id].n || ql(u,ITEMS[k.id].slot) !== (ITEMS[k.id].q||0))))) ui.pick = null;
 }
 const onAct = e=>{
   const b = e.target.closest('button'); if (!b || !b.dataset.a) return;
