@@ -343,6 +343,8 @@ kinds(5, [0xc4925e,0xb37f4f,0xca9d6a,0xa9754a,0xd0a674,0xcf9f6b,0xb07a4a,0xa06c4
 kinds(6, [0x8b7b66,0xa59680,0x7d705f,0xb5a58c,0x9c8d77,0xae9f88]);
 kinds(2, [0x35241a,0x4a301f,0x5a3b22,0x6b4a2c,0x7a5636,0x5a4230,0x5a4030,0x8c5a2b,0x9c6a38,0x7a4f2c,0x3a2616,0x5a3b25,0x6e5138,0x7d5b3d,0x5a4a38]);
 kinds(4, [0x9aa3a8,0x6d6d70,0xe3e5e6,0xeceeef,0xd0d4d6,0xf2f4f5,0xc9402f,0x2c2f33,0x35383c,0x5b5f66,0x5a5f66,0x55606a,0x555b62,0x4d5157,0x4a4f55,0x6a7078,0x646a70,0x8a6a2e,0xd0a23a,0x3b3f45,0x23262a,0x3a4a40,0x5b5148,0x3a332c,0x6e8c96,0x7d8c92,0x6b747a,0x8a97a0,0xc9c9c2,0xe2e6e8,0xaab2b8,0xdce2e6,0xc9a24a,0xc9a34a,0xe0b84a]);
+kinds(1, [0x8c7860,0x5f4d3d,0xb09070,0x7d8086,0xa8886a,0xc2a47c,0xa88a68,0xb99a74,0x9a7e60,0x9a7a5a], TINTS);
+kinds(3, [0x3f7a78,0x7a3f5a,0x2f4f6a,0x5a4a7a,0x4d9a86,0xb08a3a], TINTS);
 kinds(7, [0x5ee07a,0xe9c542,0xffdf9a,0xffe2a0,0x3f7d8c,0x2f5f6e,0x14181c]);
 const kindOf = p => p.kind !== undefined ? p.kind : /^(Dodeca|Octa)/.test(p.geo.type) ? 0 : KIND.get(p.color) || 0;
 
@@ -703,7 +705,7 @@ const BUILDINGS = [
   {key:'inn', label:'Pousada', x:27, z:12, w:14, d:9, s:-1, wall:0xa88a64, roofColor:0x4a3a52, cloth:0x6a5aa0, beds:5, rent:18, style:'gable', chim:[[4,-1.5,2]]}
 ];
 const SP = 1.3, sc = v => Math.abs(v) < 5 ? v : v*SP; // vila mais espaçada
-const CITY = {x:180, z:112, R:28}; // Rochedo, a cidade mineradora
+const CITY = {x:180, z:112, R:28, u0:0}; // Rochedo, a cidade mineradora
 const CITY_GATES = [[CITY.x-CITY.R, CITY.z],[CITY.x, CITY.z-CITY.R]];
 BUILDINGS.forEach(b => { b.x0 = b.x; b.z0 = b.z; b.x = Math.round(sc(b.x)*2)/2; b.z = Math.round(sc(b.z)*2)/2; });
 const BEDS = [], SEATS = [], DUMMIES = [];
@@ -1437,16 +1439,16 @@ function ruin(x,z,seed,name){
     const x = C.x+u, z = C.z+v, col = [0xa88a68,0xb99a74,0x9a7e60,0xc2a47c][(Math.abs(u*7+v*3)|0)%4];
     put(cube(w,h,d,col,x,h/2,z)); put(cube(w+.3,.35,d+.3,STD,x,h+.1,z)); put(cube(w+.1,.5,d+.1,STD,x,.25,z));
     const fx = Math.abs(v) >= 12 ? 0 : (u < 0 ? 1 : -1), fz = fx ? 0 : (v < 0 ? 1 : -1), dx = x+fx*(w/2+.05), dz = z+fz*(d/2+.05);
-    put(cube(fx?.15:1.3,2.1,fx?1.3:.15,0x2a1d14,dx,1.05,dz));
-    for (const o of [-1.7,1.7]) if (Math.abs(o) < (fx?d:w)/2-.5) put(cube(fx?.12:.8,.8,fx?.8:.12,0x3a4a52,dx+(fx?0:o),1.9,dz+(fx?o:0)));
+    put(cube(fx?.15:1.7,2.7,fx?1.7:.15,0x2a1d14,dx,1.35,dz)); put(cube(w+.25,.3,d+.25,STD,x,h*.58,z));
+    for (const o of [-2.5,2.5]) if (Math.abs(o) < (fx?d:w)/2-.6) for (const wy of [1.8,h*.58+1.1]) put(cube(fx?.12:.95,1,fx?.95:.12,0x3a4a52,dx+(fx?0:o),wy,dz+(fx?o:0)));
     const m = Math.min(w,d);
     if (kind === 'dome'){ put(part(CYL,col,x,h+.8,z,m*.34,.9,m*.34)); put(part(HEMI,DOMES[di%4],x,h+1.2,z,m*.4,m*.46,m*.4)); put(part(CONE,0xd9b04a,x,h+1.2+m*.46+.4,z,.1,1,.1)); }
     else if (kind === 'tower'){ put(cube(m*.55,h*.8,m*.55,col,x,h+h*.4,z)); put(cube(m*.62,.35,m*.62,STD,x,h+h*.8,z)); put(part(HEMI,DOMES[di%4],x,h+h*.8+.15,z,m*.3,m*.4,m*.3)); put(part(CONE,0xd9b04a,x,h+h*.8+m*.4+.55,z,.09,1.1,.09)); }
     else { for (const [px,pz,pw,pd] of [[0,-d/2,w,.3],[0,d/2,w,.3],[-w/2,0,.3,d],[w/2,0,.3,d]]) put(cube(pw,.5,pd,col,x+px,h+.5,z+pz)); put(part(CYL,0x6a4a34,x+w*.2,h+.9,z-d*.2,.8,1.1,.8)); put(part(CYL,0x2c2f33,x+w*.2,h+1.5,z-d*.2,.86,.12,.86)); }
     blockRect(x,z,w,d,.1);
   };
-  [[-22,-10,6,6,3.4,'dome'],[-22,-19,6,6,3,'flat'],[22,-10,6,6,3.6,'tower'],[22,-19,6,6,3,'dome'],[22,10,6,6,3,'flat'],[22,19,6,6,3.8,'dome'],
-   [-12,-21,7,5,3,'dome'],[12,-21,7,5,3.4,'flat'],[-10,22,7,5,3.2,'flat'],[10,22,7,5,3.6,'tower']].forEach(([u,v,w,d,h,k],i) => house(u,v,w,d,h,k,i));
+  [[-23,-10,7.5,7.5,5,'dome'],[-23,-19,7.5,7.5,4.6,'flat'],[23,-10,7.5,7.5,5.4,'tower'],[23,-19,7.5,7.5,4.8,'dome'],[23,10,7.5,7.5,4.6,'flat'],[23,19,7.5,7.5,5.2,'dome'],
+   [-12,-21,8.5,6.5,4.6,'dome'],[12,-21,8.5,6.5,5,'flat'],[-10,22,8.5,6.5,4.8,'flat'],[10,22,8.5,6.5,5.2,'tower']].forEach(([u,v,w,d,h,k],i) => house(u,v,w,d,h,k,i));
   // construções de dois andares (lojas, guarda e pousada)
   const CB = [
     {key:'cforja', label:'Forja do Rochedo', x:C.x-10, z:C.z-10, w:13, d:9, s:1, wall:0x9a7a5a, roofColor:0x3f7a78, cloth:0xb4492f, beds:2, rent:16, style:'fort', look:'torre'},
@@ -1456,15 +1458,16 @@ function ruin(x,z,seed,name){
   ];
   CB.forEach(b => { b.city = true; b.x0 = b.x; b.z0 = b.z; LOOKS_OF[b.key] = b.look; BUILDINGS.push(b); building(b); });
   for (const k of ['cforja','cmercado']) counter(bld(k),-1.5,5);
-  counter(bld('cposto'),-1,3);
+  counter(bld('cposto'),-1,3); counter(bld('cpousada'),-1.5,4);
   PLACES.cforja = place('cforja',-1.5,'Brigite Forjadeira','Mestra da forja',0xb4492f,0x8a5a3c);
   PLACES.cmercado = place('cmercado',-1.5,'Seu Quintino','Dono do empório',0x4f8a5a,0xe0ac82);
+  PLACES.cpousada = place('cpousada',-1.5,'Dona Verônica','Dona da pousada',0x6a5aa0,0xe0ac82);
   PLACES.cposto = place('cposto',-1,'Capitão Rocha','Capitão da Guarda do Rochedo',0x2f4f6a,0xb87a52);
   table(bld('cpousada'),-3.2,1.4); table(bld('cpousada'),.8,1.4);
   decor.forge = p => { put(cube(1.6,.9,1.2,0x4a4038,p.x,.45,p.z)); put(cube(1.2,.2,.9,0xff7a2a,p.x,.95,p.z)); put(cube(.5,2.2,.5,0x3a3430,p.x,1.5,p.z-.4)); put(cube(.5,.5,.5,0x2c2f33,p.x+1.4,.25,p.z)); blockRect(p.x,p.z,2.4,1.4,0); };
   decor.forge(bw(bld('cforja'),-4.6,2.4)); decor.rack(bw(bld('cforja'),-5.2,-1.2)); decor.rack(bw(bld('cforja'),3,-1)); decor.dummy(bw(bld('cforja'),-5.4,-3.2));
   decor.bags(bw(bld('cmercado'),-4.7,1.4)); decor.bags(bw(bld('cmercado'),-4.7,3.2)); decor.crate(bw(bld('cmercado'),3,-.4)); decor.crate(bw(bld('cmercado'),-5.5,-3));
-  decor.crate(bw(bld('cpousada'),-4.9,-3.4));
+  
   CB.forEach(b => makeSign(b.key));
   // cela da guarda: três cubículos encostados na muralha oeste
   {
@@ -1488,19 +1491,22 @@ function ruin(x,z,seed,name){
     put(part(WHEEL,0x2c2f33,hx,6.3,hz,1.5,1,1.5,0,0,Math.PI/2)); put(part(CYL,0x6b4a2c,hx,3.4,hz,.07,4,.07));
     blockRect(hx,hz,3.6,3.6,.1);
     const mx = C.x+R-1.6;
-    for (const o of [-1.9,1.9]) put(cube(.6,3.6,.6,0x4a301f,mx,1.8,C.z+o)); put(cube(.7,.6,4.8,0x35241a,mx,3.8,C.z)); put(cube(.3,3.2,3.2,0x120c08,mx+.8,1.6,C.z)); blockRect(mx,C.z,.8,4.8,0);
+    for (const o of [-1.9,1.9]) put(cube(.6,3.6,.6,0x4a301f,mx,1.8,C.z+o)); put(cube(.7,.6,4.8,0x35241a,mx,3.8,C.z)); put(cube(.35,3.3,3.5,0x6a7078,mx+.35,1.65,C.z)); for (const o of [-1.15,0,1.15]) put(cube(.14,3.1,.2,0x4a4f55,mx+.1,1.65,C.z+o));
+    put(cube(.16,.28,3.6,0x2c2f33,mx+.05,1.5,C.z)); put(cube(.34,.5,.4,0xd0a23a,mx-.05,1.35,C.z+.25)); put(cube(.12,.55,2.2,0xc9402f,mx+.0,3.05,C.z));
+    for (const o of [-1.5,1.5]) for (const y of [.5,2.8]) put(cube(.12,.16,.16,0x2c2f33,mx+.1,y,C.z+o));
+    blockRect(mx,C.z,.8,4.8,0);
     for (const o of [-.45,.45]) fput(cube(19,.1,.12,0x555b62,C.x+16.5,.1,C.z+o));
     for (let i=0;i<15;i++) fput(cube(.2,.08,1.3,0x4a301f,C.x+8+i*1.2,.06,C.z));
     for (const [ux,c1] of [[14,0x6e747a],[20,0x3f9a82]]){ const x = C.x+ux; put(cube(1.7,.8,1.1,0x6b4a2c,x,.65,C.z)); put(cube(1.5,.1,1,0x35241a,x,1.05,C.z));
       for (let i=0;i<4;i++) put(part(GEM,c1,x-.5+i*.35,1.2+((i*3)%2)*.2,C.z+(i%2?.2:-.2))); blockRect(x,C.z,1.8,1.2,0); }
-    oreVein(C.x+23.4,C.z-5.2,'ferro'); oreVein(C.x+23.4,C.z+5.2,'cobre'); ores[ores.length-1].city = ores[ores.length-2].city = true;
+    oreVein(C.x+23.4,C.z-4.8,'ferro'); oreVein(C.x+23.4,C.z+4.8,'cobre'); ores[ores.length-1].city = ores[ores.length-2].city = true;
   }
   // ruas e praça
   const strip = (x,z,w,d,c,y) => fput(cube(w,.04,d,c,x,y,z));
   strip(C.x-.5,C.z,2*R-1,7.4,0x6e5c48,.04); strip(C.x-.5,C.z,2*R-1,6.4,0x9b8970,.05);
   strip(C.x,C.z,7.4,2*R-2,0x6e5c48,.04); strip(C.x,C.z,6.4,2*R-2,0x9b8970,.05);
   fput(part(DISC12,0x7d6b55,C.x,.07,C.z,8,8,1,-Math.PI/2)); fput(part(DISC12,0xb09a7c,C.x,.08,C.z,7,7,1,-Math.PI/2));
-  for (const [u,v] of [[-5,-4.5],[5,-4.5],[-5,4.5],[5,4.5],[0,-20],[0,20],[-20,-3.8],[-20,3.8],[14,-3.8],[14,3.8]]) lampPost(C.x+u,C.z+v);
+  for (const [u,v] of [[-3.4,-3.9],[3.4,-3.9],[-3.4,3.9],[3.4,3.9],[0,-21],[0,21],[-20,-3.9],[-20,3.9],[17.5,-3.9],[17.5,3.9]]){ lampPost(C.x+C.u0+u,C.z+v); put(cube(.5,.35,.5,0x4a4f55,C.x+u,.18,C.z+v)); }
   // as rochas em volta: altas a leste e ao sul, mais baixas junto às entradas (que ficam livres)
   for (let i=0;i<90;i++){
     const a = rc()*6.283, ca = Math.cos(a), sa = Math.sin(a), edge = R/Math.max(Math.abs(ca),Math.abs(sa)), dd = edge+5+rc()*(i%3 ? 10 : 18);
@@ -1901,14 +1907,15 @@ function spawnGuards(){
   // a maioria fica no posto (pátio e quartel); poucos guardam os portões
   const gates = [[-2.6,WR-4],[2.6,WR-4],[-2.6,4-WR],[2.6,4-WR],[WR-4,2.6],[4-WR,-2.6]];
   const post = [[-17,23.5],[-13,22],[-12,27],[-17,30],[-13,30],[-24,22.5],[-28,22.5],[-19,26.5]].map(([x,z]) => [x+PT.x, z+PT.z]);
-  gates.forEach(([x,z]) => makeUnit({team:'guard', inv:{pao:1,kit:1}, name:'Guarda', x, z, home:{x,z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:x<0?5:2, armor:4, helm:3, pants:2, color:0x3f566a}));
+  gates.forEach(([x,z]) => makeUnit({team:'guard', homeFace:Math.abs(x) > Math.abs(z) ? Math.atan2(Math.sign(x),0) : Math.atan2(0,Math.sign(z)), inv:{pao:1,kit:1}, name:'Guarda', x, z, home:{x,z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:x<0?5:2, armor:4, helm:3, pants:2, color:0x3f566a}));
   [[.9,1.9],[-2,.9]].map(([lx,lz]) => { const q = bw(bld('deposito'),lx,lz); return [q.x,q.z]; }).forEach(([x,z]) => { const p = nearestFree(x,z); makeUnit({team:'guard', inv:{pao:1,kit:1}, name:'Guarda do cofre', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:2, armor:4, helm:3, pants:2, color:0x3f566a}); });
   post.forEach(([x,z],i) => { const p = nearestFree(x,z); makeUnit({team:'guard', post:true, inv:{pao:1,kit:1}, patrol:i%2===0, name:'Guarda', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:[5,2,1][i%3], armor:4, helm:3, pants:2, color:0x3f566a}); });
 }
 function spawnCity(){
   const C = CITY, R = C.R;
   const g = (lx,lz,o) => { const p = nearestFree(C.x+lx, C.z+lz); return makeUnit(Object.assign({team:'guard', city:true, inv:{pao:1,kit:1}, name:'Guarda do Rochedo', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:5, armor:4, helm:3, pants:2, color:0x2f4f6a}, o||{})); };
-  g(-R+4,-3,{weapon:2}); g(-R+4,3); g(-3,-R+4,{weapon:2}); g(3,-R+4);
+  const W = -Math.PI/2, N = Math.PI; // de frente para fora do portão
+  g(-R+4,-3,{weapon:2,homeFace:W,face:W}); g(-R+4,3,{homeFace:W,face:W}); g(-3,-R+4,{weapon:2,homeFace:N,face:N}); g(3,-R+4,{homeFace:N,face:N});
   g(-12,5,{post:true,weapon:2}); g(-8,5.5,{post:true}); g(-19,12,{post:true,weapon:1});
   g(0,-8,{patrol:true}); g(0,8,{patrol:true,weapon:2});
   [['Mineiro Tobias',0x7a6a4a],['Dona Lúcia',0x8a5a6a],['Zé Pedreiro',0x5a6a7a],['Cacá ajudante',0x9a7a3a]].forEach(([name,color],i) => { const w = CWPS[(i*3+1) % CWPS.length];
@@ -2047,7 +2054,8 @@ const STOCK = {
   mochilas:{k1:4,k2:3,k3:2,k4:1,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
   bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
   cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1},
-  cmercado:{k1:3,k2:3,k3:2,k4:2,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5}
+  cmercado:{k1:3,k2:3,k3:2,k4:2,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
+  cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
 };
 // cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja do Rochedo tem mais sorte)
 const QCH = {armas:[.3,.12,.04,0], armaduras:[.3,.12,.04,0], cforja:[.4,.25,.12,.04]};
@@ -2058,9 +2066,9 @@ function freshStock(){
 }
 // como no Kenshi: cada comerciante só compra o que vende e tem um caixa limitado
 const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida'], bar:['comida','cura']};
-const CASH = {armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmercado:800};
+const CASH = {armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmercado:800, cpousada:300};
 // o Rochedo tem preços próprios: paga bem pelo minério e pelas armas que ele mesmo forja, mas comida e curativo vêm de longe
-const PRICEX = {cforja:{arma:.85, armadura:.9, 'minério':1.4}, cmercado:{comida:1.5, cura:1.35, mochila:.88}};
+const PRICEX = {cforja:{arma:.85, armadura:.9, 'minério':1.4}, cmercado:{comida:1.5, cura:1.35, mochila:.88}, cpousada:{comida:1.25, cura:1.25}};
 const mulOf = (place,id) => (PRICEX[place] && PRICEX[place][ITEMS[id].cat]) || 1;
 const priceOf = (place,id) => Math.max(1, Math.round(ITEMS[id].price*mulOf(place,id)));
 const sellOf = (place,id) => Math.max(1, Math.round(ITEMS[id].sell*mulOf(place,id)));
@@ -2442,6 +2450,7 @@ function think(u){
         order(u,{type:'move',x:w.x+rand(-1,1),z:w.z+rand(-1,1)}); u.pause = rand(1,4);
       }
       else if (u.floor || dist(u,u.home) > 1) order(u,{type:'move',x:u.home.x,z:u.home.z});
+      else if (u.homeFace !== undefined) u.face = u.homeFace;
     }
     return;
   }
@@ -3253,7 +3262,7 @@ function draw(){
     const list = nearPlace(ui.place); let u = list.find(o => o.id === ui.who) || list[0]; if (!u) return closeModal(); ui.who = u.id;
     const stock = G.stock[ui.place];
     const goods = Object.keys(ITEMS).filter(id => stock[id] > 0 && (ui.cat === 'tudo' || ITEMS[id].cat === ui.cat)).map(id => ({id, n:stock[id]}));
-    const cats = ui.place === 'cforja' ? [['tudo','Tudo'],['arma','Armas'],['armadura','Armaduras']] : ui.place === 'mochilas' || ui.place === 'cmercado' ? [['tudo','Tudo'],['mochila','Mochilas'],['cura','Cura'],['comida','Comida']] : ui.place === 'bar' ? [['tudo','Tudo'],['comida','Comida'],['cura','Cura']] : [];
+    const cats = ui.place === 'cforja' ? [['tudo','Tudo'],['arma','Armas'],['armadura','Armaduras']] : ui.place === 'mochilas' || ui.place === 'cmercado' ? [['tudo','Tudo'],['mochila','Mochilas'],['cura','Cura'],['comida','Comida']] : ui.place === 'bar' || ui.place === 'cpousada' ? [['tudo','Tudo'],['comida','Comida'],['cura','Cura']] : [];
     const oreValue = list.reduce((s,o) => s + count(o,'ferro')*sellOf(ui.place,'ferro') + count(o,'cobre')*sellOf(ui.place,'cobre'), 0);
     let buttons = '';
     if (ui.pick){
@@ -3266,7 +3275,7 @@ function draw(){
     showWin(head(SHOPNAME[ui.place], p.keeper+' · seu dinheiro: '+G.money+' moedas', portrait(p.look)) + tabs(list)
       + `<div class="trade"><section><h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), id => '+'+sellOf(ui.place,id))}</section>`
       + `<section><h3><span>Mercadoria</span><span>preço</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => priceOf(ui.place,id))}</section></div>`
-      + `<div class="foot">${info(buttons)}<div class="actions">${ui.place !== 'bar' ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
+      + `<div class="foot">${info(buttons)}<div class="actions">${!['bar','cpousada'].includes(ui.place) ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
     const t = byId(ui.npc); if (!t || t.dead) return closeModal();
     const P = npcParts(t);
@@ -3326,11 +3335,12 @@ const GREET = {posto:['Aqui a lei é simples: não mexa no que é da vila.','Vei
   armaduras:['Um couro bem curtido salva mais gente que qualquer espada.','Pesada demais cansa. Leve demais não protege.','Prove o que quiser, mas não rasgue.'],
   mochilas:['Quem carrega pouco anda longe. Quem carrega demais não anda.','Mochila boa é metade da viagem.','Curativo, ração e bolsa: é tudo comigo.'],
   bar:['Senta. Aqui ninguém pergunta de onde você veio.','Tem gente sem rumo no canto. Talvez sirva para você.','Se for brigar, brigue lá fora.']};
-Object.assign(SHOPNAME, {cforja:'Forja do Rochedo', cmercado:'Empório do Rochedo'});
-Object.assign(TALKBUY, {cforja:'Quero ver armas e armaduras.', cmercado:'Quero mochilas e suprimentos.'});
+Object.assign(SHOPNAME, {cforja:'Forja do Rochedo', cmercado:'Empório do Rochedo', cpousada:'Cozinha da pousada'});
+Object.assign(TALKBUY, {cforja:'Quero ver armas e armaduras.', cmercado:'Quero mochilas e suprimentos.', cpousada:'Quero comprar comida.'});
 Object.assign(GREET, {
   cforja:['Aqui o aço sai da própria mina. Vende minério? Pago melhor que a vila.','Ferro bom, cobre melhor. O que traz?','Arma forjada hoje, mais barata que a de fora.'],
   cmercado:['Tudo isto veio a pé, de longe. Comida e curativo têm preço de viagem.','Mochila é barata, barriga cheia é cara. Faça as contas.','Se trouxe pouca comida, vai pagar o dobro.'],
+  cpousada:['Cama limpa lá em cima e comida quente aqui. Sente-se.','Quem vem a pé do deserto merece um teto.','O caminho até aqui cobra caro. A cama é barata.'],
   cposto:['No Rochedo vale a lei da guarda. Não mexa com morador.','Veio pagar fiança ou só passar o tempo?','Dois portões e muitos olhos. Comporte-se.']});
 const CITY_HINT = 'Rochedo? Uma cidade de mineradores entre as rochas, bem a sudeste, longe daqui. Muralha própria, guarda própria e preços diferentes. A pé é caminho longo: leve comida e curativos, tem bandido pelo caminho e a noite fecha tudo.';
 const CITY_NEWS = ['A forja paga mais pelo minério do que a vila.','Comida e curativo custam mais caro aqui: tudo chega de longe.','A guarda do Rochedo vigia os dois portões dia e noite.','Bandidos rondam o caminho até a vila. Ninguém viaja desprevenido.','A mina nunca para, nem de noite.'];
