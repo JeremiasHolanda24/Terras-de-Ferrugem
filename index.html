@@ -1449,7 +1449,7 @@ function ruin(x,z,seed,name){
     blockRect(x,z,w,d,.1);
   };
   [[-29,-11.5,7.5,7.5,5,'dome','x'],[-29,-20,7.5,7.5,4.6,'flat','x'],[-29,27,7.5,7.5,5.2,'tower','x'],
-   [29,-11.5,7.5,7.5,5.4,'tower','x'],[29,-20,7.5,7.5,4.8,'dome','x'],[29,11.5,7.5,7.5,4.6,'flat','x'],[29,20,7.5,7.5,5.2,'dome','x'],
+   [29,-20,7.5,7.5,4.8,'dome','x'],[29,20,7.5,7.5,5.2,'dome','x'],
    [-20,-28.5,8.5,6.5,4.6,'dome','z'],[-9,-28.5,8.5,6.5,5,'flat','z'],[9,-28.5,8.5,6.5,4.8,'dome','z'],[20,-28.5,8.5,6.5,5.2,'tower','z'],
    [-20,28.5,8.5,6.5,4.8,'flat','z'],[-9,28.5,8.5,6.5,5,'dome','z'],[9,28.5,8.5,6.5,5.2,'tower','z'],[20,28.5,8.5,6.5,4.6,'flat','z']].forEach(([u,v,w,d,h,k,ax],i) => house(u,v,w,d,h,k,i,ax));
   // construções de dois andares (lojas, guarda e pousada)
@@ -1494,9 +1494,11 @@ function ruin(x,z,seed,name){
     put(part(WHEEL,0x2c2f33,hx,6.3,hz,1.5,1,1.5,0,0,Math.PI/2)); put(part(CYL,0x6b4a2c,hx,3.4,hz,.07,4,.07));
     blockRect(hx,hz,3.6,3.6,.1);
     const fx = C.x+R-3.5; // face do paredão, de frente para a cidade
-    put(cube(7,9,19.5,0x7d5640,C.x+R,4.5,C.z)); blockRect(C.x+R,C.z,7,19.5,0);
-    for (let i=0;i<9;i++){ const a = (i/8-.5)*2; put(part(ROCK,ROCKC[i%4],C.x+R+rc()*3,9+rc()*1.2,C.z+a*8.5,3.6+rc()*1.8,2.6+rc()*1.4,3.4+rc()*1.6,0,rc()*6)); }
-    for (const sg of [-1,1]){ put(part(ROCK,ROCKC[1],fx+.5,2.4,C.z+sg*10.2,3.4,3,3.4,0,rc()*6)); put(part(ROCK,ROCKC[2],fx+1.5,1.2,C.z+sg*7.6,2,1.6,2,0,rc()*6)); }
+    // paredão em degraus (mesa de rocha): três camadas recuando, com blocos na base
+    put(cube(7,5.5,19.5,ROCKC[1],C.x+R,2.75,C.z)); put(cube(5.2,4,14.5,ROCKC[2],C.x+R+.9,7.5,C.z)); put(cube(3.6,3.2,9.5,ROCKC[0],C.x+R+1.7,11.1,C.z));
+    put(cube(7.2,.5,19.7,ROCKC[3],C.x+R,5.6,C.z)); put(cube(5.4,.5,14.7,ROCKC[3],C.x+R+.9,9.55,C.z));
+    blockRect(C.x+R,C.z,7,19.5,0);
+    for (const sg of [-1,1]){ put(part(ROCK,ROCKC[1],fx+2.2,1.3,C.z+sg*8.2,2.6,2.6,2.6,0,rc()*6)); put(part(ROCK,ROCKC[2],fx+4,2,C.z+sg*6,2.2,2.2,2.2,0,rc()*6)); }
     const mx = fx-.4;
     for (const o of [-2.15,2.15]) put(cube(.9,4.2,.9,0x8c7860,mx-.1,2.1,C.z+o)); put(cube(1.1,.9,5.6,0x5f4d3d,mx-.1,4.4,C.z)); put(cube(.14,.5,2.6,0xd0a23a,mx-.7,4.4,C.z));
     for (const o of [-1.5,1.5]) put(cube(.35,3.6,.35,0x4a301f,mx-.2,1.8,C.z+o*.0+o*1.0+(o>0?-.5:.5)));
@@ -1517,7 +1519,7 @@ function ruin(x,z,seed,name){
   strip(C.x-.5,C.z,2*R-1,7.4,0x6e5c48,.04); strip(C.x-.5,C.z,2*R-1,6.4,0x9b8970,.05);
   strip(C.x,C.z,7.4,2*R-2,0x6e5c48,.04); strip(C.x,C.z,6.4,2*R-2,0x9b8970,.05);
   fput(part(DISC12,0x7d6b55,C.x,.07,C.z,8,8,1,-Math.PI/2)); fput(part(DISC12,0xb09a7c,C.x,.08,C.z,7,7,1,-Math.PI/2));
-  for (const [u,v] of [[-3.4,-3.9],[3.4,-3.9],[-3.4,3.9],[3.4,3.9],[0,-24],[0,24],[-26,-3.9],[-26,3.9],[24,-3.9],[24,3.9]]){ lampPost(C.x+C.u0+u,C.z+v); put(cube(.5,.35,.5,0x4a4f55,C.x+u,.18,C.z+v)); }
+  for (const [u,v] of [[-3.4,-3.9],[3.4,-3.9],[-3.4,3.9],[3.4,3.9],[-3.4,-24],[3.4,-24],[-3.4,24],[3.4,24],[-26,-3.9],[-26,3.9],[24,-3.9],[24,3.9]]){ lampPost(C.x+C.u0+u,C.z+v); put(cube(.5,.35,.5,0x4a4f55,C.x+u,.18,C.z+v)); }
   // as rochas em volta: altas a leste e ao sul, mais baixas junto às entradas (que ficam livres)
   for (let i=0;i<90;i++){
     const a = rc()*6.283, ca = Math.cos(a), sa = Math.sin(a), edge = R/Math.max(Math.abs(ca),Math.abs(sa)), dd = edge+5+rc()*(i%3 ? 10 : 18);
