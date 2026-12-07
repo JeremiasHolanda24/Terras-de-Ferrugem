@@ -270,7 +270,7 @@ button.slot:hover{background:#2a241b}
       <button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button>
       <button id="rl" aria-label="Girar para a esquerda">⟲</button><button id="rr" aria-label="Girar para a direita">⟳</button>
       <button id="all" title="Tecla G">Todos</button><button id="follow" title="Tecla F">Seguir</button>
-      <button id="city" title="Enviar o grupo a pé para o Rochedo" hidden>Rochedo</button><button id="floor" title="Tecla V">Andar</button><button id="menu" aria-label="Menu">Menu</button><button id="full" hidden>Tela cheia</button>
+      <button id="floor" title="Tecla V">Andar</button><button id="menu" aria-label="Menu">Menu</button><button id="full" hidden>Tela cheia</button>
     </div>
   </div>
   <div id="bottom">
@@ -705,7 +705,7 @@ const BUILDINGS = [
   {key:'inn', label:'Pousada', x:27, z:12, w:14, d:9, s:-1, wall:0xa88a64, roofColor:0x4a3a52, cloth:0x6a5aa0, beds:5, rent:18, style:'gable', chim:[[4,-1.5,2]]}
 ];
 const SP = 1.3, sc = v => Math.abs(v) < 5 ? v : v*SP; // vila mais espaçada
-const CITY = {x:182, z:118, R:34, u0:0}; // Rochedo, a cidade mineradora
+const CITY = {x:182, z:118, R:34, u0:0}; // Pedralva, a cidade mineradora
 const CITY_GATES = [[CITY.x-CITY.R, CITY.z],[CITY.x, CITY.z-CITY.R]];
 BUILDINGS.forEach(b => { b.x0 = b.x; b.z0 = b.z; b.x = Math.round(sc(b.x)*2)/2; b.z = Math.round(sc(b.z)*2)/2; });
 const BEDS = [], SEATS = [], DUMMIES = [];
@@ -1408,7 +1408,7 @@ function ruin(x,z,seed,name){
   .forEach(([x,z,n],i) => ruin(x,z,901+i*17,n));
 
 
-/* ---------- Rochedo: cidade mineradora entre rochas, com torres e cúpulas ---------- */
+/* ---------- Pedralva: cidade mineradora entre rochas, com torres e cúpulas ---------- */
 {
   const lc = LIGHT.count, C = CITY, R = C.R, GW = 3.6, rc = mulberry(4242);
   clearAreas.push({x:C.x, z:C.z, r:R+14});
@@ -1454,9 +1454,9 @@ function ruin(x,z,seed,name){
    [-20,28.5,8.5,6.5,4.8,'flat','z'],[-9,28.5,8.5,6.5,5,'dome','z'],[9,28.5,8.5,6.5,5.2,'tower','z'],[20,28.5,8.5,6.5,4.6,'flat','z']].forEach(([u,v,w,d,h,k,ax],i) => house(u,v,w,d,h,k,i,ax));
   // construções de dois andares (lojas, guarda e pousada)
   const CB = [
-    {key:'cforja', label:'Forja do Rochedo', x:C.x-13, z:C.z-12.5, w:13, d:9, s:1, wall:0x9a7a5a, roofColor:0x3f7a78, cloth:0xb4492f, beds:2, rent:16, style:'fort', look:'torre'},
-    {key:'cmercado', label:'Empório do Rochedo', x:C.x+13, z:C.z-12.5, w:13, d:9, s:1, wall:0xb09070, roofColor:0x7a3f5a, cloth:0x4f8a5a, beds:2, rent:16, style:'hip', look:'cupula'},
-    {key:'cposto', label:'Guarda do Rochedo', x:C.x-13, z:C.z+14.5, w:11, d:9, s:-1, wall:0x7d8086, roofColor:0x2f4f6a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, look:'torre'},
+    {key:'cforja', label:'Forja de Pedralva', x:C.x-13, z:C.z-12.5, w:13, d:9, s:1, wall:0x9a7a5a, roofColor:0x3f7a78, cloth:0xb4492f, beds:2, rent:16, style:'fort', look:'torre'},
+    {key:'cmercado', label:'Empório de Pedralva', x:C.x+13, z:C.z-12.5, w:13, d:9, s:1, wall:0xb09070, roofColor:0x7a3f5a, cloth:0x4f8a5a, beds:2, rent:16, style:'hip', look:'cupula'},
+    {key:'cposto', label:'Guarda de Pedralva', x:C.x-13, z:C.z+14.5, w:11, d:9, s:-1, wall:0x7d8086, roofColor:0x2f4f6a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, look:'torre'},
     {key:'cpousada', label:'Pousada Veio Fundo', x:C.x+13, z:C.z+14.5, w:13, d:9, s:-1, wall:0xa8886a, roofColor:0x5a4a7a, cloth:0x6a5aa0, beds:4, rent:14, style:'gable', look:'barro'}
   ];
   CB.forEach(b => { b.city = true; b.x0 = b.x; b.z0 = b.z; LOOKS_OF[b.key] = b.look; BUILDINGS.push(b); building(b); });
@@ -1465,7 +1465,7 @@ function ruin(x,z,seed,name){
   PLACES.cforja = place('cforja',-1.5,'Brigite Forjadeira','Mestra da forja',0xb4492f,0x8a5a3c);
   PLACES.cmercado = place('cmercado',-1.5,'Seu Quintino','Dono do empório',0x4f8a5a,0xe0ac82);
   PLACES.cpousada = place('cpousada',-1.5,'Dona Verônica','Dona da pousada',0x6a5aa0,0xe0ac82);
-  PLACES.cposto = place('cposto',-1,'Capitão Rocha','Capitão da Guarda do Rochedo',0x2f4f6a,0xb87a52);
+  PLACES.cposto = place('cposto',-1,'Capitão Rocha','Capitão da Guarda de Pedralva',0x2f4f6a,0xb87a52);
   table(bld('cpousada'),-3.2,1.4); table(bld('cpousada'),.8,1.4);
   decor.forge = p => { put(cube(1.6,.9,1.2,0x4a4038,p.x,.45,p.z)); put(cube(1.2,.2,.9,0xff7a2a,p.x,.95,p.z)); put(cube(.5,2.2,.5,0x3a3430,p.x,1.5,p.z-.4)); put(cube(.5,.5,.5,0x2c2f33,p.x+1.4,.25,p.z)); blockRect(p.x,p.z,2.4,1.4,0); };
   decor.forge(bw(bld('cforja'),-4.6,2.4)); decor.rack(bw(bld('cforja'),-5.2,-1.2)); decor.rack(bw(bld('cforja'),3,-1)); decor.dummy(bw(bld('cforja'),-5.4,-3.2));
@@ -1554,7 +1554,7 @@ function ruin(x,z,seed,name){
   }
   for (let i=0;i<7;i++){ const x = C.x+R+16+rc()*12, z = C.z-R+rc()*(2*R+10), sz = 6.5+rc()*3;
     put(part(ROCK,ROCKC[i%4],x,sz*.6,z,sz,sz*1.2,sz,0,rc()*6)); blockRect(x,z,sz*1.5,sz*1.5,.1); }
-  LANDMARKS.push({x:C.x,z:C.z,kind:'cidade',name:'Rochedo',hidden:true});
+  LANDMARKS.push({x:C.x,z:C.z,kind:'cidade',name:'Pedralva',hidden:true});
   LIGHT.count = lc; // a cidade tem a própria energia
   bulbMesh.geometry.dispose(); bulbMesh.geometry = bake(LIGHT.bulbs); poolMesh.geometry.dispose(); poolMesh.geometry = poolGeo(LIGHT.pools);
 }
@@ -1949,7 +1949,7 @@ function spawnGuards(){
 }
 function spawnCity(){
   const C = CITY, R = C.R;
-  const g = (lx,lz,o) => { const p = nearestFree(C.x+lx, C.z+lz); return makeUnit(Object.assign({team:'guard', city:true, inv:{pao:1,kit:1}, name:'Guarda do Rochedo', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:5, armor:4, helm:3, pants:2, color:0x2f4f6a}, o||{})); };
+  const g = (lx,lz,o) => { const p = nearestFree(C.x+lx, C.z+lz); return makeUnit(Object.assign({team:'guard', city:true, inv:{pao:1,kit:1}, name:'Guarda de Pedralva', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:5, armor:4, helm:3, pants:2, color:0x2f4f6a}, o||{})); };
   const W = -Math.PI/2, N = Math.PI; // de frente para fora do portão
   g(-R+4,-3,{weapon:2,homeFace:W,face:W}); g(-R+4,3,{homeFace:W,face:W}); g(-3,-R+4,{weapon:2,homeFace:N,face:N}); g(3,-R+4,{homeFace:N,face:N});
   g(-15,7,{post:true,weapon:2}); g(-10,7,{post:true}); g(-24,13,{post:true,weapon:1});
@@ -2093,7 +2093,7 @@ const STOCK = {
   cmercado:{k1:3,k2:3,k3:2,k4:2,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
   cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
 };
-// cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja do Rochedo tem mais sorte)
+// cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja de Pedralva tem mais sorte)
 const QCH = {armas:[.3,.12,.04,0], armaduras:[.3,.12,.04,0], cforja:[.4,.25,.12,.04]};
 function freshStock(){
   const st = JSON.parse(JSON.stringify(STOCK));
@@ -2103,7 +2103,7 @@ function freshStock(){
 // como no Kenshi: cada comerciante só compra o que vende e tem um caixa limitado
 const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida'], bar:['comida','cura']};
 const CASH = {armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmercado:800, cpousada:300};
-// o Rochedo tem preços próprios: paga bem pelo minério e pelas armas que ele mesmo forja, mas comida e curativo vêm de longe
+// Pedralva tem preços próprios: paga bem pelo minério e pelas armas que ele mesmo forja, mas comida e curativo vêm de longe
 const PRICEX = {cforja:{arma:.85, armadura:.9, 'minério':1.4}, cmercado:{comida:1.5, cura:1.35, mochila:.88}, cpousada:{comida:1.25, cura:1.25}};
 const mulOf = (place,id) => (PRICEX[place] && PRICEX[place][ITEMS[id].cat]) || 1;
 const priceOf = (place,id) => Math.max(1, Math.round(ITEMS[id].price*mulOf(place,id)));
@@ -2472,7 +2472,7 @@ function think(u){
   if (u.team==='guard'){
     const al = !u.floor && alertFoe(u);
     if (al){
-      if (al.team === 'bandit' && G.alertT <= 0){ G.alertT = 20; log('Saqueadores perto d'+(u.city?'o Rochedo':'a vila')+'! Os guardas foram atrás deles.', BAD); }
+      if (al.team === 'bandit' && G.alertT <= 0){ G.alertT = 20; log('Saqueadores perto de '+(u.city?'Pedralva':'Areiaberta')+'! Os guardas foram atrás deles.', BAD); }
       order(u,{type:'attack',id:al.id}); return;
     }
     const f = findFoe(u, u.post ? 28 : 17);
@@ -2590,7 +2590,7 @@ function act(u,dt){
       t.crimes += Math.max(1, t.pend || 1); t.pend = 0; t.wanted = false; t.jailUntil = G.day + 1 + t.crimes;
       const cash = Math.min(t.hotCash || 0, G.money); G.money -= cash; t.hotCash = 0;
       let lost = cash; for (const id in t.hot) lost += take(t,id,Math.min(t.hot[id], count(t,id))); t.hot = {};
-      log(u.name+' prendeu '+t.name+'. Pena até o dia '+t.jailUntil+' ou fiança de '+bailOf(t)+' moedas, com '+(c.city ? 'o Capitão Rocha, no Rochedo' : 'o Sargento Brás')+'.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
+      log(u.name+' prendeu '+t.name+'. Pena até o dia '+t.jailUntil+' ou fiança de '+bailOf(t)+' moedas, com '+(c.city ? 'o Capitão Rocha, em Pedralva' : 'o Sargento Brás')+'.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
     } else {
       t.jailUntil = G.day + 2; const n = Object.keys(t.inv).reduce((a,id) => a + count(t,id), 0); t.inv = {}; t.alarm = 0;
       log(u.name+' prendeu '+t.name+' no posto da guarda.'+(n ? ' Os guardas confiscaram '+n+' itens.' : ''), GOOD);
@@ -2930,16 +2930,16 @@ function warmBuildings(){
 const STORIES = [
   {id:'sozinho', name:'Sem nada', sum:'Sozinho · 25 moedas · quase sem equipamento', money:25, pos:[0,40],
    text:'A sua caravana foi atacada de noite na estrada. Os saqueadores levaram os animais, a carga e quem não correu. Você escapou com a roupa do corpo e um pedaço de pau, andou três dias comendo o que achava e chegou à vila com umas poucas moedas costuradas na barra da camisa.',
-   unit:{weapon:0, pack:1, hunger:55, max:70, atk:5, def:5, tough:9, ath:10, mine:5, med:5}, inv:{pao:1, trapo:1}, hello:'Você chegou à vila só com a roupa do corpo.'},
+   unit:{weapon:0, pack:1, hunger:55, max:70, atk:5, def:5, tough:9, ath:10, mine:5, med:5}, inv:{pao:1, trapo:1}, hello:'Você chegou a Areiaberta só com a roupa do corpo.'},
   {id:'dupla', name:'Dois contra o deserto', sum:'Dois personagens · 150 moedas · equipamento simples', money:150,
    text:'O poço da fazenda secou de vez. Você e quem dividia o trabalho com você venderam o que restava, juntaram as moedas num saco só e prometeram que nenhum dos dois ia ficar para trás.',
    unit:{weapon:1}, inv:{racao:3, kit:2}, mate:true, hello:'Vocês chegaram à cidade com quase nada.'},
   {id:'minerador', name:'Minerador endividado', sum:'Sozinho · 60 moedas · bom de mineração, carrega mais', money:60,
    text:'Você trabalhou anos numa mina onde a dívida crescia mais rápido que o salário. Quando o túnel desabou, ninguém contou quem saiu. Você pegou a mochila, três pedras de ferro e não olhou para trás.',
-   unit:{weapon:0, pack:2, max:85, atk:8, def:7, tough:15, ath:9, mine:28, med:6}, inv:{ferro:3, pao:3, trapo:2}, hello:'Você chegou à vila com a mochila e o minério que salvou.'},
+   unit:{weapon:0, pack:2, max:85, atk:8, def:7, tough:15, ath:9, mine:28, med:6}, inv:{ferro:3, pao:3, trapo:2}, hello:'Você chegou a Areiaberta com a mochila e o minério que salvou.'},
   {id:'guarda', name:'Ex-guarda', sum:'Sozinho · 40 moedas · luta melhor, pouca comida', money:40,
    text:'Você era guarda numa cidade distante até se recusar a cumprir uma ordem que não dava para cumprir. Perdeu o posto, o soldo e o teto. Sobraram o colete, o facão e o que aprendeu no pátio de treino.',
-   unit:{weapon:1, armor:1, pack:1, max:90, atk:18, def:16, tough:15, ath:11, mine:5, med:8}, inv:{racao:1, trapo:2}, hello:'Você chegou à vila sem posto, mas ainda sabe lutar.'}
+   unit:{weapon:1, armor:1, pack:1, max:90, atk:18, def:16, tough:15, ath:11, mine:5, med:8}, inv:{racao:1, trapo:2}, hello:'Você chegou a Areiaberta sem posto, mas ainda sabe lutar.'}
 ];
 const storyOf = id => STORIES.find(o => o.id === id) || STORIES[1];
 const cleanName = t => String(t).replace(/[<>&"'`\\]/g,'').slice(0,14);
@@ -3278,13 +3278,13 @@ function draw(){
     const b = bld(ui.place);
     showWin(head(p.keeper, p.role+', conversando com '+byId(ui.who).name, portrait(p.look))
       + `<p class="speech">${ui.say}</p><div class="replies">`
-      + (isPost(ui.place) ? squad().filter(o => o.jailed != null && !!(CELLS[o.jailed]||{}).city === (ui.place === 'cposto')).map(o => btn('bail-'+o.id,'Pagar a fiança de '+o.name+' ('+bailOf(o)+' moedas; solto no dia '+o.jailUntil+').', G.money >= bailOf(o))).join('') + btn('law', ui.place === 'cposto' ? 'Quais são as regras do Rochedo?' : 'Quais são as regras da vila?') : btn('go-trade', TALKBUY[ui.place]))
+      + (isPost(ui.place) ? squad().filter(o => o.jailed != null && !!(CELLS[o.jailed]||{}).city === (ui.place === 'cposto')).map(o => btn('bail-'+o.id,'Pagar a fiança de '+o.name+' ('+bailOf(o)+' moedas; solto no dia '+o.jailUntil+').', G.money >= bailOf(o))).join('') + btn('law', ui.place === 'cposto' ? 'Quais são as regras de Pedralva?' : 'Quais são as regras da vila?') : btn('go-trade', TALKBUY[ui.place]))
       + (ui.place==='bar' ? btn('go-recruit','Quem está procurando trabalho?') : '')
       + (isPost(ui.place) ? '' : btn('rentbed','Quero uma cama no andar de cima ('+b.rent+' moedas).')) + btn('rumor','Ouviu alguma novidade?')
       + (isPost(ui.place) ? '' : btn('hit','Agredir '+p.keeper, true, 'class="danger"')) + btn('close','Até mais.') + '</div>');
   } else if (view === 'uchat'){
     const t = byId(ui.cu); if (!t || t.dead) return closeModal();
-    showWin(head(t.name, t.team === 'guard' ? (t.city ? 'Guarda do Rochedo' : 'Guarda da vila') : (t.act || 'Morador'), portrait(t))
+    showWin(head(t.name, t.team === 'guard' ? (t.city ? 'Guarda de Pedralva' : 'Guarda de Areiaberta') : (t.act || 'Morador'), portrait(t))
       + `<p class="speech">${ui.say}</p><div class="replies">`
       + btn('cwork', t.team === 'guard' ? 'Como está o patrulhamento?' : 'Como vai o seu dia?') + btn('cnews','Alguma novidade na vila?') + btn('crumor','O que você sabe daqui?')
       + btn('chit','Agredir '+t.name, true, 'class="danger"') + btn('close','Até mais.') + '</div>');
@@ -3371,23 +3371,23 @@ const GREET = {posto:['Aqui a lei é simples: não mexa no que é da vila.','Vei
   armaduras:['Um couro bem curtido salva mais gente que qualquer espada.','Pesada demais cansa. Leve demais não protege.','Prove o que quiser, mas não rasgue.'],
   mochilas:['Quem carrega pouco anda longe. Quem carrega demais não anda.','Mochila boa é metade da viagem.','Curativo, ração e bolsa: é tudo comigo.'],
   bar:['Senta. Aqui ninguém pergunta de onde você veio.','Tem gente sem rumo no canto. Talvez sirva para você.','Se for brigar, brigue lá fora.']};
-Object.assign(SHOPNAME, {cforja:'Forja do Rochedo', cmercado:'Empório do Rochedo', cpousada:'Cozinha da pousada'});
+Object.assign(SHOPNAME, {cforja:'Forja de Pedralva', cmercado:'Empório de Pedralva', cpousada:'Cozinha da pousada'});
 Object.assign(TALKBUY, {cforja:'Quero ver armas e armaduras.', cmercado:'Quero mochilas e suprimentos.', cpousada:'Quero comprar comida.'});
 Object.assign(GREET, {
   cforja:['Aqui o aço sai da própria mina. Vende minério? Pago melhor que a vila.','Ferro bom, cobre melhor. O que traz?','Arma forjada hoje, mais barata que a de fora.'],
   cmercado:['Tudo isto veio a pé, de longe. Comida e curativo têm preço de viagem.','Mochila é barata, barriga cheia é cara. Faça as contas.','Se trouxe pouca comida, vai pagar o dobro.'],
   cpousada:['Cama limpa lá em cima e comida quente aqui. Sente-se.','Quem vem a pé do deserto merece um teto.','O caminho até aqui cobra caro. A cama é barata.'],
-  cposto:['No Rochedo vale a lei da guarda. Não mexa com morador.','Veio pagar fiança ou só passar o tempo?','Dois portões e muitos olhos. Comporte-se.']});
-const CITY_HINT = 'Rochedo? Uma cidade de mineradores entre as rochas, bem a sudeste, longe daqui. Muralha própria, guarda própria e preços diferentes. A pé é caminho longo: leve comida e curativos, tem bandido pelo caminho e a noite fecha tudo.';
-const CITY_NEWS = ['A forja paga mais pelo minério do que a vila.','Comida e curativo custam mais caro aqui: tudo chega de longe.','A guarda do Rochedo vigia os dois portões dia e noite.','Bandidos rondam o caminho até a vila. Ninguém viaja desprevenido.','A mina nunca para, nem de noite.'];
+  cposto:['Em Pedralva vale a lei da guarda. Não mexa com morador.','Veio pagar fiança ou só passar o tempo?','Dois portões e muitos olhos. Comporte-se.']});
+const CITY_HINT = 'Pedralva? Uma cidade de mineradores entre as rochas, bem a sudeste, longe daqui. Muralha própria, guarda própria e preços diferentes. A pé é caminho longo: leve comida e curativos, tem bandido pelo caminho e a noite fecha tudo.';
+const CITY_NEWS = ['A forja paga mais pelo minério do que a vila.','Comida e curativo custam mais caro aqui: tudo chega de longe.','A guarda de Pedralva vigia os dois portões dia e noite.','Bandidos rondam o caminho até a vila. Ninguém viaja desprevenido.','A mina nunca para, nem de noite.'];
 const CITY_RUMORS = ['Há veios de ferro e cobre dentro dos muros, bem junto da boca da mina.','Não há estrada até a vila. Siga para o noroeste e desvie dos acampamentos.','O chefe Garra-Seca acampa a oeste, perto da vila. Gente forte passa por ele.'];
-function discoverCity(){ if (G.cityKnown) return; G.cityKnown = true; log('Rochedo, a cidade mineradora, foi marcada no mapa. Toque no ícone dela no minimapa (ou no botão Rochedo) para enviar o grupo a pé.', GOLD); }
+function discoverCity(){ if (G.cityKnown) return; G.cityKnown = true; log('Pedralva, a cidade mineradora, foi marcada no mapa. Toque no ícone dela no minimapa para enviar o grupo a pé.', GOLD); }
 function travelCity(){
   const able = squad().filter(standing); if (!able.length) return;
   const tx = CITY.x-CITY.R+9, tz = CITY.z+1;
   able.forEach((u,i) => { const q = nearestFree(tx+(i%3)*1.4, tz+((i/3)|0)*1.4); order(u,{type:'move',x:q.x,z:q.z}); selected.add(u.id); });
   const food = able.reduce((a,u) => a + Object.keys(u.inv).reduce((s,id) => s + (ITEMS[id] && ITEMS[id].cat === 'comida' ? count(u,id) : 0), 0), 0);
-  log('O grupo segue a pé para o Rochedo. Use 4× para encurtar a viagem.', GOLD);
+  log('O grupo segue a pé para Pedralva. Use 4× para encurtar a viagem.', GOLD);
   if (food < able.length*2) log('Pouca comida para a viagem: não há paradas no caminho.', BAD);
   cam.follow = true; hud();
 }
@@ -3403,8 +3403,8 @@ const SAYS = {
   'Tito carroceiro':{hi:['Carroça quebrada não leva ninguém.','Já fui até o fim da estrada leste. Não recomendo.','Se precisar de frete, converse com o dono da carroça. Ou seja, eu.'],job:['A roda vive soltando. O deserto come madeira.','Sem carga, sem trabalho. Hoje está fraco.','Rodo a estrada de manhã e conserto de tarde.'],opin:['Estrada leste anda perigosa depois do cair da noite.','Bandido gosta de carroça. Parece prêmio.']},
   guard:{hi:['Circulando. Está tudo sob controle.','Sem confusão e a gente se dá bem.','Anda, solta o que for da vila.'],job:['Ronda, ronda e mais ronda. É o que a gente faz.','O posto me chama às vezes. O Sargento Brás é exigente.','Ando de dia, ando de noite. As pernas já reclamam.'],opin:['Roubo é roubo. Não importa quanto seja.','Quem faz errado, a gente prende. Simples assim.']}
 };
-SAYS.cguard = {hi:['Bem-vindo ao Rochedo. Armas na bainha.','Forasteiro é bem-vindo, confusão não.','Circulando.'],job:['Ronda de pedra em pedra. O pior é subir nas torres.','O Capitão Rocha não perdoa atraso.','Dois portões, pouca gente. A gente se divide.'],opin:['Roubo no Rochedo rende cela e fiança alta.','Quem machuca morador sai carregado.']};
-SAYS.cciv = {hi:['Pó de rocha em tudo. Você se acostuma.','Vieram a pé? Com aquele caminho? Respeito.','O Rochedo é pequeno, mas a mina nunca para.'],job:['Carrego pedra desde antes do sol.','A mina dá cobre e ferro. O resto a gente compra caro.','Hoje o veio rendeu pouco.'],opin:['A vila paga barato pelo nosso minério. Aqui a forja paga melhor.','Comida chega de longe e custa o dobro. Traga a sua.']};
+SAYS.cguard = {hi:['Bem-vindo a Pedralva. Armas na bainha.','Forasteiro é bem-vindo, confusão não.','Circulando.'],job:['Ronda de pedra em pedra. O pior é subir nas torres.','O Capitão Rocha não perdoa atraso.','Dois portões, pouca gente. A gente se divide.'],opin:['Roubo em Pedralva rende cela e fiança alta.','Quem machuca morador sai carregado.']};
+SAYS.cciv = {hi:['Pó de rocha em tudo. Você se acostuma.','Vieram a pé? Com aquele caminho? Respeito.','Pedralva é pequena, mas a mina nunca para.'],job:['Carrego pedra desde antes do sol.','A mina dá cobre e ferro. O resto a gente compra caro.','Hoje o veio rendeu pouco.'],opin:['A vila paga barato pelo nosso minério. Aqui a forja paga melhor.','Comida chega de longe e custa o dobro. Traga a sua.']};
 const ACTSAY = {
   early:['Ainda estou terminando o café.','O dia mal começou, deixa eu acordar.'], lunch:['Estou almoçando, mas pode falar.','O ensopado hoje está bom.'],
   social:['Fim de dia é para descansar a cabeça.','Depois do trabalho, só quero uma mesa.'], home:['Já está tarde. Vou para casa.','Amanhã tem mais.'], work:['Tenho serviço, mas dá um minuto.']
@@ -3549,7 +3549,7 @@ const onAct = e=>{
     if (q && q.jailed != null){ if (G.money >= bailOf(q)){ G.money -= bailOf(q); freeCaptive(q, true); ui.say = 'Está pago. '+q.name+' está livre. Da próxima vez a fiança sobe.'; } else ui.say = 'Faltam moedas para a fiança.'; }
     hud(); return draw();
   }
-  if (a === 'law' && ui.place === 'cposto'){ ui.say = 'No Rochedo, agredir morador ou pegar o que não é seu rende cela. A guarda bate até derrubar, e cada reincidência aumenta a pena e a fiança. Fiança se paga aqui, comigo.'; return draw(); }
+  if (a === 'law' && ui.place === 'cposto'){ ui.say = 'Em Pedralva, agredir morador ou pegar o que não é seu rende cela. A guarda bate até derrubar, e cada reincidência aumenta a pena e a fiança. Fiança se paga aqui, comigo.'; return draw(); }
   if (a === 'law'){ ui.say = 'Pegar o que é da vila, como o que sai das máquinas, é roubo, e agredir morador também. Se um guarda vir, ele apanha até desmaiar e vai para a cela. Cada reincidência aumenta a pena e a fiança.'; return draw(); }
   if (a === 'rentbed'){ const who = byId(ui.who), key = ui.place; hideModal(); sleepNow([who], key); return hud(); }
   if (a === 'cwork' || a === 'cnews' || a === 'crumor'){ const t = byId(ui.cu); if (t) ui.say = civSay(t, a.slice(1), ui.say); return draw(); }
@@ -3707,7 +3707,6 @@ function hud(){
       $('ctx').appendChild(b); });
   }
   if (!G.cityKnown && squad().some(u => nearCity(u,80))) discoverCity();
-  $('city').hidden = !G.cityKnown;
   setText($('floor'), {auto:'Andar: auto', 0:'Térreo', 1:'2º andar'}[G.floorView]);
   $('follow').classList.toggle('on', cam.follow);
 }
@@ -4026,7 +4025,7 @@ addEventListener('keydown', e=>{
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const click = (id,fn) => $(id).addEventListener('click', e => { fn(); e.currentTarget.blur(); });
-click('city', travelCity); click('zin', ()=>zoom(.75)); click('zout', ()=>zoom(1.33));
+click('zin', ()=>zoom(.75)); click('zout', ()=>zoom(1.33));
 click('rl', ()=>cam.tyaw += .5); click('rr', ()=>cam.tyaw -= .5);
 if (document.fullscreenEnabled){ $('ifull').hidden = false; if (matchMedia('(pointer:coarse)').matches) $('full').hidden = false; }
 const toggleFull = async () => { try {
@@ -4072,6 +4071,7 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   const vg = g.createRadialGradient(150,150,120,150,150,215); vg.addColorStop(0,'rgba(30,18,10,0)'); vg.addColorStop(1,'rgba(30,18,10,.5)'); g.fillStyle = vg; g.fillRect(0,0,300,300);
   g.strokeStyle = 'rgba(20,12,6,.8)'; g.lineWidth = 3; g.strokeRect(1.5,1.5,297,297);
 })();
+const VILL_LABEL_Z = -46;
 function drawMap(){
   const k = 300/(H*2), X = v => (v+H)*k;
   mc.drawImage(mapBase,0,0);
@@ -4081,8 +4081,9 @@ function drawMap(){
     mc.fillStyle = 'rgba(200,180,150,.35)'; mc.fillRect(x-q,y-q,q*2,q*2); mc.strokeStyle = '#4b3424'; mc.lineWidth = 2; mc.strokeRect(x-q,y-q,q*2,q*2);
     mc.fillStyle = '#3f7a78'; mc.beginPath(); mc.arc(x,y-1,6,Math.PI,0); mc.fill(); mc.stroke(); mc.fillStyle = '#d9b04a'; mc.fillRect(x-1,y-12,2,6);
     mc.fillStyle = '#b08a3a'; mc.fillRect(x-6,y-1,12,6); mc.strokeRect(x-6,y-1,12,6);
-    mc.fillStyle = 'rgba(40,24,14,.9)'; mc.font = '700 10px Rajdhani, sans-serif'; mc.textAlign = 'center'; mc.fillText('ROCHEDO',x,y-q-3);
+    mc.font = '700 15px Rajdhani, sans-serif'; mc.textAlign = 'center'; mc.lineWidth = 3.5; mc.strokeStyle = 'rgba(244,228,196,.9)'; mc.strokeText('PEDRALVA',x,y-q-4); mc.fillStyle = '#2a1a0e'; mc.fillText('PEDRALVA',x,y-q-4); mc.lineWidth = 2; mc.strokeStyle = '#4b3424';
   }
+  mc.font = '700 15px Rajdhani, sans-serif'; mc.textAlign = 'center'; mc.lineWidth = 3.5; mc.strokeStyle = 'rgba(244,228,196,.9)'; mc.strokeText('AREIABERTA',X(0),X(VILL_LABEL_Z)); mc.fillStyle = '#2a1a0e'; mc.fillText('AREIABERTA',X(0),X(VILL_LABEL_Z));
   crates.forEach(o => { if (!o.open) dot(o,4.5,'#ffd27a','#3b2a12'); });
   units.forEach(u => { if (standing(u) && u.team!=='guard' && u.team!=='civil') dot(u, u.team==='player'?5.5:3.8, u.team==='player'?'#ffffff':u.team==='beast'?'#b04fa0':'#e0392a', u.team==='player'?'#1d140c':'#2a0c08'); });
   mc.save(); mc.translate(X(cam.x),X(cam.z)); mc.rotate(-cam.yaw);
