@@ -705,7 +705,7 @@ const BUILDINGS = [
   {key:'inn', label:'Pousada', x:27, z:12, w:14, d:9, s:-1, wall:0xa88a64, roofColor:0x4a3a52, cloth:0x6a5aa0, beds:5, rent:18, style:'gable', chim:[[4,-1.5,2]]}
 ];
 const SP = 1.3, sc = v => Math.abs(v) < 5 ? v : v*SP; // vila mais espaçada
-const CITY = {x:180, z:112, R:28, u0:0}; // Rochedo, a cidade mineradora
+const CITY = {x:182, z:118, R:34, u0:0}; // Rochedo, a cidade mineradora
 const CITY_GATES = [[CITY.x-CITY.R, CITY.z],[CITY.x, CITY.z-CITY.R]];
 BUILDINGS.forEach(b => { b.x0 = b.x; b.z0 = b.z; b.x = Math.round(sc(b.x)*2)/2; b.z = Math.round(sc(b.z)*2)/2; });
 const BEDS = [], SEATS = [], DUMMIES = [];
@@ -1350,10 +1350,11 @@ function makeSign(key){
   const b = bld(key); if (!b) return;
   const s = b.s, z = b.z + s*(b.d/2 + (b.city ? 1.3 : 2.2));
   let x = b.x + Math.min(3.6, b.w/2 - 1.8); if (!free(x+1.7,z) || !free(x-1.7,z)) x = b.x - Math.min(3.6, b.w/2 - 1.8);
-  const tilt = -.62, gp = new THREE.Group(); gp.position.set(x,2.75,z); gp.rotation.y = s > 0 ? 0 : Math.PI;
+  const tilt = -.3, gp = new THREE.Group(); gp.position.set(x,2.5,z); gp.rotation.y = s > 0 ? 0 : Math.PI;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.8), new THREE.MeshLambertMaterial({map:signTexture(key), emissive:0x32261a, side:THREE.DoubleSide}));
   m.rotation.x = tilt; m.castShadow = true; gp.add(m); scene.add(gp); SIGNS.push({key,x,z,mesh:gp});
-  for (const dx of [-1.55,1.55]){ put(cube(.2,2.2,.2,0x4a301f,x+dx,1.1,z)); blockRect(x+dx,z,.3,.3,.1); }
+  for (const dx of [-1.7,1.7]){ put(cube(.22,3.5,.22,0x4a301f,x+dx,1.75,z)); blockRect(x+dx,z,.3,.3,.1); }
+  put(cube(3.9,.2,.22,0x4a301f,x,3.4,z)); put(cube(3.9,.16,.2,0x35241a,x,1.55,z));
 }
 for (const key of SIGNED) makeSign(key);
 
@@ -1422,7 +1423,7 @@ function ruin(x,z,seed,name){
   const seg = (a,b,fix,horiz) => { const mid = (a+b)/2, len = Math.abs(b-a); if (horiz) wall(mid,fix,len,2); else wall(fix,mid,2,len); };
   seg(C.x-R, C.x-GW, C.z-R, true); seg(C.x+GW, C.x+R, C.z-R, true);          // norte (portão no meio)
   seg(C.z-R, C.z-GW, C.x-R, false); seg(C.z+GW, C.z+R, C.x-R, false);        // oeste (portão no meio)
-  seg(C.z-R, C.z+R, C.x+R, false); seg(C.x-R, C.x+R, C.z+R, true);           // leste e sul fechados na rocha
+  seg(C.z-R, C.z-9, C.x+R, false); seg(C.z+9, C.z+R, C.x+R, false); seg(C.x-R, C.x+R, C.z+R, true);           // leste e sul fechados na rocha
   put(cube(GW*2+3,1.1,2.6,STD,C.x,5.3,C.z-R)); put(cube(2.6,1.1,GW*2+3,STD,C.x-R,5.3,C.z));
   // torres redondas com cúpulas
   const tower = (x,z,rad,h,di) => {
@@ -1432,13 +1433,13 @@ function ruin(x,z,seed,name){
     blockRect(x,z,rad*2,rad*2,.1);
   };
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz],i) => tower(C.x+sx*R, C.z+sz*R, 3.2, 9, i));
-  [[R,-14],[R,14],[-14,R],[14,R]].forEach(([dx,dz],i) => tower(C.x+dx, C.z+dz, 2, 7, i+1));
+  [[R,-17],[R,17],[-17,R],[17,R]].forEach(([dx,dz],i) => tower(C.x+dx, C.z+dz, 2, 7, i+1));
   [[C.x-GW-1.8,C.z-R],[C.x+GW+1.8,C.z-R],[C.x-R,C.z-GW-1.8],[C.x-R,C.z+GW+1.8]].forEach(([x,z],i) => tower(x,z,1.8,7.5,i));
   // casas de adobe: cúpulas, terraços e torres de vigia
-  const house = (u,v,w,d,h,kind,di) => {
+  const house = (u,v,w,d,h,kind,di,axis) => {
     const x = C.x+u, z = C.z+v, col = [0xa88a68,0xb99a74,0x9a7e60,0xc2a47c][(Math.abs(u*7+v*3)|0)%4];
     put(cube(w,h,d,col,x,h/2,z)); put(cube(w+.3,.35,d+.3,STD,x,h+.1,z)); put(cube(w+.1,.5,d+.1,STD,x,.25,z));
-    const fx = Math.abs(v) >= 12 ? 0 : (u < 0 ? 1 : -1), fz = fx ? 0 : (v < 0 ? 1 : -1), dx = x+fx*(w/2+.05), dz = z+fz*(d/2+.05);
+    const fx = axis === 'x' ? (u < 0 ? 1 : -1) : 0, fz = fx ? 0 : (v < 0 ? 1 : -1), dx = x+fx*(w/2+.05), dz = z+fz*(d/2+.05);
     put(cube(fx?.15:1.7,2.7,fx?1.7:.15,0x2a1d14,dx,1.35,dz)); put(cube(w+.25,.3,d+.25,STD,x,h*.58,z));
     for (const o of [-2.5,2.5]) if (Math.abs(o) < (fx?d:w)/2-.6) for (const wy of [1.8,h*.58+1.1]) put(cube(fx?.12:.95,1,fx?.95:.12,0x3a4a52,dx+(fx?0:o),wy,dz+(fx?o:0)));
     const m = Math.min(w,d);
@@ -1447,14 +1448,16 @@ function ruin(x,z,seed,name){
     else { for (const [px,pz,pw,pd] of [[0,-d/2,w,.3],[0,d/2,w,.3],[-w/2,0,.3,d],[w/2,0,.3,d]]) put(cube(pw,.5,pd,col,x+px,h+.5,z+pz)); put(part(CYL,0x6a4a34,x+w*.2,h+.9,z-d*.2,.8,1.1,.8)); put(part(CYL,0x2c2f33,x+w*.2,h+1.5,z-d*.2,.86,.12,.86)); }
     blockRect(x,z,w,d,.1);
   };
-  [[-23,-10,7.5,7.5,5,'dome'],[-23,-19,7.5,7.5,4.6,'flat'],[23,-10,7.5,7.5,5.4,'tower'],[23,-19,7.5,7.5,4.8,'dome'],[23,10,7.5,7.5,4.6,'flat'],[23,19,7.5,7.5,5.2,'dome'],
-   [-12,-21,8.5,6.5,4.6,'dome'],[12,-21,8.5,6.5,5,'flat'],[-10,22,8.5,6.5,4.8,'flat'],[10,22,8.5,6.5,5.2,'tower']].forEach(([u,v,w,d,h,k],i) => house(u,v,w,d,h,k,i));
+  [[-29,-11.5,7.5,7.5,5,'dome','x'],[-29,-20,7.5,7.5,4.6,'flat','x'],[-29,27,7.5,7.5,5.2,'tower','x'],
+   [29,-11.5,7.5,7.5,5.4,'tower','x'],[29,-20,7.5,7.5,4.8,'dome','x'],[29,11.5,7.5,7.5,4.6,'flat','x'],[29,20,7.5,7.5,5.2,'dome','x'],
+   [-20,-28.5,8.5,6.5,4.6,'dome','z'],[-9,-28.5,8.5,6.5,5,'flat','z'],[9,-28.5,8.5,6.5,4.8,'dome','z'],[20,-28.5,8.5,6.5,5.2,'tower','z'],
+   [-20,28.5,8.5,6.5,4.8,'flat','z'],[-9,28.5,8.5,6.5,5,'dome','z'],[9,28.5,8.5,6.5,5.2,'tower','z'],[20,28.5,8.5,6.5,4.6,'flat','z']].forEach(([u,v,w,d,h,k,ax],i) => house(u,v,w,d,h,k,i,ax));
   // construções de dois andares (lojas, guarda e pousada)
   const CB = [
-    {key:'cforja', label:'Forja do Rochedo', x:C.x-10, z:C.z-10, w:13, d:9, s:1, wall:0x9a7a5a, roofColor:0x3f7a78, cloth:0xb4492f, beds:2, rent:16, style:'fort', look:'torre'},
-    {key:'cmercado', label:'Empório do Rochedo', x:C.x+10, z:C.z-10, w:13, d:9, s:1, wall:0xb09070, roofColor:0x7a3f5a, cloth:0x4f8a5a, beds:2, rent:16, style:'hip', look:'cupula'},
-    {key:'cposto', label:'Guarda do Rochedo', x:C.x-10, z:C.z+12, w:11, d:9, s:-1, wall:0x7d8086, roofColor:0x2f4f6a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, look:'torre'},
-    {key:'cpousada', label:'Pousada Veio Fundo', x:C.x+10, z:C.z+12, w:13, d:9, s:-1, wall:0xa8886a, roofColor:0x5a4a7a, cloth:0x6a5aa0, beds:4, rent:14, style:'gable', look:'barro'}
+    {key:'cforja', label:'Forja do Rochedo', x:C.x-13, z:C.z-12.5, w:13, d:9, s:1, wall:0x9a7a5a, roofColor:0x3f7a78, cloth:0xb4492f, beds:2, rent:16, style:'fort', look:'torre'},
+    {key:'cmercado', label:'Empório do Rochedo', x:C.x+13, z:C.z-12.5, w:13, d:9, s:1, wall:0xb09070, roofColor:0x7a3f5a, cloth:0x4f8a5a, beds:2, rent:16, style:'hip', look:'cupula'},
+    {key:'cposto', label:'Guarda do Rochedo', x:C.x-13, z:C.z+14.5, w:11, d:9, s:-1, wall:0x7d8086, roofColor:0x2f4f6a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, look:'torre'},
+    {key:'cpousada', label:'Pousada Veio Fundo', x:C.x+13, z:C.z+14.5, w:13, d:9, s:-1, wall:0xa8886a, roofColor:0x5a4a7a, cloth:0x6a5aa0, beds:4, rent:14, style:'gable', look:'barro'}
   ];
   CB.forEach(b => { b.city = true; b.x0 = b.x; b.z0 = b.z; LOOKS_OF[b.key] = b.look; BUILDINGS.push(b); building(b); });
   for (const k of ['cforja','cmercado']) counter(bld(k),-1.5,5);
@@ -1471,7 +1474,7 @@ function ruin(x,z,seed,name){
   CB.forEach(b => makeSign(b.key));
   // cela da guarda: três cubículos encostados na muralha oeste
   {
-    const x0 = C.x-27, x1 = C.x-22.6, v0 = C.z+6, n = 3, wc = 4;
+    const x0 = C.x-R+1, x1 = C.x-R+5.4, v0 = C.z+7, n = 3, wc = 4;
     for (let i=0;i<=n;i++){ put(cube(x1-x0,2.2,.3,STN,(x0+x1)/2,1.1,v0+i*wc)); blockRect((x0+x1)/2,v0+i*wc,x1-x0,.3,0); }
     put(cube(.14,.14,n*wc,0x2c2f33,x1,2.1,v0+n*wc/2)); blockRect(x1,v0+n*wc/2,.3,n*wc,0);
     for (let i=0;i<n;i++){
@@ -1481,32 +1484,40 @@ function ruin(x,z,seed,name){
       put(cube(1.7,.3,.9,0x5a4a38,x0+1.1,.25,zc-.8)); put(cube(1.5,.1,.8,0x8a7f6a,x0+1.1,.45,zc-.8));
       CELLS.push({i:CELLS.length, x:(x0+x1)/2, z:zc, door:{x:x1+1.5, z:zc}, occ:null, res:null, city:true});
     }
-    decor.dummy({x:C.x-18,z:C.z+4.6}); decor.rack({x:C.x-19.2,z:C.z+20});
+    decor.dummy({x:C.x-24,z:C.z+5.2}); decor.rack({x:C.x-24,z:C.z+22});
   }
-  // poço da mina na praça, trilhos, vagonetes e a boca da mina
+  // poço da mina na praça; a leste, um paredão de rocha com a boca da mina, trilhos e vagonetes
   { const hx = C.x, hz = C.z;
     put(part(CYL,0x3a2f26,hx,.4,hz,1.7,.8,1.7));
     for (const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) put(cube(.35,6,.35,0x4a301f,hx+a*1.2,3,hz+b*1.2));
     put(cube(3,.3,.3,0x35241a,hx,5.6,hz-1.2)); put(cube(3,.3,.3,0x35241a,hx,5.6,hz+1.2)); put(cube(.3,.3,3,0x35241a,hx-1.2,4,hz)); put(cube(.3,.3,3,0x35241a,hx+1.2,4,hz));
     put(part(WHEEL,0x2c2f33,hx,6.3,hz,1.5,1,1.5,0,0,Math.PI/2)); put(part(CYL,0x6b4a2c,hx,3.4,hz,.07,4,.07));
     blockRect(hx,hz,3.6,3.6,.1);
-    const mx = C.x+R-1.6;
-    for (const o of [-1.9,1.9]) put(cube(.6,3.6,.6,0x4a301f,mx,1.8,C.z+o)); put(cube(.7,.6,4.8,0x35241a,mx,3.8,C.z)); put(cube(.35,3.3,3.5,0x6a7078,mx+.35,1.65,C.z)); for (const o of [-1.15,0,1.15]) put(cube(.14,3.1,.2,0x4a4f55,mx+.1,1.65,C.z+o));
-    put(cube(.16,.28,3.6,0x2c2f33,mx+.05,1.5,C.z)); put(cube(.34,.5,.4,0xd0a23a,mx-.05,1.35,C.z+.25)); put(cube(.12,.55,2.2,0xc9402f,mx+.0,3.05,C.z));
-    for (const o of [-1.5,1.5]) for (const y of [.5,2.8]) put(cube(.12,.16,.16,0x2c2f33,mx+.1,y,C.z+o));
-    blockRect(mx,C.z,.8,4.8,0);
-    for (const o of [-.45,.45]) fput(cube(19,.1,.12,0x555b62,C.x+16.5,.1,C.z+o));
-    for (let i=0;i<15;i++) fput(cube(.2,.08,1.3,0x4a301f,C.x+8+i*1.2,.06,C.z));
-    for (const [ux,c1] of [[14,0x6e747a],[20,0x3f9a82]]){ const x = C.x+ux; put(cube(1.7,.8,1.1,0x6b4a2c,x,.65,C.z)); put(cube(1.5,.1,1,0x35241a,x,1.05,C.z));
+    const fx = C.x+R-3.5; // face do paredão, de frente para a cidade
+    put(cube(7,9,19.5,0x7d5640,C.x+R,4.5,C.z)); blockRect(C.x+R,C.z,7,19.5,0);
+    for (let i=0;i<9;i++){ const a = (i/8-.5)*2; put(part(ROCK,ROCKC[i%4],C.x+R+rc()*3,9+rc()*1.2,C.z+a*8.5,3.6+rc()*1.8,2.6+rc()*1.4,3.4+rc()*1.6,0,rc()*6)); }
+    for (const sg of [-1,1]){ put(part(ROCK,ROCKC[1],fx+.5,2.4,C.z+sg*10.2,3.4,3,3.4,0,rc()*6)); put(part(ROCK,ROCKC[2],fx+1.5,1.2,C.z+sg*7.6,2,1.6,2,0,rc()*6)); }
+    const mx = fx-.4;
+    for (const o of [-2.15,2.15]) put(cube(.9,4.2,.9,0x8c7860,mx-.1,2.1,C.z+o)); put(cube(1.1,.9,5.6,0x5f4d3d,mx-.1,4.4,C.z)); put(cube(.14,.5,2.6,0xd0a23a,mx-.7,4.4,C.z));
+    for (const o of [-1.5,1.5]) put(cube(.35,3.6,.35,0x4a301f,mx-.2,1.8,C.z+o*.0+o*1.0+(o>0?-.5:.5)));
+    put(cube(.38,3.4,3.5,0x6a7078,mx+.05,1.7,C.z)); for (const o of [-1.15,0,1.15]) put(cube(.14,3.2,.2,0x4a4f55,mx-.2,1.7,C.z+o));
+    put(cube(.16,.28,3.6,0x2c2f33,mx-.25,1.5,C.z)); put(cube(.34,.5,.4,0xd0a23a,mx-.35,1.35,C.z+.25)); put(cube(.12,.55,2.2,0xc9402f,mx-.3,3.1,C.z));
+    for (const o of [-1.5,1.5]) for (const y of [.5,2.9]) put(cube(.12,.16,.16,0x2c2f33,mx-.3,y,C.z+o));
+    blockRect(mx-.2,C.z,1.2,5.6,0);
+    const rl = (mx-C.x-1.2) - 8;
+    for (const o of [-.45,.45]) fput(cube(rl,.1,.12,0x555b62,C.x+8+rl/2,.1,C.z+o));
+    for (let i=0;i<Math.floor(rl/1.2);i++) fput(cube(.2,.08,1.3,0x4a301f,C.x+8.6+i*1.2,.06,C.z));
+    for (const [ux,c1] of [[17,0x6e747a],[26,0x3f9a82]]){ const x = C.x+ux; put(cube(1.7,.8,1.1,0x6b4a2c,x,.65,C.z)); put(cube(1.5,.1,1,0x35241a,x,1.05,C.z));
       for (let i=0;i<4;i++) put(part(GEM,c1,x-.5+i*.35,1.2+((i*3)%2)*.2,C.z+(i%2?.2:-.2))); blockRect(x,C.z,1.8,1.2,0); }
-    oreVein(C.x+23.4,C.z-4.8,'ferro'); oreVein(C.x+23.4,C.z+4.8,'cobre'); ores[ores.length-1].city = ores[ores.length-2].city = true;
+    for (let i=0;i<7;i++) put(part(ROCK,ROCKC[i%4],mx-2.2-rc()*2.6,.3,C.z+(i%2?1:-1)*(1.5+rc()*2),.5+rc()*.5,.35+rc()*.3,.5+rc()*.5,0,rc()*6));
+    oreVein(C.x+27.5,C.z-5,'ferro'); oreVein(C.x+27.5,C.z+5,'cobre'); ores[ores.length-1].city = ores[ores.length-2].city = true;
   }
   // ruas e praça
   const strip = (x,z,w,d,c,y) => fput(cube(w,.04,d,c,x,y,z));
   strip(C.x-.5,C.z,2*R-1,7.4,0x6e5c48,.04); strip(C.x-.5,C.z,2*R-1,6.4,0x9b8970,.05);
   strip(C.x,C.z,7.4,2*R-2,0x6e5c48,.04); strip(C.x,C.z,6.4,2*R-2,0x9b8970,.05);
   fput(part(DISC12,0x7d6b55,C.x,.07,C.z,8,8,1,-Math.PI/2)); fput(part(DISC12,0xb09a7c,C.x,.08,C.z,7,7,1,-Math.PI/2));
-  for (const [u,v] of [[-3.4,-3.9],[3.4,-3.9],[-3.4,3.9],[3.4,3.9],[0,-21],[0,21],[-20,-3.9],[-20,3.9],[17.5,-3.9],[17.5,3.9]]){ lampPost(C.x+C.u0+u,C.z+v); put(cube(.5,.35,.5,0x4a4f55,C.x+u,.18,C.z+v)); }
+  for (const [u,v] of [[-3.4,-3.9],[3.4,-3.9],[-3.4,3.9],[3.4,3.9],[0,-24],[0,24],[-26,-3.9],[-26,3.9],[24,-3.9],[24,3.9]]){ lampPost(C.x+C.u0+u,C.z+v); put(cube(.5,.35,.5,0x4a4f55,C.x+u,.18,C.z+v)); }
   // as rochas em volta: altas a leste e ao sul, mais baixas junto às entradas (que ficam livres)
   for (let i=0;i<90;i++){
     const a = rc()*6.283, ca = Math.cos(a), sa = Math.sin(a), edge = R/Math.max(Math.abs(ca),Math.abs(sa)), dd = edge+5+rc()*(i%3 ? 10 : 18);
@@ -1816,7 +1827,7 @@ function crime(u, sev, why, sight, at){
 }
 const bailOf = u => 75*u.crimes + 25*u.crimes*u.crimes;
 const WPS = [], WP0 = [[0,-28],[0,-10],[-14,-2],[-30,-2],[14,-2],[30,-2],[0,12],[0,28],[0,0],[-8,-2],[8,-2]].map(([x,z]) => [sc(x),sc(z)]);
-const CWPS = [], CWP0 = [[0,-20],[0,-7],[-18,0],[18,-2],[0,7],[0,20],[-8,0],[8,2],[0,0],[-19,11],[19,-12]];
+const CWPS = [], CWP0 = [[0,-24],[0,-8],[-22,0],[22,-2],[0,8],[0,24],[-10,0],[10,2],[0,0],[-22,12],[22,-12]];
 const initWps = () => { WPS.length = 0; for (const [x,z] of WP0) WPS.push(nearestFree(x,z)); CWPS.length = 0; for (const [x,z] of CWP0) CWPS.push(nearestFree(CITY.x+x,CITY.z+z)); };
 const CIVS = [['Dona Marta',0x9a5a7a],['Seu Zé',0x6a7a4a],['Tia Cora',0xa8793a],['Dito',0x4a6a8a],['Velha Ana',0x7a5a8a],['Tito carroceiro',0x8a6a4a]];
 function spawnHauler(){
@@ -1916,7 +1927,7 @@ function spawnCity(){
   const g = (lx,lz,o) => { const p = nearestFree(C.x+lx, C.z+lz); return makeUnit(Object.assign({team:'guard', city:true, inv:{pao:1,kit:1}, name:'Guarda do Rochedo', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:5, armor:4, helm:3, pants:2, color:0x2f4f6a}, o||{})); };
   const W = -Math.PI/2, N = Math.PI; // de frente para fora do portão
   g(-R+4,-3,{weapon:2,homeFace:W,face:W}); g(-R+4,3,{homeFace:W,face:W}); g(-3,-R+4,{weapon:2,homeFace:N,face:N}); g(3,-R+4,{homeFace:N,face:N});
-  g(-12,5,{post:true,weapon:2}); g(-8,5.5,{post:true}); g(-19,12,{post:true,weapon:1});
+  g(-15,7,{post:true,weapon:2}); g(-10,7,{post:true}); g(-24,13,{post:true,weapon:1});
   g(0,-8,{patrol:true}); g(0,8,{patrol:true,weapon:2});
   [['Mineiro Tobias',0x7a6a4a],['Dona Lúcia',0x8a5a6a],['Zé Pedreiro',0x5a6a7a],['Cacá ajudante',0x9a7a3a]].forEach(([name,color],i) => { const w = CWPS[(i*3+1) % CWPS.length];
     makeUnit({team:'civil', city:true, name, color, skin:pick(SKINS), x:w.x+rand(-1,1), z:w.z+rand(-1,1), home:{x:w.x,z:w.z}, max:70, atk:8, def:8, tough:12, ath:8, weapon:0, inv:pick([{pao:2},{pao:1,kit:1},{cacto:3},{carne:1,pao:1}])}); });
