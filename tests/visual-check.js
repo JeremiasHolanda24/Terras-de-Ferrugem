@@ -31,7 +31,7 @@ const VIEWS = [
   for (const [n,x,z,d,yaw,pitch,pre] of VIEWS){
     await p.evaluate(([x,z,d,yaw,pitch,pre]) => { const g = __g; if (g.G.live.ev) g.evEnd(); if (pre){ g.evStart(pre); for (let k=0;k<120;k++) g.tick(.25); }
       g.cam.follow = false; Object.assign(g.cam,{x,z,tx:x,tz:z,d,td:d,yaw,tyaw:yaw,pitch,tpitch:pitch}); g.placeCamera(); g.streamWorld(true); g.Q.dirty = true; }, [x,z,d,yaw,pitch,pre]);
-    await p.waitForTimeout(1800);
+    await p.waitForTimeout(pre === 'storm' ? 4600 : 1800);
     const cur = await p.screenshot(), file = path.join(BASE, n+'.png');
     fs.writeFileSync(path.join(OUT, n+'.png'), cur);
     if (UPDATE || !fs.existsSync(file)){ fs.writeFileSync(file, cur); console.log('base gravada', n); continue; }
