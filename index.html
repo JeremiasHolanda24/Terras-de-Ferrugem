@@ -290,6 +290,7 @@ button.slot:hover{background:#2a241b}
 </div>
 
 <script>addEventListener('error',function(e){var d=document.getElementById('err');if(!d){d=document.createElement('pre');d.id='err';d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;margin:0;padding:6px;background:#a22;color:#fff;font:11px monospace;white-space:pre-wrap;pointer-events:none';document.documentElement.appendChild(d)}d.textContent+=(e.message||'erro')+' @'+(e.lineno||'')+'\n'})</script>
+<div id="dust" style="position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(ellipse at center,rgba(196,150,100,.24),rgba(170,120,70,.7))"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>/* @audiorective/core 2.3.2 (MIT), com alien-signals e immer (MIT) */
 var AR=(()=>{var we=Object.defineProperty;var qt=Object.getOwnPropertyDescriptor;var Kt=Object.getOwnPropertyNames;var Yt=Object.prototype.hasOwnProperty;var jt=(e,t,n)=>t in e?we(e,t,{enumerable:!0,configurable:!0,writable:!0,value:n}):e[t]=n;var Jt=(e,t)=>{for(var n in t)we(e,n,{get:t[n],enumerable:!0})},Qt=(e,t,n,s)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of Kt(t))!Yt.call(e,r)&&r!==n&&we(e,r,{get:()=>t[r],enumerable:!(s=qt(t,r))||s.enumerable});return e};var Xt=e=>Qt(we({},"__esModule",{value:!0}),e);var w=(e,t,n)=>jt(e,typeof t!="symbol"?t+"":t,n);var zn={};Jt(zn,{AudioProcessor:()=>$,createEngine:()=>Wt});function it({update:e,notify:t,unwatched:n}){return{link:s,unlink:r,propagate:i,checkDirty:a,shallowPropagate:o};function s(u,f,d){let b=f.depsTail;if(b!==void 0&&b.dep===u)return;let h=b!==void 0?b.nextDep:f.deps;if(h!==void 0&&h.dep===u){h.version=d,f.depsTail=h;return}let _=u.subsTail;if(_!==void 0&&_.version===d&&_.sub===f)return;let A=f.depsTail=u.subsTail={version:d,dep:u,sub:f,prevDep:b,nextDep:h,prevSub:_,nextSub:void 0};h!==void 0&&(h.prevDep=A),b!==void 0?b.nextDep=A:f.deps=A,_!==void 0?_.nextSub=A:u.subs=A}function r(u,f=u.sub){let{dep:d,prevDep:b,nextDep:h,nextSub:_,prevSub:A}=u;return h!==void 0?h.prevDep=b:f.depsTail=b,b!==void 0?b.nextDep=h:f.deps=h,_!==void 0?_.prevSub=A:d.subsTail=A,A!==void 0?A.nextSub=_:(d.subs=_)===void 0&&n(d),h}function i(u,f){let d=u.nextSub,b;e:do{let h=u.sub,_=h.flags;if(_&60?_&12?_&4?!(_&48)&&l(u,h)?(h.flags=_|40,_&=1):_=0:h.flags=_&-9|32:_=0:(h.flags=_|32,f&&(h.flags|=8)),_&2&&t(h),_&1){let A=h.subs;if(A!==void 0){let E=(u=A).nextSub;E!==void 0&&(b={value:d,prev:b},d=E);continue}}if((u=d)!==void 0){d=u.nextSub;continue}for(;b!==void 0;)if(u=b.value,b=b.prev,u!==void 0){d=u.nextSub;continue e}break}while(!0)}function a(u,f){let d,b=0,h=!1;e:do{let _=u.dep,A=_.flags;if(f.flags&16)h=!0;else if((A&17)===17){let E=_.subs;e(_)&&(E.nextSub!==void 0&&o(E),h=!0)}else if((A&33)===33){d={value:u,prev:d},u=_.deps,f=_,++b;continue}if(!h){let E=u.nextDep;if(E!==void 0){u=E;continue}}for(;b--;){if(u=d.value,d=d.prev,h){let L=f.subs;if(e(f)){L.nextSub!==void 0&&o(L),f=u.sub;continue}h=!1}else f.flags&=-33;f=u.sub;let E=u.nextDep;if(E!==void 0){u=E;continue e}}return h&&!!f.flags}while(!0)}function o(u){do{let f=u.sub,d=f.flags;(d&48)===32&&(f.flags=d|16,(d&6)===2&&t(f))}while((u=u.nextSub)!==void 0)}function l(u,f){let d=f.depsTail;for(;d!==void 0;){if(d===u)return!0;d=d.prevDep}return!1}}var be=64,Se=0,fe=0,Zt=0,J=0,ue=0,B,H=[],{link:Ge,unlink:le,propagate:en,checkDirty:ot,shallowPropagate:at}=it({update(e){return"getter"in e?ut(e):"currentValue"in e?ft(e):(e.flags=1,!0)},notify(e){var s;let t=ue,n=t;do if(H[t++]=e,e.flags&=-3,e=(s=e.subs)==null?void 0:s.sub,e===void 0||!(e.flags&2))break;while(!0);for(ue=t;n<--t;){let r=H[n];H[n++]=H[t],H[t]=r}},unwatched(e){"getter"in e?e.depsTail!==void 0&&(e.flags=17,pt(e)):"currentValue"in e||("fn"in e?dt.call(e):ht.call(e))}});function xe(e){let t=B;return B=e,t}function Pe(e){return rn.bind({currentValue:e,pendingValue:e,subs:void 0,subsTail:void 0,flags:1})}function ct(e){return sn.bind({value:void 0,subs:void 0,subsTail:void 0,deps:void 0,depsTail:void 0,flags:0,getter:e})}function te(e){let t={fn:e,cleanup:void 0,subs:void 0,subsTail:void 0,deps:void 0,depsTail:void 0,flags:6},n=xe(t);n!==void 0&&(Ge(t,n,0),n.flags|=be);try{++fe,t.cleanup=t.fn()}finally{--fe,B=n,t.flags&=-5}return dt.bind(t)}function ut(e){if(e.flags&be){let n=e.depsTail;for(;n!==void 0;){let s=n.prevDep,r=n.dep;!("getter"in r)&&!("currentValue"in r)&&le(n,e),n=s}}e.depsTail=void 0,e.flags=5;let t=xe(e);try{++Se;let n=e.value;return n!==(e.value=e.getter(n))}finally{B=t,e.flags&=-5,_t(e)}}function ft(e){return e.flags=1,e.currentValue!==(e.currentValue=e.pendingValue)}function tn(e){let t=e.flags;if(t&16||t&32&&ot(e.deps,e)){if(t&be){let s=e.depsTail;for(;s!==void 0;){let r=s.prevDep,i=s.dep;!("getter"in i)&&!("currentValue"in i)&&le(s,e),s=r}}if(e.cleanup&&(lt(e),!e.flags))return;e.depsTail=void 0,e.flags=6;let n=xe(e);try{++Se,++fe,e.cleanup=e.fn()}finally{--fe,B=n,e.flags&=-5,_t(e)}}else e.deps!==void 0&&(e.flags=2|t&be)}function nn(){try{for(;J<ue;){let e=H[J];H[J++]=void 0,tn(e)}}finally{for(;J<ue;){let e=H[J];H[J++]=void 0,e.flags|=10}J=0,ue=0}}function sn(){let e=this.flags;if(e&16||e&32&&(ot(this.deps,this)||(this.flags=e&-33,!1))){if(ut(this)){let n=this.subs;n!==void 0&&at(n)}}else if(!e){this.flags=5;let n=xe(this);try{this.value=this.getter()}finally{B=n,this.flags&=-5}}let t=B;return t!==void 0&&Ge(this,t,Se),this.value}function rn(...e){if(e.length){if(this.pendingValue!==(this.pendingValue=e[0])){this.flags=17;let t=this.subs;t!==void 0&&(en(t,!!fe),Zt||nn())}}else{if(this.flags&16&&ft(this)){let n=this.subs;n!==void 0&&at(n)}let t=B;return t!==void 0&&Ge(this,t,Se),this.currentValue}}function lt(e){let t=e.cleanup;e.cleanup=void 0;let n=B;B=void 0;try{t()}finally{B=n}}function dt(){ht.call(this),this.cleanup&&lt(this)}function ht(){this.flags=0,pt(this);let e=this.subs;e!==void 0&&le(e)}function pt(e){let t=e.depsTail;for(;t!==void 0;){let n=t.prevDep;le(t,e),t=n}}function _t(e){let t=e.depsTail,n=t!==void 0?t.nextDep:e.deps;for(;n!==void 0;)n=le(n,e)}var Tt=Symbol.for("immer-nothing"),mt=Symbol.for("immer-draftable"),F=Symbol.for("immer-state");function z(e,...t){throw new Error(`[Immer] minified error nr: ${e}. Full error at: https://bit.ly/3cXEKWf`)}var k=Object,X=k.getPrototypeOf,Me="constructor",se="prototype",We="configurable",Oe="enumerable",Te="writable",de="value",j=e=>!!e&&!!e[F];function W(e){var t;return!e||typeof e!="object"&&typeof e!="function"?!1:It(e)||Fe(e)||!!e[mt]||!!((t=e[Me])!=null&&t[mt])||ze(e)||_e(e)}var on=k[se][Me].toString(),yt=new WeakMap;function It(e){if(!e||!Qe(e))return!1;let t=X(e);if(t===null||t===k[se])return!0;let n=k.hasOwnProperty.call(t,Me)&&t[Me];if(n===Object)return!0;if(!ne(n))return!1;let s=yt.get(n);return s===void 0&&(s=Function.toString.call(n),yt.set(n,s)),s===on}function ke(e,t,n=!0){let s=ie(e);if(s===0){let r=n?Reflect.ownKeys(e):k.keys(e);for(let i=0;i<r.length;i++){let a=r[i];t(a,e[a],e)}}else if(s===1)for(let r=0;r<e.length;r++)t(r,e[r],e);else e.forEach((r,i)=>t(i,r,e))}function ie(e){let t=e[F];return t?t.type_:Fe(e)?1:ze(e)?2:_e(e)?3:0}var gt=(e,t,n=ie(e))=>n===2?e.has(t):k[se].hasOwnProperty.call(e,t),he=(e,t,n=ie(e))=>n===2?e.get(t):e[t],Ee=(e,t,n,s=ie(e))=>{s===2?e.set(t,n):s===3?e.add(n):e[t]=n};function an(e,t){return e===t?e!==0||1/e===1/t:e!==e&&t!==t}var Fe=Array.isArray,ze=e=>e instanceof Map,_e=e=>e instanceof Set,Qe=e=>typeof e=="object",ne=e=>typeof e=="function",Be=e=>typeof e=="boolean";function cn(e){let t=+e;return Number.isInteger(t)&&String(t)===e}var U=e=>e.copy_||e.base_;var Xe=e=>e.modified_?e.copy_:e.base_,un=Array[se][Symbol.iterator];function He(e,t){if(ze(e))return new Map(e);if(_e(e))return new Set(e);if(Fe(e))return k.isFrozen(e)&&k.getPrototypeOf(e)===Array[se]&&e[Symbol.iterator]===un&&(t!==!0||!e.includes(void 0))?[...e]:Array[se].slice.call(e);let n=It(e);if(t===!0||t==="class_only"&&!n){let s=k.getOwnPropertyDescriptors(e);delete s[F];let r=Reflect.ownKeys(s);for(let i=0;i<r.length;i++){let a=r[i],o=s[a];o[Te]===!1&&(o[Te]=!0,o[We]=!0),(o.get||o.set)&&(s[a]={[We]:!0,[Te]:!0,[Oe]:o[Oe],[de]:e[a]})}return k.create(X(e),s)}else{let s=X(e);if(s!==null&&n)return{...e};let r=k.create(s);return k.assign(r,e)}}function Q(e,t=!1){return re(e)||j(e)||!W(e)||(ie(e)>1&&k.defineProperties(e,{set:Ae,add:Ae,clear:Ae,delete:Ae}),k.freeze(e),t&&ke(e,fn,!1)),e}function fn(e,t){t!==null&&(typeof t=="object"||typeof t=="function")&&Q(t,!0)}function ln(){z(2)}var Ae={[de]:ln};function re(e){return e===null||!Qe(e)?!0:k.isFrozen(e)}var De="MapSet",qe="Patches",vt="ArrayMethods",Mt={};function Z(e){let t=Mt[e];return t||z(0,e),t}var wt=e=>!!Mt[e];var pe,Ot=()=>pe,dn=(e,t)=>({drafts_:[],parent_:e,immer_:t,canAutoFreeze_:!0,unfinalizedDrafts_:0,handledSet_:void 0,processedForPatches_:void 0,mapSetPlugin_:wt(De)?Z(De):void 0,arrayMethodsPlugin_:wt(vt)?Z(vt):void 0});function bt(e,t){t&&(e.patchPlugin_=Z(qe),e.patches_=[],e.inversePatches_=[],e.patchListener_=t)}function Ke(e){Ye(e),e.drafts_.forEach(hn),e.drafts_=null}function Ye(e){e===pe&&(pe=e.parent_)}var St=e=>pe=dn(pe,e);function hn(e){e.type_===0||e.type_===1?e.revoke_():e.revoked_=!0}function xt(e,t){t.unfinalizedDrafts_=t.drafts_.length;let n=t.drafts_[0].draft_;if(e!==void 0&&e!==n){n[F].modified_&&(Ke(t),z(4)),W(e)&&(e=Pt(t,e));let{patchPlugin_:r}=t;r&&r.generateReplacementPatches_(n[F].base_,e,t)}else e=Pt(t,n);return pn(t)&&(_n(t),Q(e,!0)),Ke(t),t.patches_&&t.patchListener_(t.patches_,t.inversePatches_),e!==Tt?e:void 0}function Pt(e,t){if(re(t))return t;let n=t[F];if(!n)return Ce(t,e);if(!Le(n,e))return t;if(!n.modified_)return n.base_;if(!n.finalized_){let{callbacks_:s}=n;if(s)for(;s.length>0;)s.pop()(e);Ct(n,e)}return n.copy_}var pn=e=>!e.parent_&&e.immer_.autoFreeze_&&e.canAutoFreeze_;function _n(e){let t=e.drafts_;for(let n=t.length-1;n>=0;n--){let s=t[n],{copy_:r}=s;if(!s.modified_||!r||re(r))continue;if(!re(s.base_)||s.type_===3){Q(r,!0);continue}let{assigned_:i}=s;if(s.type_===1&&s.allIndicesReassigned_){if(mn(i)){Q(r,!0);continue}}else i&&i.forEach((a,o)=>{a&&yn(s,r,o)&&Q(he(r,o,s.type_),!0)});Q(r)}}function mn(e){for(let[t,n]of e)if(n&&t!=="length")return!0;return!1}function yn(e,t,n){switch(e.type_){case 2:return!0;case 1:return gn(n);default:return typeof n=="string"&&Object.prototype.propertyIsEnumerable.call(t,n)}}function gn(e){let t=+e;return t>>>0===t&&""+t==""+e}function Et(e){e.finalized_=!0,e.scope_.unfinalizedDrafts_--}var Le=(e,t)=>e.scope_===t,vn=[];function Dt(e,t,n,s){var o;let r=U(e),i=e.type_;if(s!==void 0&&he(r,s,i)===t){Ee(r,s,n,i);return}if(!e.draftLocations_){let l=e.draftLocations_=new Map;ke(r,(u,f)=>{if(j(f)){let d=l.get(f)||[];d.push(u),l.set(f,d)}})}let a=(o=e.draftLocations_.get(t))!=null?o:vn;for(let l of a)Ee(r,l,n,i)}function wn(e,t,n){e.callbacks_.push(function(r){var o,l;let i=t;if(!i||!Le(i,r))return;(o=r.mapSetPlugin_)==null||o.fixSetContents(i);let a=Xe(i);Dt(e,(l=i.draft_)!=null?l:i,a,n),Ct(i,r)})}function Ct(e,t){var s,r;if(e.modified_&&!e.finalized_&&(e.type_===3||e.type_===1&&e.allIndicesReassigned_||((r=(s=e.assigned_)==null?void 0:s.size)!=null?r:0)>0)){let{patchPlugin_:i}=t;if(i){let a=i.getPath(e);a&&i.generatePatches_(e,a,t)}Et(e)}}function bn(e,t,n){let{scope_:s}=e;if(j(n)){let r=n[F];Le(r,s)&&r.callbacks_.push(function(){Ie(e);let a=Xe(r);Dt(e,n,a,t)})}else W(n)&&e.callbacks_.push(function(){var a;let i=U(e);e.type_===3?i.has(n)&&Ce(n,s):he(i,t,e.type_)===n&&s.drafts_.length>1&&((a=e.assigned_.get(t))!=null?a:!1)===!0&&e.copy_&&Ce(he(e.copy_,t,e.type_),s)})}function Ce(e,t){var i;if(!t.immer_.autoFreeze_&&t.unfinalizedDrafts_<1)return e;let n=(i=t.handledSet_)!=null?i:t.handledSet_=new Set;if(j(e)||n.has(e)||!W(e)||re(e))return e;n.add(e);let s=ie(e),r=s===3?new Set(e):e;return s===3&&e.clear(),ke(r,(a,o)=>{if(o===null||typeof o!="object"&&typeof o!="function")s===3&&e.add(o);else if(j(o)){let l=o[F];if(Le(l,t)){let u=Xe(l);Ee(e,a,u,s),Et(l)}else s===3&&e.add(o)}else W(o)&&Ce(o,t),s===3&&e.add(o)},t.immer_.shouldUseStrictIteration()),e}function Sn(e,t){let n=Fe(e),s={type_:n?1:0,scope_:t?t.scope_:Ot(),modified_:!1,finalized_:!1,assigned_:void 0,parent_:t,base_:e,draft_:null,copy_:null,revoke_:null,isManual_:!1,callbacks_:void 0},r=s,i=Ne;n&&(r=[s],i=Re);let{revoke:a,proxy:o}=Proxy.revocable(r,i);return s.draft_=o,s.revoke_=a,[o,s]}var At=Object.prototype.hasOwnProperty,Ne={get(e,t){if(t===F)return e;let n=e.scope_.arrayMethodsPlugin_,s=e.type_===1&&typeof t=="string";if(s&&n!=null&&n.isArrayOperationMethod(t))return n.createMethodInterceptor(e,t);let r=U(e);if(!At.call(r,t))return Pn(e,r,t);let i=r[t];if(e.finalized_||i===null||typeof i!="object"&&typeof i!="function"||!W(i)||s&&e.operationMethod&&(n!=null&&n.isMutatingArrayMethod(e.operationMethod))&&cn(t))return i;if(i===Ue(e.base_,t)||xn(e,t,i)){Ie(e);let a=e.type_===1?+t:t,o=Je(e.scope_,i,e,a);return e.copy_[a]=o}return i},has(e,t){return t in U(e)},ownKeys(e){return Reflect.ownKeys(U(e))},set(e,t,n){let s=U(e),r=At.call(s,t)?void 0:Nt(s,t);if(r!=null&&r.set)return r.set.call(e.draft_,n),!0;if(!e.modified_){let i=Ue(U(e),t),a=i==null?void 0:i[F];if(a&&a.base_===n)return e.copy_[t]=n,e.assigned_.delete(t),!0;if(an(n,i)&&(n!==void 0||gt(e.base_,t,e.type_)))return!0;Ie(e),je(e)}return e.copy_[t]===n&&(n!==void 0||gt(e.copy_,t,e.type_))||Number.isNaN(n)&&Number.isNaN(e.copy_[t])||(e.copy_[t]=n,e.assigned_.set(t,!0),bn(e,t,n)),!0},deleteProperty(e,t){return Ie(e),Ue(e.base_,t)!==void 0||t in e.base_?(e.assigned_.set(t,!1),je(e)):e.assigned_.delete(t),e.copy_&&delete e.copy_[t],!0},getOwnPropertyDescriptor(e,t){let n=U(e),s=Reflect.getOwnPropertyDescriptor(n,t);return s&&{[Te]:!0,[We]:e.type_!==1||t!=="length",[Oe]:s[Oe],[de]:n[t]}},defineProperty(){z(11)},getPrototypeOf(e){return X(e.base_)},setPrototypeOf(){z(12)}},Re={get(e,t,n){return Ne.get(e[0],t,n)},has(e,t){return t in U(e[0])},ownKeys(e){return Reflect.ownKeys(U(e[0]))},getOwnPropertyDescriptor(e,t){return Ne.getOwnPropertyDescriptor(e[0],t)},defineProperty(){z(11)},getPrototypeOf(e){return X(e[0].base_)},setPrototypeOf(){z(12)}};Re.deleteProperty=function(e,t){return Re.set.call(this,e,t,void 0)};Re.set=function(e,t,n){return Ne.set.call(this,e[0],t,n,e[0])};function Ue(e,t){let n=e[F];return(n?U(n):e)[t]}function xn(e,t,n){var r;if(e.type_!==1||!e.allIndicesReassigned_||!W(n)||n[F])return!1;let s=e;return((r=s.baseRefs_)!=null?r:s.baseRefs_=new Set(s.base_)).has(n)}function Pn(e,t,n){var r;let s=Nt(t,n);return s?de in s?s[de]:(r=s.get)==null?void 0:r.call(e.draft_):void 0}function Nt(e,t){if(!(t in e))return;let n=X(e);for(;n;){let s=Object.getOwnPropertyDescriptor(n,t);if(s)return s;n=X(n)}}function je(e){e.modified_||(e.modified_=!0,e.parent_&&je(e.parent_))}function Ie(e){e.copy_||(e.assigned_=new Map,e.copy_=He(e.base_,e.scope_.immer_.useStrictShallowCopy_))}var An=class{constructor(e){this.autoFreeze_=!0,this.useStrictShallowCopy_=!1,this.useStrictIteration_=!1,this.produce=(n,s,r)=>{if(ne(n)&&!ne(s)){let a=s;s=n;let o=this;return function(u=a,...f){return o.produce(u,d=>s.call(this,d,...f))}}ne(s)||z(6),r!==void 0&&!ne(r)&&z(7);let i;if(W(n)){let a=St(this),o=Je(a,n,void 0),l=!0;try{i=s(o),l=!1}finally{l?Ke(a):Ye(a)}return bt(a,r),xt(i,a)}else if(!n||!Qe(n)){if(i=s(n),i===void 0&&(i=n),i===Tt&&(i=void 0),this.autoFreeze_&&Q(i,!0),r){let a=[],o=[];Z(qe).generateReplacementPatches_(n,i,{patches_:a,inversePatches_:o}),r(a,o)}return i}else z(1,n)},this.produceWithPatches=(n,s)=>{if(ne(n))return(o,...l)=>this.produceWithPatches(o,u=>n(u,...l));let r,i;return[this.produce(n,s,(o,l)=>{r=o,i=l}),r,i]},Be(e==null?void 0:e.autoFreeze)&&this.setAutoFreeze(e.autoFreeze);let t=e==null?void 0:e.useStrictShallowCopy;(Be(t)||t==="class_only")&&this.setUseStrictShallowCopy(t),Be(e==null?void 0:e.useStrictIteration)&&this.setUseStrictIteration(e.useStrictIteration)}createDraft(e){W(e)||z(8),j(e)&&(e=Tn(e));let t=St(this),n=Je(t,e,void 0);return n[F].isManual_=!0,Ye(t),n}finishDraft(e,t){let n=e&&e[F];(!n||!n.isManual_)&&z(9);let{scope_:s}=n;return bt(s,t),xt(void 0,s)}setAutoFreeze(e){this.autoFreeze_=e}setUseStrictShallowCopy(e){this.useStrictShallowCopy_=e}setUseStrictIteration(e){this.useStrictIteration_=e}shouldUseStrictIteration(){return this.useStrictIteration_}applyPatches(e,t){let n;for(n=t.length-1;n>=0;n--){let r=t[n];if(r.path.length===0&&r.op==="replace"){e=r.value;break}}n>-1&&(t=t.slice(n+1));let s=Z(qe).applyPatches_;return j(e)?s(e,t):this.produce(e,r=>s(r,t))}};function Je(e,t,n,s){var o,l;let[r,i]=ze(t)?Z(De).proxyMap_(t,n):_e(t)?Z(De).proxySet_(t,n):Sn(t,n);return((o=n==null?void 0:n.scope_)!=null?o:Ot()).drafts_.push(i),i.callbacks_=(l=n==null?void 0:n.callbacks_)!=null?l:[],i.key_=s,n&&s!==void 0?wn(n,i,s):i.callbacks_.push(function(f){var b;(b=f.mapSetPlugin_)==null||b.fixSetContents(i);let{patchPlugin_:d}=f;i.modified_&&d&&d.generatePatches_(i,[],f)}),r}function Tn(e){return j(e)||z(10,e),Rt(e)}function Rt(e){if(!W(e)||re(e))return e;let t=e[F],n,s=!0;if(t){if(!t.modified_)return t.base_;t.finalized_=!0,n=He(e,t.scope_.immer_.useStrictShallowCopy_),s=t.scope_.immer_.shouldUseStrictIteration()}else n=He(e,!0);let r=n,i=_e(n);i&&(n=new Set);let a=t&&!i?t.base_:void 0;return ke(r,(o,l)=>{a!==void 0&&l===he(a,o,t.type_)||Ee(n,o,Rt(l))},s),t&&(t.finalized_=!1),n}var $e=globalThis.Iterator,Un=typeof($e==null?void 0:$e.from)=="function";var In=new An,kt=In.produce;var oe=class{constructor(e){w(this,"$");w(this,"label");w(this,"min");w(this,"max");w(this,"step");w(this,"display");w(this,"_stopEffect");var t;if(this.$=Pe(e.default),this.label=e.label,this.min=e.min,this.max=e.max,this.step=e.step,this.display=e.display,(t=e.bind)!=null&&t.set){let n=e.bind.set;this._stopEffect=te(()=>{n(this.value)})}}get value(){return this.$()}set value(e){this.$(e)}destroy(){var e;(e=this._stopEffect)==null||e.call(this),this._stopEffect=void 0}},Mn=100,Ft=new WeakMap,zt=class Gt{constructor(){w(this,"_params",new Map);w(this,"_rafId",null);w(this,"_loop",()=>{let t=performance.now();for(let[n,s]of this._params)t-s.lastSyncTime>=s.intervalMs&&(s.lastSyncTime=t,n.syncFromAudio());this._rafId=requestAnimationFrame(this._loop)})}static for(t){let n=Ft.get(t);return n||(n=new Gt,Ft.set(t,n)),n}register(t,n=Mn){this._params.set(t,{intervalMs:n,lastSyncTime:0}),this._params.size===1&&this._start()}unregister(t){this._params.delete(t),this._params.size===0&&this._stop()}get size(){return this._params.size}get running(){return this._rafId!==null}_start(){this._rafId===null&&this._loop()}_stop(){this._rafId!==null&&(cancelAnimationFrame(this._rafId),this._rafId=null)}},Ve=class extends oe{constructor(t){super(t);w(this,"_audioParam");w(this,"_audioContext");this._audioContext=t.audioContext,this._audioParam=t.audioParam,zt.for(this._audioContext).register(this,t.syncInterval),this.value=t.default}get value(){return super.value}get audioParam(){return this._audioParam}set value(t){super.value=t,this._audioParam.value=t}rebind(t,n){var s;this._audioParam=t,((s=n==null?void 0:n.reassert)==null||s)&&(this._audioParam.value=this.value)}read(){return this._audioParam.value}syncFromAudio(){super.value=this._audioParam.value}setValueAtTime(t,n){return this._audioParam.setValueAtTime(t,n),this}linearRampToValueAtTime(t,n){return this._audioParam.linearRampToValueAtTime(t,n),this}exponentialRampToValueAtTime(t,n){return this._audioParam.exponentialRampToValueAtTime(t,n),this}setTargetAtTime(t,n,s){return this._audioParam.setTargetAtTime(t,n,s),this}cancelScheduledValues(t){return this._audioParam.cancelScheduledValues(t),this}cancelAndHoldAtTime(t){return this._audioParam.cancelAndHoldAtTime(t),this}destroy(){super.destroy(),zt.for(this._audioContext).unregister(this)}},On=class{constructor(e){w(this,"$");this.$=Pe(e)}get value(){return this.$()}set value(e){this.$(e)}update(e){this.$(kt(this.$(),e))}};var et=class extends Error{constructor(){super("defineGraph: node not present in the last solve"),this.name="NodeNotInSolveError"}},ye=new WeakMap,tt=(e,t)=>t!=null?t:e.constructor.name;function Bt(e,t){if(typeof AudioWorkletNode!="undefined"&&e instanceof AudioWorkletNode)throw new Error(`defineGraph: ${tt(e,t)} is a bare AudioWorkletNode \u2014 it has unknowable latency; wrap it in an AudioProcessor that declares latency`)}var En=(e,t)=>{if(e instanceof $){let n=e.output;if(!n)throw new Error(`defineGraph: ${tt(e,t)} used as source has no output`);return n}return Bt(e,t),e},Dn=(e,t)=>{if(e instanceof $){let n=e.input;if(!n)throw new Error(`defineGraph: ${tt(e,t)} used as sink has no input`);return n}return e instanceof Ve?e.audioParam:(e instanceof AudioParam||Bt(e,t),e)};function Lt(e){e.to instanceof AudioParam?e.fromNode.connect(e.to,e.output):e.fromNode.connect(e.to,e.output,e.input)}function Vt(e){try{e.to instanceof AudioParam?e.fromNode.disconnect(e.to,e.output):e.fromNode.disconnect(e.to,e.output,e.input)}catch{}}function me(e,t,n){let s=e.get(t);s?s.push(n):e.set(t,[n])}function Cn(e,t,n,s){var ve,m,p,S,O,D,y,g,M,T,C;let r=new Set;for(let c of e)c.to instanceof AudioParam||(r.add(c.fromNode),r.add(c.to));for(let c of t)r.add(c.fromNode),r.add(c.to);let i=new Map,a=c=>{var x;let v=(x=i.get(c))!=null?x:c;for(;i.get(v)&&i.get(v)!==v;)v=i.get(v);return i.set(c,v),v},o=(c,v)=>{let x=a(c),N=a(v);x!==N&&i.set(x,N)};for(let c of t)o(c.fromNode,c.to);let l=new Map,u=new Set;for(let c of e){if(c.to instanceof AudioParam)continue;let v=a(c.fromNode);u.add(v),u.add(a(c.to)),me(l,v,c)}let f=0,d=1,b=2,h=new Map,_=new Set;for(let c of u){if(h.has(c))continue;let v=[{node:c,edges:(ve=l.get(c))!=null?ve:[],idx:0}];for(h.set(c,d);v.length>0;){let x=v[v.length-1];if(x.idx<x.edges.length){let N=x.edges[x.idx++],V=a(N.to),ae=(m=h.get(V))!=null?m:f;ae===f?(h.set(V,d),v.push({node:V,edges:(p=l.get(V))!=null?p:[],idx:0})):ae===d&&_.add(N)}else h.set(x.node,b),v.pop()}}let A=new Map,E=new Map;for(let c of e)c.to instanceof AudioParam||_.has(c)||(me(A,c.fromNode,c),me(E,c.to,c));for(let c of t)me(A,c.fromNode,c),me(E,c.to,c);let L=new Map;for(let c of r)L.set(c,((S=E.get(c))!=null?S:[]).length);let q=[];for(let c of r)L.get(c)===0&&q.push(c);let ee=[];for(;q.length>0;){let c=q.shift();ee.push(c);for(let v of(O=A.get(c))!=null?O:[]){let x=v.to,N=((D=L.get(x))!=null?D:0)-1;L.set(x,N),N===0&&q.push(x)}}let K=new Map;for(let c of ee){if(c===s){K.set(c,0);continue}let v=(y=E.get(c))!=null?y:[],x=0;for(let N of v){let V=((g=K.get(N.fromNode))!=null?g:0)+n(N.fromNode);V>x&&(x=V)}K.set(c,x)}let Y=new Map;for(let c of ee){let v=(M=E.get(c))!=null?M:[];if(v.length===0)continue;let x=(T=K.get(c))!=null?T:0;for(let N of v){let V=((C=K.get(N.fromNode))!=null?C:0)+n(N.fromNode);Y.set(N,x-V)}}let ge=new Map;for(let[c,v]of A)ge.set(c,v.map(x=>x.to));return{arrival:K,diffs:Y,backEdges:_,forwardAdj:ge}}function Ut(e,t){let n=t.context,s=new Map,r=new WeakMap,i=1,a=m=>{var p;return(p=r.get(m))!=null?p:(r.set(m,i),i++)},o=new Map,l=new Map,u=new Map,f=new Map,d=new Map,b=[],h=new Set,_=new Map,A=new Map,E=0,L=new Set;function q(m,p,S){try{p.fromNode.disconnect(S,p.output)}catch{}try{S.disconnect()}catch{}o.delete(m),l.delete(S)}function ee(m,p){let S=o.get(m);if(!S){Vt(p);return}q(m,p,S)}function K(m,p){var O,D;let S=n.sampleRate;for(let[y,g]of m){if(g.to instanceof AudioParam)continue;let M=(O=p.get(g))!=null?O:0,T=o.get(y);if(M>0){let C=M/S,c=T&&(D=l.get(T))!=null?D:0;if(!T||C>c){T?q(y,g,T):Vt(g);let v=new DelayNode(n,{delayTime:C,maxDelayTime:C});g.fromNode.connect(v,g.output),v.connect(g.to,0,g.input),o.set(y,v),l.set(v,C)}else T.delayTime.value=C}else T&&(q(y,g,T),Lt(g))}for(let[y,g]of o)if(!m.has(y)){try{g.disconnect()}catch{}o.delete(y),l.delete(g)}}let Y={dispose(){var m;ve();for(let[p,S]of s)ee(p,S);s=new Map,u=new Map,f=new Map,d=new Map,b=[],h=new Set,_=new Map,A=new Map;for(let p of L)(m=ye.get(p))==null||m.delete(Y);L=new Set},arrivalOf(m){var S,O,D;let p=m instanceof $?m.output:m;if(!p||!u.has(p))throw new et;return((S=u.get(p))!=null?S:0)+((D=(O=f.get(p))==null?void 0:O.latency.value)!=null?D:0)},snapshot(){var D;let m=new Map,p=[],S=y=>{var g,M;return(M=(g=f.get(y))==null?void 0:g.latency.value)!=null?M:0},O=y=>{var T,C;let g=a(y);if(m.has(g))return g;let M=(T=f.get(y))!=null?T:d.get(y);return m.set(g,{id:g,kind:M?"processor":"native",label:(M!=null?M:y).constructor.name,latency:S(y),arrival:(C=u.get(y))!=null?C:0}),g};for(let y of s.values()){let g=O(y.fromNode);if(y.to instanceof AudioParam){let c=a(y.to);m.has(c)||m.set(c,{id:c,kind:"native",label:"AudioParam",latency:0,arrival:0}),p.push({from:g,to:c,label:y.label,kind:"param",compensationSamples:0});continue}let M=O(y.to),T=h.has(y)?"back":"audio",C=T==="audio"&&t.compensate!==!1&&(D=_.get(y))!=null?D:0;p.push({from:g,to:M,label:y.label,kind:T,compensationSamples:C})}for(let y of b){let g=O(y.fromNode),M=O(y.to);p.push({from:g,to:M,kind:"virtual",compensationSamples:0})}return{solveId:E,nodes:[...m.values()],edges:p}},idOf(m){if(m instanceof $){let p=m.output;if(!p)throw new Error(`defineGraph: ${m.constructor.name} has no output`);return a(p)}return a(m)},reaches(m,p){var g;let S=m instanceof $?m.output:m,O=p instanceof $?p.output:p;if(!S||!O)return!1;if(S===O)return!0;let D=new Set([S]),y=[S];for(;y.length>0;){let M=y.pop();for(let T of(g=A.get(M))!=null?g:[]){if(T===O)return!0;D.has(T)||(D.add(T),y.push(T))}}return!1}},ge=m=>{var c,v,x,N,V,ae,nt;let p=new Map,S=new Map,O=new Set,D=new Set,y=(c=t.owner)!=null?c:t.context.destination;for(let I of m){if(!I)continue;let[P,G,R]=I,st=En(P,R==null?void 0:R.label),rt=Dn(G,R==null?void 0:R.label),Ht=rt instanceof AudioParam;P instanceof $&&(S.set(st,P),O.add(P),Ht||D.add(P)),G instanceof $&&(O.add(G),D.add(G));let ce={fromNode:st,to:rt,output:(v=R==null?void 0:R.output)!=null?v:0,input:(x=R==null?void 0:R.input)!=null?x:0,label:R==null?void 0:R.label};p.set(`${a(ce.fromNode)}>${a(ce.to)}@${ce.output},${ce.input}`,ce)}for(let I of D){let P=ye.get(I);P||(P=new Map,ye.set(I,P)),P.set(Y,{owner:t.owner,sink:y})}for(let I of L)D.has(I)||(N=ye.get(I))==null||N.delete(Y);L=D;for(let[I,P]of s)p.has(I)||ee(I,P);for(let[I,P]of p)s.has(I)||Lt(P);s=p,f=S;let g=[],M=new Map;for(let I of O){let P=I.input,G=I.output;P&&M.set(P,I),P&&G&&P!==G&&g.push({fromNode:P,to:G,output:0,input:0})}let T=I=>{var P,G;return(G=(P=S.get(I))==null?void 0:P.latency.value)!=null?G:0},C=Cn([...s.values()],g,T,(V=t.owner)==null?void 0:V.input);if(u=C.arrival,d=M,b=g,h=C.backEdges,_=C.diffs,A=C.forwardAdj,E++,t.compensate!==!1&&K(s,C.diffs),t.owner&&!t.owner.declaredLatency){let I=t.owner.output;if(I){let P=((ae=u.get(I))!=null?ae:0)+T(I);t.owner.latency.value!==P&&(t.owner.latency.value=P)}}(nt=t.onSolve)==null||nt.call(t,Y)},ve=te(()=>ge(e()));return Y}var $=class{constructor(e,t){w(this,"context");w(this,"params");w(this,"cells");w(this,"latency");w(this,"declaredLatency");w(this,"_silencer");w(this,"_ownsLatency");w(this,"_constantSources",new Set);w(this,"_effects",[]);w(this,"_graphs",[]);this.context=e,this._silencer=new GainNode(e),this._silencer.gain.value=0,this._silencer.connect(e.destination);let n=t({param:(r=>{let{bind:i}=r;return i instanceof AudioParam?new Ve({default:r.default,audioContext:e,audioParam:i,label:r.label,min:r.min,max:r.max,step:r.step,display:r.display}):new oe(r)}),schedulableParam:r=>{let{bind:i,...a}=r;if(i)return new Ve({...a,audioContext:e,audioParam:i});let o=e.createConstantSource();return o.connect(this._silencer),o.start(),this._constantSources.add(o),new Ve({...a,audioContext:e,audioParam:o.offset})},cell:r=>new On(r)});this.params=Object.freeze("params"in n?n.params:{}),this.cells=Object.freeze("cells"in n?n.cells:{});let s="latency"in n?n.latency:void 0;this.declaredLatency=s!==void 0,this._ownsLatency=!(s instanceof oe),this.latency=s instanceof oe?s:new oe({default:s!=null?s:0})}get input(){}computed(e){return ct(e)}effect(e){let t=te(e);return this._effects.push(t),t}defineGraph(e,t){let n=Ut(e,{context:this.context,compensate:t==null?void 0:t.compensate,owner:this});return this._graphs.push(n),n}destroy(){for(let e of this._graphs)e.dispose();this._graphs=[];for(let e of this._effects)e();this._effects=[];for(let e of Object.values(this.params))e.destroy();this._ownsLatency&&this.latency.destroy();for(let e of this._constantSources)e.disconnect();this._constantSources=new Set}},Nn=class extends Error{constructor(e){super(e),this.name="EngineEnvironmentError"}},Ze=class extends Error{constructor(e){super(`${e}'s path latency is unknown: it hasn't appeared in a defineGraph. Place it in a defineGraph \u2014 either its own processor's or the engine's \u2014 to make its path latency known.`),this.name="LatencyUnknownError"}};function Rn(){if(typeof AudioContext=="undefined")throw new Nn(typeof window=="undefined"?"createEngine() is client-only: this environment has no AudioContext (a server or build-time render). audiorective does not run under SSR \u2014 render the audio subtree client-only (next/dynamic with ssr: false, Astro client:only) so its modules are never evaluated on the server. See the docs guide on server-rendered frameworks.":"createEngine() found no AudioContext constructor in this environment (a DOM without Web Audio, e.g. jsdom). Pass a context explicitly \u2014 createEngine(setup, { context }) \u2014 or run in a browser.")}var kn=["click","keydown","touchstart"];function $t(e){let t=ye.get(e);if(!t||t.size===0)throw new Ze(e.constructor.name);let n,s=!1;for(let[r,{owner:i,sink:a}]of t){if(!r.reaches(e,a))continue;let o;try{o=r.arrivalOf(a)-r.arrivalOf(e)}catch(f){if(!(f instanceof et))throw f;continue}if(o<0)continue;let l;if(i)try{l=o+$t(i)}catch(f){if(!(f instanceof Ze))throw f;continue}else l=o;let u=i===void 0;(n===void 0||u&&!s||u===s&&l>n)&&(n=l,s=u)}if(n===void 0||n<0)throw new Ze(e.constructor.name);return n}var Fn=class{constructor(e){w(this,"_context");w(this,"_processors",[]);w(this,"_state",Pe("idle"));w(this,"_cachedPromise",null);w(this,"_destroyed",!1);w(this,"_graphs",[]);w(this,"_graphLatency",new Map);w(this,"latency",new oe({default:0}));e===void 0&&Rn(),this._context=e!=null?e:new AudioContext,this._context.onstatechange=()=>{if(this._destroyed)return;let t=this._context.state;t==="closed"?this._state("destroyed"):t==="running"?(this._state("running"),this._cachedPromise=null):this._state()!=="idle"&&this._state("suspended")}}get context(){return this._context}get state(){return this._state}get perceivedTime(){let e=this._context,t="outputLatency"in e&&typeof e.outputLatency=="number"?e.outputLatency:0;return e.currentTime-this.latency.value/e.sampleRate-t}defineGraph(e,t){let n={},s=Ut(e,{...t,context:this._context,onSolve:i=>{var a;try{this._graphLatency.set(n,i.arrivalOf(this._context.destination))}catch(o){if(!(o instanceof et))throw o;this._graphLatency.delete(n)}this._recomputeLatency(),(a=t==null?void 0:t.onSolve)==null||a.call(t,i)}}),r={dispose:()=>{s.dispose(),this._graphLatency.delete(n),this._recomputeLatency();let i=this._graphs.indexOf(r);i!==-1&&this._graphs.splice(i,1)},arrivalOf:i=>s.arrivalOf(i),snapshot:()=>s.snapshot(),idOf:i=>s.idOf(i),reaches:(i,a)=>s.reaches(i,a)};return this._graphs.push(r),r}_recomputeLatency(){let e=0;for(let t of this._graphLatency.values())t>e&&(e=t);this.latency.value=e}getPathLatency(e){return $t(e)}untilReady(){return this._state()==="running"?Promise.resolve():this._cachedPromise?this._cachedPromise:(this._cachedPromise=new Promise(e=>{let t=te(()=>{this._state()==="running"&&(e(),t())})}),this._cachedPromise)}async start(){if(this._state()==="destroyed")throw new Error("Cannot start a destroyed engine");this._context.state!=="running"&&await this._context.resume(),this._state("running"),this._cachedPromise=null}async suspend(){if(this._state()==="destroyed"){console.warn("AudioEngine: suspend() called on a destroyed engine");return}this._state()!=="idle"&&(this._context.state==="running"&&await this._context.suspend(),this._state("suspended"))}async resume(){if(this._state()==="destroyed"){console.warn("AudioEngine: resume() called on a destroyed engine");return}this._context.state!=="running"&&await this._context.resume(),this._state("running"),this._cachedPromise=null}register(e){return this._processors.push(e),e}autoStart(e,t){var o;let n=(o=t==null?void 0:t.events)!=null?o:kn,s=null,r=()=>{if(s)return;let l=()=>{i(),this.start()};for(let u of n)e.addEventListener(u,l);s=()=>{for(let u of n)e.removeEventListener(u,l);s=null}},i=()=>{s==null||s()},a=te(()=>{let l=this._state();if(l==="destroyed"){i();return}l!=="running"?r():i()});return()=>{a(),i()}}destroy(){if(!this._destroyed){this._destroyed=!0;for(let e of[...this._graphs])e.dispose();this._graphs=[],this._graphLatency.clear();for(let e of this._processors)e.destroy();this._processors=[],this.latency.destroy(),this._context.state!=="closed"&&this._context.close(),this._state("destroyed"),this._cachedPromise=null}}};function Wt(e,t){let n=new Fn(t==null?void 0:t.context),s=e(n.context,{defineGraph:(r,i)=>n.defineGraph(r,i)});if("core"in s)throw new Error('createEngine: setup returned reserved key "core"');for(let r of Object.values(s))r instanceof $&&n.register(r);return{...s,core:n}}return Xt(zn);})();</script>
@@ -1384,8 +1385,18 @@ function oreVein(x,z,kind){
   ores.push({x,z,kind,label: kind==='ferro'?'Veio de ferro':'Veio de cobre'});
   clearAreas.push({x,z,r:8});
 }
+const RUIN_DEF = [
+  {kind:'bandit', name:'Moleiro Aderbal', w:4, relic:['w4q3','h2q2'], lore:'O moinho girava para um poço que secou. O moleiro Aderbal nunca saiu daqui e hoje cobra passagem de quem cruza a trilha.'},
+  {kind:'jackal', name:'Chacal-alfa', relic:['a4q3','p2q2'], lore:'A estação ficou sem trem quando os trilhos foram vendidos por peso. Chacais fizeram a toca onde era a bilheteria.'},
+  {kind:'scorpion', name:'Escorpião-rei', relic:['w5q3','cirurgia'], lore:'Dizem que o poço secou numa só noite. Desde então, algo escava embaixo da pedra e não gosta de visitas.'},
+  {kind:'bandit', name:'Sargento Desertor', w:5, relic:['a5q3','h3q3'], lore:'O forte foi abandonado quando o pagamento atrasou. O sargento ficou, e a tropa que sobrou virou bando.'},
+  {kind:'scorpion', name:'Escorpião-rei', relic:['w7q3','tala'], lore:'A mina velha fechou depois do desabamento. Os mineiros contam que o túnel nunca terminou de se mexer.'},
+  {kind:'bandit', name:'Contrabandista Zé Pó', w:1, relic:['w6q3','a3q3'], lore:'O depósito guardava o minério das duas cidades, até o dono sumir com o cofre. Quem ficou aprendeu a esconder tudo.'}
+];
+const RUIN_POS = [];
+function relicChest(x,y,z){ const m = mount([cube(1.4,.8,.9,0x5a3b22,0,0,0), cube(1.46,.12,.96,0xd0a23a,0,.2,0), cube(1.46,.12,.96,0xd0a23a,0,-.2,0), cube(.2,.3,.1,0xd0a23a,0,.4,.5)]); m.position.set(x,y,z); return m; }
 // ruína: paredes quebradas, colunas e caixas de sucata com saque melhor
-function ruin(x,z,seed,name){
+function ruin(x,z,seed,name,ri){
   const r = mulberry(seed), W = 14+r()*4, D = 9+r()*3, col = [0x7b6a5c,0x8a7767,0x6f6053,0x86705a];
   const wall = (cx,cz,w,d) => { const h = 1.1+r()*2.9; put(cube(w,h,d,col[(r()*4)|0],x+cx,h/2,z+cz,0)); blockRect(x+cx,z+cz,w,d,.1); };
   wall(0,-D/2,W,1.4); wall(-W/2,0,1.4,D); wall(-W/2+2.3,D/2,W*.3,1.4); wall(W/2-2.5,D/2,W*.28,1.4); wall(W/2,-D*.22,1.4,D*.5);
@@ -1395,17 +1406,21 @@ function ruin(x,z,seed,name){
     const g = scrapCrate(x+cx,.5,z+cz); g.visible = false; blockRect(x+cx,z+cz,1.5,1.1,.05);
     const k = {x:x+cx,z:z+cz,mesh:g,open:0,label:'Caixa de sucata',rich:1.9}; crates.push(k); chunkOf(k.x,k.z).crates.push(k);
   }
+  { const cx = x+W*.32, cz = z-D*.3, g = relicChest(cx,.4,cz); g.visible = false; blockRect(cx,cz,1.5,1,.05);
+    const k = {x:cx,z:cz,mesh:g,open:0,label:'Baú antigo',rich:1.6,relic:RUIN_DEF[ri].relic,ri}; crates.push(k); chunkOf(k.x,k.z).crates.push(k); }
+  RUIN_POS[ri] = {x,z,name};
   clearAreas.push({x,z,r:15}); LANDMARKS.push({x,z,kind:'ruina',name});
 }
 // acampamentos e veios distantes (os de dentro do miolo continuam como antes)
 [{x:-150,z:-60,tier:1,n:3},{x:105,z:-62,tier:1,n:3},{x:-172,z:122,tier:2,n:4},{x:122,z:152,tier:2,n:5},{x:34,z:-172,tier:0,n:2},
  {x:-30,z:190,tier:3,n:4},{x:205,z:22,tier:3,n:3},{x:-208,z:-152,tier:2,n:5},{x:92,z:-205,tier:1,n:3},{x:-118,z:204,tier:0,n:2},
  {x:178,z:-70,tier:1,n:3},{x:-92,z:-120,tier:0,n:2},
- {x:106,z:38,tier:1,n:3},{x:112,z:108,tier:2,n:3}].forEach(c => { CAMPS.push(c); campDecor(c); });
+ {x:106,z:38,tier:1,n:3},{x:112,z:108,tier:2,n:3},
+ {x:222,z:186,tier:2,n:4,chief:'Capataz Ferro-Velho'},{x:62,z:-98,tier:4,n:3},{x:-90,z:62,tier:5,n:4},{x:-205,z:34,tier:4,n:3}].forEach(c => { CAMPS.push(c); campDecor(c); });
 [[-132,-24,'cobre'],[-137,-31,'cobre'],[128,40,'ferro'],[134,47,'ferro'],[40,-132,'cobre'],[-42,132,'ferro'],[-46,138,'ferro'],
  [192,-34,'cobre'],[-182,92,'ferro'],[160,-175,'cobre'],[-98,-200,'ferro'],[60,205,'cobre']].forEach(([x,z,k]) => oreVein(x,z,k));
 [[-148,22,'Ruínas do Moinho'],[160,70,'Ruínas da Estação'],[-62,-162,'Ruínas do Poço Seco'],[62,172,'Ruínas do Forte'],[-196,-62,'Ruínas da Mina Velha'],[205,-130,'Ruínas do Depósito']]
-  .forEach(([x,z,n],i) => ruin(x,z,901+i*17,n));
+  .forEach(([x,z,n],i) => ruin(x,z,901+i*17,n,i));
 
 
 /* ---------- Pedralva: cidade mineradora entre rochas, com torres e cúpulas ---------- */
@@ -1779,9 +1794,27 @@ function idleShape(u){
 function piece(geo, parent, x, y, z, cast){
   const m = new THREE.Mesh(geo, paint); m.position.set(x,y,z); m.castShadow = !!cast; parent.add(m); return m;
 }
+function beastKind(u, body){
+  const big = u.big ? 1.4 : 1;
+  if (u.kind === 'scorpion'){
+    piece(shape('scorp', () => [mk(5,cube(1.1,.5,1.5,0x4a3a2a,0,.65,0)), mk(5,cube(.6,.4,.5,0x5a4632,0,.6,.95)),
+      mk(5,cube(.5,.5,.22,0x6a4a2a,-.62,.6,1.25)), mk(5,cube(.5,.5,.22,0x6a4a2a,.62,.6,1.25)),
+      mk(5,cube(.28,.28,.7,0x5a4632,0,.95,-.95)), mk(5,cube(.26,.7,.26,0x5a4632,0,1.35,-1.35)), mk(5,cube(.22,.22,.5,0x6a4a2a,0,1.85,-1.05)), mk(0,cube(.12,.12,.4,0xc9402f,0,1.95,-.75))]), body, 0,0,0, true);
+    const leg = shape('splg', () => [mk(5,cube(.12,.55,.12,0x3a2f26,0,-.28,0))], .55);
+    for (const [x,z] of [[-.6,.45],[.6,.45],[-.6,-.2],[.6,-.2],[-.6,-.7],[.6,-.7]]) u.legs.push(piece(leg, body, x,.55,z));
+    body.scale.set(big*1.1,big*1.1,big*1.1);
+  } else {
+    piece(shape('jack', () => [mk(5,cube(.6,.55,1.3,0xb89b6a,0,.95,0)), mk(5,cube(.42,.4,.55,0xc9ad82,0,1.15,.85)),
+      mk(0,cube(.14,.3,.1,0x8f7650,-.12,1.5,.8)), mk(0,cube(.14,.3,.1,0x8f7650,.12,1.5,.8)), mk(5,cube(.14,.14,.7,0x8f7650,0,1.1,-.9))]), body, 0,0,0, true);
+    const leg = shape('jlg', () => [mk(5,cube(.14,.7,.14,0x8f7650,0,-.35,0))], .7);
+    for (const [x,z] of [[-.2,.5],[.2,.5],[-.2,-.5],[.2,-.5]]) u.legs.push(piece(leg, body, x,.7,z));
+    body.scale.set(big,big,big);
+  }
+}
 function makeMesh(u){
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); u.legs = []; u.arm = null; u.arm2 = null; u.trunk = null; u.held = u.weapon;
-  if (u.team === 'beast'){
+  if (u.team === 'beast' && u.kind) beastKind(u, body);
+  else if (u.team === 'beast'){
     piece(shape('beast', () => [mk(5,cube(.9,.8,1.9,0x7a3f35,0,1,0)), mk(5,cube(.65,.6,.7,0x8f4c3f,0,1.35,1.2)),
       mk(0,cube(.12,.12,.6,0xe8dcc4,-.22,1.1,1.65)), mk(0,cube(.12,.12,.6,0xe8dcc4,.22,1.1,1.65))]), body, 0,0,0, true);
     const leg = shape('paw', () => [mk(5,cube(.24,.8,.24,0x5c2f28,0,-.4,0))], .8);
@@ -1793,7 +1826,7 @@ function makeMesh(u){
     u.arm = piece(armShape(u.color,u.weapon), body, .5,1.6,0);
     u.arm2 = piece(armShape(u.color,-1), body, -.5,1.6,0);
     sizeBody(body,u);
-    if (u.boss) body.scale.set(1.35,1.35,1.35);
+    if (u.boss || u.big) body.scale.set(1.35,1.35,1.35);
   }
   u.mesh = g; u.body = body; scene.add(g);
   if (u.team==='player'){
@@ -1838,7 +1871,7 @@ const zoneHit = (g,o) => g.city ? inCityZone(o) : inZone(o);
 function alertFoe(g){
   let best = null, bd = 170;
   for (const o of units){
-    if (!standing(o) || o.floor !== g.floor || !hostile(g,o) || o.team === 'player') continue;
+    if (!standing(o) || o.floor !== g.floor || !hostile(g,o) || o.team === 'player' || o.ruin) continue;
     if (!(zoneHit(g,o) || (o.alarm > 0 && (g.city ? nearCity(o,60) : !nearCity(o,60))))) continue;
     const d = dist(g,o); if (d < bd){ bd = d; best = o; }
   }
@@ -1924,7 +1957,9 @@ function spawnCamp(c){
   for (let i=0;i<c.n;i++){
     const p = nearestFree(c.x+rand(-3,3), c.z+rand(-1,4));
     let o;
-    if (c.tier === 3) o = {team:'beast', name:'Carniceiro', max:95, atk:18, def:10, tough:20, ath:16, loot:{money:0,food:2,kit:0}};
+    if (c.tier === 4) o = {team:'beast', kind:'scorpion', name:'Escorpião-do-deserto', max:70, atk:14, def:14, tough:14, ath:10, loot:{money:0,food:1,kit:0}};
+    else if (c.tier === 5) o = {team:'beast', kind:'jackal', name:'Chacal do deserto', max:38, atk:10, def:6, tough:8, ath:22, loot:{money:0,food:1,kit:0}};
+    else if (c.tier === 3) o = {team:'beast', name:'Carniceiro', max:95, atk:18, def:10, tough:20, ath:16, loot:{money:0,food:2,kit:0}};
     else {
       const t = [ {max:48,atk:3,def:3,w:[0,0,3],a:[0],h:[0],m:[20,50]}, {max:75,atk:15,def:12,w:[1,4,5],a:[0,3],h:[0,1],m:[50,110]}, {max:95,atk:24,def:20,w:[1,4,7,5],a:[1,4],h:[0,2],m:[90,170]} ][c.tier];
       o = {team:'bandit', name:['Saqueador faminto','Bandido','Capanga'][c.tier], max:t.max, atk:t.atk, def:t.def, weapon:pick(t.w), armor:pick(t.a), helm:pick(t.h),
@@ -1932,7 +1967,8 @@ function spawnCamp(c){
       const rq = () => { const r = Math.random(); return c.tier === 0 ? (r < .12 ? 1 : 0) : c.tier === 1 ? (r < .35 ? 1 : 0) : (r < .1 ? 3 : r < .5 ? 2 : 1); };
       o.qual = {weapon:rq(), armor:rq(), helm:rq(), pants:rq()};
       if (c.tier===2 && i===0) o.qual = {weapon:3, armor:3, helm:2, pants:2};
-      if (c.tier===2 && i===0) Object.assign(o,{name:'Chefe Garra-Seca', boss:true, max:170, atk:36, def:30, weapon:7, armor:2, helm:2, pants:1, loot:{money:900,food:5,kit:3}});
+      if (c.chief && i===0) Object.assign(o,{name:c.chief, bossName:c.chief, boss:true, max:210, atk:40, def:34, weapon:7, armor:4, helm:3, pants:2, loot:{money:700,food:4,kit:3}, qual:{weapon:3,armor:3,helm:3,pants:2}});
+      else if (c.tier===2 && i===0) Object.assign(o,{name:'Chefe Garra-Seca', boss:true, max:170, atk:36, def:30, weapon:7, armor:2, helm:2, pants:1, loot:{money:900,food:5,kit:3}});
     }
     Object.assign(o, {x:p.x, z:p.z, home:{x:p.x,z:p.z}});
     c.members.push(makeUnit(o));
@@ -2106,7 +2142,7 @@ const CASH = {armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmer
 // Pedralva tem preços próprios: paga bem pelo minério e pelas armas que ele mesmo forja, mas comida e curativo vêm de longe
 const PRICEX = {cforja:{arma:.85, armadura:.9, 'minério':1.4}, cmercado:{comida:1.5, cura:1.35, mochila:.88}, cpousada:{comida:1.25, cura:1.25}};
 const mulOf = (place,id) => (PRICEX[place] && PRICEX[place][ITEMS[id].cat]) || 1;
-const priceOf = (place,id) => Math.max(1, Math.round(ITEMS[id].price*mulOf(place,id)));
+const priceOf = (place,id) => Math.max(1, Math.round(ITEMS[id].price*mulOf(place,id)*fairK(place)));
 const sellOf = (place,id) => Math.max(1, Math.round(ITEMS[id].sell*mulOf(place,id)));
 const isPost = k => k === 'posto' || k === 'cposto';
 const accepts = (place,id) => true;
@@ -2332,7 +2368,12 @@ const SFX = (() => {
     block: v => { tone('square', 1500, 1100, .16, .16*v); tone('square', 2250, 1700, .12, .09*v); noise(4000, 2, .06, .3*v); },
     hurt:  v => { tone('sawtooth', 260, 120, .2, .22*v); },
     thud:  v => { tone('sine', 110, 45, .22, .5*v); noise(300, .8, .12, .3*v); },
-    click: v => { tone('square', 520, 420, .05, .1*v); }
+    click: v => { tone('square', 520, 420, .05, .1*v); },
+    alarm: v => { for (let i=0;i<4;i++) tone('sine', 880, 860, .35, .22*v, i*.38); tone('sine', 1320, 1300, .3, .08*v); },
+    chest: v => { tone('triangle', 520, 780, .14, .22*v); tone('triangle', 780, 1170, .18, .22*v, .1); noise(5000, 2, .12, .2*v, .05); },
+    fair:  v => { [523,659,784,1047].forEach((f,i) => tone('square', f, f, .16, .12*v, i*.14)); },
+    horn:  v => { tone('sawtooth', 196, 184, .55, .18*v); tone('sawtooth', 294, 276, .55, .1*v); },
+    howl:  v => { tone('sine', 380, 640, .5, .18*v); tone('sine', 640, 420, .45, .14*v, .45); }
   };
   // cada som sai do seu lado (esquerda/direita da tela) e fica mais abafado quanto mais longe
   function place(v, pan){
@@ -2361,6 +2402,7 @@ const SFX = (() => {
     level(k){ return Math.round(vol[k]*100) + '%'; },
     volume(k){ return vol[k]; },
     setVolume(k,v){ if (!VOL.includes(v)) return; vol[k] = v; try { localStorage.setItem('ferrugem-vol-'+k, v); } catch(e){} if (mix) mix.params[k].value = v; },
+    storm(on){ if (wind && ac) wind.gain.setTargetAtTime(on ? .17 : .05, ac.currentTime, 1.5); },
     scene(dark){ if (crickets) crickets.gain.setTargetAtTime(dark ? .012 : 0, ac.currentTime, 1.5); },
     // toca um som no ponto do mundo; some com a distância da câmera
     play(name, x, z){
@@ -2390,11 +2432,12 @@ function strike(a,b){
     else { pop(b,'bloqueou','#cfd8dc'); SFX.play('block',b.x,b.z); return; }
   }
   let dmg = WEAPONS[a.weapon].dmg * QUAL[ql(a,'weapon')].dmg * (1 + a.atk/60 + ws/120) * rand(.75,1.2) * soak;
-  if (a.team==='beast') dmg = 13*rand(.8,1.25);
+  if (a.team==='beast') dmg = 13*(a.kind==='jackal' ? .6 : a.kind==='scorpion' ? .85 : 1)*rand(.8,1.25);
   else dmg *= .65 + .35*limb(a,4);
   if (a.team==='player' && a.hunger <= 0) dmg *= .6;
   dmg *= 1 - protection(b);
-  b.hp -= dmg; b.hurt = .32; SFX.play(a.weapon === 0 || a.team === 'beast' ? 'hit' : 'slash', b.x, b.z); if (b.team === 'player') SFX.play('hurt', b.x, b.z);
+  b.hp -= dmg; b.hurt = .32; if (a.kind === 'scorpion'){ b.bleed = (b.bleed||0) + 1.1; if (b.team === 'player') pop(b,'veneno','#9acd6a'); }
+  SFX.play(a.weapon === 0 || a.team === 'beast' ? 'hit' : 'slash', b.x, b.z); if (b.team === 'player') SFX.play('hurt', b.x, b.z);
   if (a.team === 'bandit' && (b.team === 'guard' || b.team === 'civil')) a.alarm = 40;
   // moradores e criminosos presos pelos guardas são só derrubados, nunca mortos
   if (b.team === 'civil'){ if (b.hp < -b.max*.25) b.hp = -b.max*.25; } else if (a.team === 'guard' && (b.wanted || b.team === 'bandit') && b.hp < -b.max*.2) b.hp = -b.max*.2;
@@ -2418,7 +2461,7 @@ function knock(u){
   if (u.pose) standUp(u);
   u.down = true; u.order = null; u.resume = null; u.path = []; u.robbed = false;
   if (u.team==='player') log(u.name+' caiu inconsciente!', BAD);
-  else { if (u.team==='bandit' || u.team==='beast') log(u.name+' foi derrubado.', GOOD); if (u.boss && !G.boss){ G.boss = true; log('O chefe Garra-Seca caiu. Seu bando agora é uma lenda!', GOLD); } }
+  else { if (u.team==='bandit' || u.team==='beast') log(u.name+' foi derrubado.', GOOD); if (u.bossName){ const bs = G.live && G.live.bosses; if (bs && !bs[u.bossName]){ bs[u.bossName] = 1; G.money += 250; log('O chefe '+u.bossName+' caiu! O Capitão Rocha pagou 250 moedas pela cabeça dele.', GOLD); } } else if (u.boss && !G.boss){ G.boss = true; log('O chefe Garra-Seca caiu. Seu bando agora é uma lenda!', GOLD); } }
 }
 function die(u){
   if (u.dead) return;
@@ -2455,6 +2498,7 @@ function think(u){
   }
   if (u.order && u.order.type==='attack') return;
   if (u.team==='civil'){
+    if (u.cv) return cvThink(u);
     if (u.order) return;
     if (u.stay){ if (dist(u,u.home) > .8) order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
     if (isNight() && !(u.hauler && u.hs)){ const g = civilGoal(u); u.act = g ? 'indo dormir' : null; const t = g ? g.p : u.home; if (dist(u,t) > 3) order(u,{type:'move',x:t.x,z:t.z}); return; }
@@ -2663,9 +2707,10 @@ function act(u,dt){
     if ((u.work += dt) < 1.5) return;
     let L, found = [], meat = false;
     if (o.crate !== undefined){
-      t.open = 360; t.mesh.scale.set(1,.45,1); const rc = t.rich || 1; L = {money:Math.round(rand(120,260)*rc), food:Math.round(rand(1,4)*Math.min(rc,1.5)), kit:Math.round(rand(1,3)*Math.min(rc,1.5))};
+      t.open = t.relic ? 1e9 : 360; t.mesh.scale.set(1,.45,1); const rc = t.rich || 1; L = {money:Math.round(rand(120,260)*rc), food:Math.round(rand(1,4)*Math.min(rc,1.5)), kit:Math.round(rand(1,3)*Math.min(rc,1.5))};
       if (Math.random() < .7) found.push(pick(['w4','w5','w7','a3','a4','h2','h3','p1','p2','cirurgia','tala']));
       if (rc > 1 && Math.random() < .55) found.push(pick(['w2','w6','a2','a5','h3','p2','cirurgia']));
+      if (t.relic){ for (const id of t.relic) found.push(id); G.live.chests[t.ri] = 1; SFX.play('chest', t.x, t.z); log('Baú antigo aberto!', GOLD); }
     } else {
       meat = t.team === 'beast';
       t.looted = true; L = t.loot || {money:0,food:0,kit:0}; t.loot = {money:0,food:0,kit:0};
@@ -2823,13 +2868,165 @@ function moveItem(from,to,id,n){
   return k;
 }
 
+
+/* ================= Mundo vivo: caravanas, eventos e ruínas ================= */
+let STORM = 0; const STORM_C = new THREE.Color(0xb48a5a);
+const LIVE0 = () => ({evT:140, cvT:60, ev:null, cvId:0, cvDir:0, chk:0, sfxS:0, seen:{}, done:{}, chests:{}, bosses:{}});
+G.live = LIVE0();
+const CITY_PLACES = ['cforja','cmercado','cpousada','cposto'];
+const fairK = place => { const e = G.live && G.live.ev; return e && e.type === 'fair' && e.city === CITY_PLACES.includes(place) ? .85 : 1; };
+function newCrate(x,z,label,rich){
+  const p = nearestFree(x,z), g = scrapCrate(p.x, hAt(p.x,p.z)+.5, p.z), k = {x:p.x,z:p.z,mesh:g,open:0,label,rich};
+  crates.push(k); chunkOf(k.x,k.z).crates.push(k); return k;
+}
+function cartMesh(){
+  const m = mount([cube(1.6,.5,2.2,0x6b4a2c,0,.8,0), cube(.1,.5,2.2,0x5a3b22,-.85,1.15,0), cube(.1,.5,2.2,0x5a3b22,.85,1.15,0), cube(1.6,.5,.1,0x5a3b22,0,1.15,-1.1),
+    cube(.6,.5,.6,0xb09a72,-.3,1.5,-.4), cube(.55,.45,.55,0x8a6a4c,.35,1.45,.2), cube(.5,.4,.5,0xb09a72,-.2,1.45,.6),
+    cube(.14,.9,.9,0x3a2616,-.95,.45,.6), cube(.14,.9,.9,0x3a2616,.95,.45,.6), cube(.14,.9,.9,0x3a2616,-.95,.45,-.6), cube(.14,.9,.9,0x3a2616,.95,.45,-.6), cube(.12,.12,1.4,0x4a301f,0,.6,1.7)]);
+  scene.remove(m); return m;
+}
+function fairStalls(city){
+  const cx = city ? CITY.x : 0, cz = city ? CITY.z : 0, out = [], cols = [0xb4492f,0x3f7a78,0xb08a3a,0x7a3f5a];
+  for (const [dx,dz] of [[-10,-9],[10,-9],[-10,9],[10,9],[-13,0],[13,0],[0,-13],[0,13]]){
+    if (out.length >= 3) break; const x = cx+dx, z = cz+dz;
+    if (![[0,0],[1.4,0],[-1.4,0],[0,1.1],[0,-1.1]].every(([a,b]) => free(x+a,z+b))) continue;
+    const c = cols[out.length % cols.length];
+    const m = mount([cube(2.6,.12,1.7,c,0,2.2,0), cube(2.6,.4,.1,c,0,2.0,.85), cube(.12,2.1,.12,0x4a301f,-1.2,1.05,.7), cube(.12,2.1,.12,0x4a301f,1.2,1.05,.7), cube(.12,2.1,.12,0x4a301f,-1.2,1.05,-.7), cube(.12,2.1,.12,0x4a301f,1.2,1.05,-.7),
+      cube(2.2,.8,.7,0x6b4a2c,0,.4,0), cube(.5,.35,.5,0xb09a72,-.6,1,0), cube(.5,.3,.5,0x8a6a4c,.1,.95,0), cube(.4,.3,.4,0xb09a72,.7,.95,0)]);
+    m.position.set(x, hAt(x,z), z); m.rotation.y = Math.atan2(cx-x, cz-z); out.push(m);
+  }
+  return out;
+}
+function evStart(force){
+  const L = G.live, sq = squad().filter(standing); if (!sq.length){ L.evT = 30; return; }
+  const opts = ['storm', 'sick']; if (isNight()) opts.push('raid','raid'); else opts.push('fair');
+  const type = force || pick(opts), city = G.cityKnown && sq.some(u => nearCity(u,90)), name = city ? 'Pedralva' : 'Areiaberta';
+  if (type === 'storm'){ L.ev = {type, t:rand(75,110)}; log('Uma tempestade de areia vem do deserto! A visão fica curta, e quem está fora da cidade passa fome mais rápido.', BAD); SFX.play('alarm'); }
+  else if (type === 'sick'){
+    const u = pick(sq.filter(q => !(q.sick > 0))); if (!u){ L.evT = 60; return; }
+    u.sick = rand(150,220); pop(u,'febre','#9acd6a'); log(u.name+' pegou febre do deserto. Dormir numa cama ajuda a curar.', BAD); L.ev = {type, t:1};
+  }
+  else if (type === 'fair'){ L.ev = {type, t:rand(110,150), city, stalls:fairStalls(city)}; log('Feira em '+name+'! Os lojistas baixaram os preços por um tempo.', GOLD); SFX.play('fair'); }
+  else {
+    const c = city ? {x:CITY.x, z:CITY.z} : {x:0, z:0}, n = 4 + (G.day > 4 ? 1 : 0) + (G.day > 8 ? 1 : 0), ids = [];
+    const g = pick(city ? [{x:CITY.x-CITY.R-10, z:CITY.z}, {x:CITY.x, z:CITY.z-CITY.R-10}] : GATE_PTS.map(([x,z]) => ({x:x*1.22, z:z*1.22})));
+    for (let i=0;i<n;i++){
+      const p = nearestFree(g.x+rand(-4,4), g.z+rand(-4,4));
+      const u = makeUnit({team:'bandit', raid:true, name:i ? 'Saqueador noturno' : 'Líder dos saqueadores', max:i?70:95, atk:i?14:22, def:i?12:18, tough:14, ath:10, weapon:pick([1,4,5]), armor:pick([0,3]), helm:pick([0,1]), color:0x6a3a2c, x:p.x, z:p.z, home:{x:c.x,z:c.z}, loot:{money:Math.round(rand(40,95)), food:Math.random()<.5?1:0, kit:Math.random()<.2?1:0}});
+      order(u,{type:'move', x:c.x+rand(-6,6), z:c.z+rand(-6,6)}); ids.push(u.id);
+    }
+    L.ev = {type:'raid', t:170, city, ids, c}; log('Saqueadores atacam '+name+' no meio da noite! Os guardas foram alertados.', BAD); SFX.play('alarm');
+  }
+}
+function evEnd(){
+  const L = G.live, e = L.ev; L.ev = null; L.evT = rand(240,420);
+  if (e.type === 'storm') log('A tempestade de areia passou.', GOOD);
+  else if (e.type === 'fair'){ e.stalls.forEach(m => scene.remove(m)); log('A feira terminou.', GOLD); }
+  else if (e.type === 'raid'){
+    const us = e.ids.map(byId).filter(Boolean), near = squad().some(u => dist(u,e.c) < 70);
+    if (!us.some(standing)){ if (near) G.money += 60; log('Os saqueadores foram contidos.'+(near ? ' A guarda pagou 60 moedas pela ajuda.' : ''), GOOD); }
+    else { us.forEach(u => { if (standing(u) && !squad().some(q => dist(q,u) < 40)) removeUnit(u); }); log('O ataque noturno acabou; os saqueadores que restaram fugiram.', GOLD); }
+  }
+}
+function cvSpawn(){
+  const L = G.live, toCity = (L.cvDir++ % 2) === 0;
+  const a = toCity ? {x:WR+5, z:6} : {x:CITY.x-CITY.R-5, z:CITY.z}, b = toCity ? {x:CITY.x-CITY.R-5, z:CITY.z} : {x:WR+5, z:6};
+  const p = nearestFree(a.x,a.z), to = nearestFree(b.x,b.z), name = pick(['Tobias','Nair','Judite','Hélio','Marlene','Osvaldo']);
+  const u = makeUnit({team:'civil', cv:{to, toCity, esc:0, from:p, done:0, t:0, amb:[]}, name:name+', mercador', color:0x9a6a36, skin:pick(SKINS), x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:90, atk:6, def:8, tough:10, ath:8, weapon:0, inv:{pao:2,kit:1}, loot:{money:Math.round(rand(160,320)), food:3, kit:2}});
+  const cart = cartMesh(); cart.position.set(0,0,-2.3); u.mesh.add(cart); L.cvId = u.id;
+  if (Math.random() < .55){
+    const mid = {x:(p.x+to.x)/2 + (toCity ? 10 : -10), z:(p.z+to.z)/2 + (toCity ? -12 : 12)};
+    for (let i=0;i<3;i++){ const q = nearestFree(mid.x+rand(-3,3), mid.z+rand(-3,3));
+      u.cv.amb.push(makeUnit({team:'bandit', amb:1, name:'Emboscador', max:62, atk:13, def:11, tough:12, ath:9, weapon:pick([1,4]), armor:pick([0,3]), color:0x6a3a2c, x:q.x, z:q.z, home:{x:mid.x,z:mid.z}, loot:{money:Math.round(rand(35,80)), food:1, kit:0}}).id); }
+  }
+  log(G.cityKnown ? 'Uma caravana partiu de '+(toCity ? 'Areiaberta rumo a Pedralva' : 'Pedralva rumo a Areiaberta')+'. Escolte-a por moedas, ou assalte-a por sua conta e risco.' : 'Uma caravana de mercadores partiu da vila rumo ao sudeste.', GOLD);
+  if (squad().some(q => dist(q,p) < 70)) SFX.play('horn', p.x, p.z);
+}
+function cvThink(u){
+  const c = u.cv; if (u.order || c.done === 2) return;
+  if (dist(u,c.to) < 4) return;
+  order(u,{type:'move', x:c.to.x, z:c.to.z});
+}
+function cvStep(dt){
+  const L = G.live, m = L.cvId ? byId(L.cvId) : null;
+  if (!m){
+    if (L.cvId){ L.cvId = 0; units.filter(q => q.amb && standing(q) && !squad().some(s => dist(s,q) < 45)).forEach(removeUnit); }
+    if ((L.cvT -= dt) <= 0){ L.cvT = rand(260,380); cvSpawn(); }
+    return;
+  }
+  const c = m.cv, sq = squad().filter(standing), dest = c.toCity ? 'Pedralva' : 'Areiaberta';
+  for (const id of c.amb){ const q = byId(id); if (q && standing(q) && dist(q,m) < 24 && !(q.order && q.order.type === 'attack')) order(q,{type:'attack', id:m.id}); }
+  if (m.dead || m.down){
+    if (!c.done){ c.done = 1; log('A caravana foi atacada! A carga ficou caída na estrada.', BAD); newCrate(m.x+1.5, m.z-1, 'Carga da caravana', 1.7); }
+    return;
+  }
+  if (c.done === 2){ if ((c.t -= dt) <= 0){ removeUnit(m); L.cvId = 0; c.amb.map(byId).filter(q => q && standing(q) && !sq.some(s => dist(s,q) < 45)).forEach(removeUnit); } return; }
+  if (sq.some(q => dist(q,m) < 18)) c.esc += dt;
+  if (dist(m,c.to) < 7){
+    c.done = 2; c.t = 30;
+    if (c.esc > 25 && sq.some(q => dist(q,m) < 30)){ const pay = Math.round(60 + dist(c.from,c.to)*.55 + c.esc*.1); G.money += pay; log('A caravana chegou a '+dest+' com a sua escolta: +'+pay+' moedas.', GOLD); SFX.play('chest'); }
+    else log('A caravana chegou a '+dest+'.');
+  }
+}
+function spawnRuinGuards(){
+  RUIN_DEF.forEach((d,i) => {
+    const r = RUIN_POS[i]; if (!r) return; r.members = []; if (G.live.done[i]) return;
+    const mk1 = (o,dx,dz) => { const p = nearestFree(r.x+dx, r.z+dz); r.members.push(makeUnit(Object.assign({x:p.x, z:p.z, home:{x:r.x,z:r.z}, ruin:true}, o))); };
+    if (d.kind === 'bandit'){
+      mk1({team:'bandit', big:true, name:d.name, max:130, atk:28, def:22, tough:24, ath:12, weapon:d.w, armor:3, helm:2, pants:1, color:0x6a3a2c, loot:{money:Math.round(rand(150,260)), food:2, kit:2}}, 0, 4);
+      for (let k=0;k<2;k++) mk1({team:'bandit', name:'Saqueador', max:60, atk:12, def:10, tough:12, ath:8, weapon:pick([1,4]), armor:pick([0,3]), color:0x6a3a2c, loot:{money:Math.round(rand(30,70)), food:1, kit:0}}, rand(-5,5), rand(-3,6));
+    } else if (d.kind === 'scorpion'){
+      mk1({team:'beast', kind:'scorpion', big:true, name:d.name, max:110, atk:20, def:18, tough:18, ath:10, loot:{money:0, food:3, kit:0}}, 0, 3);
+      for (let k=0;k<3;k++) mk1({team:'beast', kind:'scorpion', name:'Escorpião-do-deserto', max:70, atk:14, def:14, tough:14, ath:10, loot:{money:0, food:1, kit:0}}, rand(-5,5), rand(-3,5));
+    } else {
+      mk1({team:'beast', kind:'jackal', big:true, name:d.name, max:75, atk:16, def:10, tough:12, ath:24, loot:{money:0, food:2, kit:0}}, 0, 3);
+      for (let k=0;k<4;k++) mk1({team:'beast', kind:'jackal', name:'Chacal do deserto', max:38, atk:10, def:6, tough:8, ath:22, loot:{money:0, food:1, kit:0}}, rand(-5,5), rand(-3,5));
+    }
+  });
+}
+function ruinStep(){
+  const L = G.live, sq = squad();
+  RUIN_DEF.forEach((d,i) => {
+    const r = RUIN_POS[i]; if (!r) return;
+    if (!L.seen[i] && sq.some(u => Math.hypot(u.x-r.x, u.z-r.z) < 16)){ L.seen[i] = 1; log(r.name+': '+d.lore, GOLD); SFX.play('chest'); if (d.kind === 'jackal') SFX.play('howl'); }
+    if (!L.done[i] && r.members && r.members.length && r.members.every(q => q.dead || q.down || !units.includes(q))){ L.done[i] = 1; log('O guardião de '+r.name+' caiu. O baú antigo está livre para saquear!', GOOD); }
+  });
+}
+function spawnLive(){
+  if (G.live && G.live.ev && G.live.ev.stalls) G.live.ev.stalls.forEach(m => scene.remove(m));
+  G.live = Object.assign(LIVE0(), G.liveSaved || {}, {ev:null, cvId:0}); G.liveSaved = null; STORM = 0;
+  spawnRuinGuards();
+  crates.forEach(k => { if (k.relic && G.live.chests[k.ri]){ k.open = 1e9; k.mesh.scale.set(1,.45,1); } });
+}
+function liveTick(dt){
+  const L = G.live; if (!L) return;
+  const dust = document.getElementById('dust');
+  STORM += ((L.ev && L.ev.type === 'storm' ? 1 : 0) - STORM)*Math.min(1, dt*.5);
+  if (dust) dust.style.opacity = (STORM*.8).toFixed(2);
+  if (STORM > .01) PW.wind = Math.max(PW.wind, .55 + .4*STORM);
+  const loud = STORM > .5 ? 1 : 0; if (loud !== L.sfxS){ L.sfxS = loud; SFX.storm(!!loud); }
+  if (L.ev){
+    if (L.ev.type === 'raid' && !L.ev.ids.map(byId).filter(Boolean).some(standing)) L.ev.t = 0;
+    if ((L.ev.t -= dt) <= 0) evEnd();
+  } else if ((L.evT -= dt) <= 0) evStart();
+  for (const u of squad()){
+    if (u.dead) continue;
+    if (STORM > .3 && !inTown(u) && !inCityZone(u)) u.hunger = Math.max(0, u.hunger - dt*.09);
+    if (u.sick > 0){
+      u.sick -= dt*(u.pose === 'sleep' ? 5 : 1); u.hunger = Math.max(0, u.hunger - dt*.1); if (u.hp > u.max*.35 && !u.down) u.hp -= dt*.1;
+      if (u.sick <= 0){ u.sick = 0; log(u.name+' se recuperou da febre.', GOOD); }
+    }
+  }
+  cvStep(dt);
+  if ((L.chk -= dt) <= 0){ L.chk = .6; ruinStep(); }
+}
 function tick(dt){
   powerTick(dt);
   G.time += dt/360; if (G.time >= 1){ G.time -= 1; G.day++; newDay(); log('Dia '+G.day+' nas Terras de Ferrugem.'); }
   // unidades fora do miolo e longe de qualquer personagem ou da câmera ficam adormecidas (não pensam nem andam)
   if ((G.farT -= dt) <= 0){
     G.farT = .5; const fp = squad(); fp.push({x:cam.x, z:cam.z});
-    for (const u of units) u.far = u.team !== 'player' && !u.dead && (Math.abs(u.x) > 112 || Math.abs(u.z) > 112) && fp.every(q => Math.hypot(q.x-u.x, q.z-u.z) > 135);
+    for (const u of units) u.far = u.team !== 'player' && !u.dead && !u.cv && (Math.abs(u.x) > 112 || Math.abs(u.z) > 112) && fp.every(q => Math.hypot(q.x-u.x, q.z-u.z) > 135);
   }
   for (const u of units.slice()){
     u.moving = false; u.cd -= dt; u.swing = Math.max(0, u.swing - dt*3.5); if (u.combatT > 0) u.combatT -= dt;
@@ -2894,6 +3091,7 @@ function tick(dt){
   }
   // paredes e objetos são sólidos: ninguém atravessa (depois da separação, para a parede sempre vencer)
   for (const u of units) if (u.floor === 0 && !u.far && !u.pose && !u.climb && !u.carriedBy && !u.dead && !u.down) pushOut(u);
+  liveTick(dt);
   for (const c of CAMPS){
     if (c.members.every(m => m.dead || m.down || m.jailed != null || !units.includes(m))){
       c.timer += dt;
@@ -2913,7 +3111,7 @@ const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readS
 const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -2972,12 +3170,12 @@ function newSquad(d){
 function start(data, slot, draft){
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
   G.slot = slot || G.slot || 1;
-  Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, floorView:'auto', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
+  Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, liveSaved:null, floorView:'auto', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
   PW.batt = 30; MACH.forEach(m => { m.inv = {}; m.prog = 0; m.n = 0; m.own = {}; if (m.T.kind === 'vault') stockVault(m); });
   crates.forEach(k => { k.open = 0; k.mesh.scale.set(1,1,1); });
   if (data){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
-    G.cityKnown = !!data.cityKnown;
+    G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null;
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
     if (typeof data.batt === 'number') PW.batt = clamp(data.batt, 0, MT.bank.kwh);
@@ -3008,7 +3206,7 @@ function start(data, slot, draft){
   if (data && Array.isArray(data.candidates)) G.candidates = data.candidates;
   else for (let i=0;i<3;i++) G.candidates[i] = rollRecruit();
   Object.values(PLACES).forEach(q => { q.unit = null; q.fig.g.visible = true; }); Object.values(NPCS).forEach(n => { n.unit = null; n.fig.g.visible = true; });
-  initWps(); syncPatrons(); spawnGuards(); spawnCivils(); spawnCity(); CAMPS.forEach(spawnCamp);
+  initWps(); syncPatrons(); spawnGuards(); spawnCivils(); spawnCity(); CAMPS.forEach(spawnCamp); spawnLive();
   bld('home').label = G.owned ? 'Sua casa' : 'Casa à venda';
   selected.add(squad()[0].id);
   cam.tx = squad()[0].x; cam.tz = squad()[0].z; cam.x = cam.tx; cam.z = cam.tz; cam.follow = false; streamWorld(true);
@@ -3380,7 +3578,7 @@ Object.assign(GREET, {
   cposto:['Em Pedralva vale a lei da guarda. Não mexa com morador.','Veio pagar fiança ou só passar o tempo?','Dois portões e muitos olhos. Comporte-se.']});
 const CITY_HINT = 'Pedralva? Uma cidade de mineradores entre as rochas, bem a sudeste, longe daqui. Muralha própria, guarda própria e preços diferentes. A pé é caminho longo: leve comida e curativos, tem bandido pelo caminho e a noite fecha tudo.';
 const CITY_NEWS = ['A forja paga mais pelo minério do que a vila.','Comida e curativo custam mais caro aqui: tudo chega de longe.','A guarda de Pedralva vigia os dois portões dia e noite.','Bandidos rondam o caminho até a vila. Ninguém viaja desprevenido.','A mina nunca para, nem de noite.'];
-const CITY_RUMORS = ['Há veios de ferro e cobre dentro dos muros, bem junto da boca da mina.','Não há estrada até a vila. Siga para o noroeste e desvie dos acampamentos.','O chefe Garra-Seca acampa a oeste, perto da vila. Gente forte passa por ele.'];
+const CITY_RUMORS = ['O Capitão Rocha paga bem pela cabeça do Capataz Ferro-Velho, que acampa ao sul de Pedralva.','Há veios de ferro e cobre dentro dos muros, bem junto da boca da mina.','Não há estrada até a vila. Siga para o noroeste e desvie dos acampamentos.','O chefe Garra-Seca acampa a oeste, perto da vila. Gente forte passa por ele.'];
 function discoverCity(){ if (G.cityKnown) return; G.cityKnown = true; log('Pedralva, a cidade mineradora, foi marcada no mapa. Toque no ícone dela no minimapa para enviar o grupo a pé.', GOLD); }
 function travelCity(){
   const able = squad().filter(standing); if (!able.length) return;
@@ -3622,7 +3820,7 @@ function status(u){
   if (u.down) return 'Inconsciente';
   if (u.climb) return 'Na escada';
   if (u.pose) return u.pose === 'sleep' ? 'Dormindo' : 'Sentado';
-  const o = u.order; if (!o) return u.hunger <= 0 ? 'Faminto' : u.hold ? 'Em posição' : u.passive ? 'Passivo' : 'Parado';
+  const o = u.order; if (!o) return u.hunger <= 0 ? 'Faminto' : u.sick > 0 ? 'Com febre' : u.hold ? 'Em posição' : u.passive ? 'Passivo' : 'Parado';
   return {move:'Andando',attack:'Lutando',mine:'Minerando',loot:'Saqueando',visit:'Indo conversar',sit:'Indo sentar',sleep:'Indo dormir',train:'Treinando',jail:'Prendendo'}[o.type] || 'Ocupado';
 }
 const setText = (el,t) => { if (el.textContent !== t) el.textContent = t; };
@@ -3755,7 +3953,7 @@ function placeCamera(){
   cam.f = [-s*cp, -sp, -c*cp]; cam.r = [c, 0, -s]; cam.u = [-s*sp, cp, -c*sp];
   cam.foc = cam.h/2 / Math.tan(48*Math.PI/360);
   camera.position.set(cam.px,cam.py,cam.pz); camera.lookAt(cam.x,1+cam.gy,cam.z);
-  const vw = Q.view*(introOn ? .55 : 1); scene.fog.near = d+36*vw; scene.fog.far = d+140*vw;
+  const vw = Q.view*(introOn ? .55 : 1); scene.fog.near = d+36*vw*(1-.92*STORM); scene.fog.far = d+140*vw*(1-.8*STORM);
   return d;
 }
 function project(x,y,z){
@@ -4067,7 +4265,7 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   // veios e acampamentos
   ores.filter(o => !o.city).forEach(o => { const x = X(o.x), y = X(o.z); g.fillStyle = o.kind==='ferro'?'#e3e8ea':'#58e6c1'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-6); g.lineTo(x+5,y); g.lineTo(x,y+6); g.lineTo(x-5,y); g.closePath(); g.fill(); g.stroke(); });
   LANDMARKS.filter(l => !l.hidden).forEach(l => { const x = X(l.x), y = X(l.z); g.fillStyle = '#d9c9a6'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.4; g.fillRect(x-4,y-4,8,8); g.strokeRect(x-4,y-4,8,8); });
-  CAMPS.forEach(c => { const x = X(c.x), y = X(c.z); g.fillStyle = c.tier===3?'#8a2b7a':c.tier===2?'#a2231a':'#c8442b'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-7); g.lineTo(x+6.5,y+5); g.lineTo(x-6.5,y+5); g.closePath(); g.fill(); g.stroke(); });
+  CAMPS.forEach(c => { const x = X(c.x), y = X(c.z); g.fillStyle = c.tier>=3?'#8a2b7a':c.tier===2?'#a2231a':'#c8442b'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-7); g.lineTo(x+6.5,y+5); g.lineTo(x-6.5,y+5); g.closePath(); g.fill(); g.stroke(); });
   const vg = g.createRadialGradient(150,150,120,150,150,215); vg.addColorStop(0,'rgba(30,18,10,0)'); vg.addColorStop(1,'rgba(30,18,10,.5)'); g.fillStyle = vg; g.fillRect(0,0,300,300);
   g.strokeStyle = 'rgba(20,12,6,.8)'; g.lineWidth = 3; g.strokeRect(1.5,1.5,297,297);
 })();
@@ -4340,7 +4538,7 @@ function frame(now){
   const d = placeCamera();
 
   const light = clamp(.5 - Math.cos(G.time*6.283)*.9, 0, 1);
-  sky.copy(night).lerp(day, light); scene.fog.color.copy(sky);
+  sky.copy(night).lerp(day, light); scene.fog.color.copy(sky); if (STORM > 0) scene.fog.color.lerp(STORM_C, STORM*.75);
   hemi.intensity = .38 + light*.34; sun.intensity = .18 + light*.7;
   const size = clamp(Math.round(d/8)*8, 24, 64), sc = sun.shadow.camera;
   if (sc.right !== size){ sc.left = sc.bottom = -size; sc.right = sc.top = size; sc.updateProjectionMatrix(); Q.dirty = true; }
