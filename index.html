@@ -1512,11 +1512,11 @@ function ruin(x,z,seed,name){
     const mx = fx-.4;
     for (const o of [-2.15,2.15]) put(cube(.9,4.2,.9,0x8c7860,mx-.1,2.1,C.z+o)); put(cube(1.1,.9,5.6,0x5f4d3d,mx-.1,4.4,C.z)); put(cube(.14,.5,2.6,0xd0a23a,mx-.7,4.4,C.z));
     for (const o of [-1.5,1.5]) put(cube(.35,3.6,.35,0x4a301f,mx-.2,1.8,C.z+o*.0+o*1.0+(o>0?-.5:.5)));
-    put(cube(.38,3.4,3.5,0x6a7078,mx+.05,1.7,C.z)); for (const o of [-1.15,0,1.15]) put(cube(.14,3.2,.2,0x4a4f55,mx-.2,1.7,C.z+o));
+    put(cube(.38,3.15,3.5,0x6a7078,mx+.05,1.83,C.z)); for (const o of [-1.15,0,1.15]) put(cube(.14,2.95,.2,0x4a4f55,mx-.2,1.73,C.z+o));
     put(cube(.16,.28,3.6,0x2c2f33,mx-.25,1.5,C.z)); put(cube(.34,.5,.4,0xd0a23a,mx-.35,1.35,C.z+.25)); put(cube(.12,.55,2.2,0xc9402f,mx-.3,3.1,C.z));
     for (const o of [-1.5,1.5]) for (const y of [.5,2.9]) put(cube(.12,.16,.16,0x2c2f33,mx-.3,y,C.z+o));
     blockRect(mx-.2,C.z,1.2,5.6,0);
-    const rl = (mx-C.x-1.2) - 8;
+    const rl = (mx+1.6-C.x) - 8; // os trilhos passam por baixo do portão e entram na mina
     for (const o of [-.45,.45]) fput(cube(rl,.1,.12,0x555b62,C.x+8+rl/2,.1,C.z+o));
     for (let i=0;i<Math.floor(rl/1.2);i++) fput(cube(.2,.08,1.3,0x4a301f,C.x+8.6+i*1.2,.06,C.z));
     for (const [ux,c1] of [[17,0x6e747a],[26,0x3f9a82]]){ const x = C.x+ux; put(cube(1.7,.8,1.1,0x6b4a2c,x,.65,C.z)); put(cube(1.5,.1,1,0x35241a,x,1.05,C.z));
