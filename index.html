@@ -284,6 +284,7 @@ button.slot:hover{background:#2a241b}
     <div id="tools">
       <button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button>
       <button id="rl" aria-label="Girar para a esquerda">⟲</button><button id="rr" aria-label="Girar para a direita">⟳</button>
+      <button id="tu" aria-label="Ver mais de cima" title="PageUp">⤒</button><button id="td" aria-label="Deitar a câmera" title="PageDown">⤓</button>
       <button id="all" title="Tecla G">Todos</button><button id="follow" title="Tecla F">Seguir</button>
       <button id="floor" title="Tecla V">Andar</button><button id="menu" aria-label="Menu">Menu</button><button id="full" hidden>Tela cheia</button>
     </div>
@@ -300,7 +301,7 @@ button.slot:hover{background:#2a241b}
     <div class="imenu" id="imenu"></div>
   </div>
   <p class="itag">Um deserto sem herói escolhido. Minere, comercie, recrute gente, apanhe, levante mais forte e sobreviva do seu jeito.</p>
-  <p class="ihint">WASD move a câmera · Q/E giram · rolagem dá zoom · Espaço pausa.<br>No toque: um dedo move, dois dedos dão zoom e giram.</p>
+  <p class="ihint">WASD move a câmera · Q/E giram · PageUp/PageDown inclinam · rolagem dá zoom · Espaço pausa.<br>No toque: um dedo move, dois dedos dão zoom, giram e (para cima/baixo) inclinam.</p>
   <div id="imus" hidden>♪ toque na tela para ligar a música</div>
   <div class="idust" aria-hidden="true"><i style="--s:2px;--t:14s;--d:-0s;--y:-6vh;top:12vh"></i><i style="--s:5px;--t:19s;--d:-7s;--y:-1vh;top:25vh"></i><i style="--s:4px;--t:24s;--d:-14s;--y:4vh;top:38vh"></i><i style="--s:3px;--t:17s;--d:-1s;--y:-3vh;top:51vh"></i><i style="--s:2px;--t:22s;--d:-8s;--y:2vh;top:64vh"></i><i style="--s:5px;--t:15s;--d:-15s;--y:-5vh;top:77vh"></i><i style="--s:4px;--t:20s;--d:-2s;--y:0vh;top:14vh"></i><i style="--s:3px;--t:25s;--d:-9s;--y:5vh;top:27vh"></i><i style="--s:2px;--t:18s;--d:-16s;--y:-2vh;top:40vh"></i><i style="--s:5px;--t:23s;--d:-3s;--y:3vh;top:53vh"></i><i style="--s:4px;--t:16s;--d:-10s;--y:-4vh;top:66vh"></i><i style="--s:3px;--t:21s;--d:-17s;--y:1vh;top:79vh"></i><i style="--s:2px;--t:14s;--d:-4s;--y:-6vh;top:16vh"></i><i style="--s:5px;--t:19s;--d:-11s;--y:-1vh;top:29vh"></i><i style="--s:4px;--t:24s;--d:-18s;--y:4vh;top:42vh"></i><i style="--s:3px;--t:17s;--d:-5s;--y:-3vh;top:55vh"></i></div></div>
   <div id="modal" class="modal"><div id="card" class="card panel"></div></div>
@@ -3379,7 +3380,7 @@ const dollSvg = u => `<svg class="doll" viewBox="0 0 44 72" role="img" aria-labe
 
 /* ================= Janelas ================= */
 const HELP = [
-  ['Controles', '<ul><li><b>Selecionar:</b> clique no personagem ou no retrato. Arraste para selecionar vários (mouse). Shift soma à seleção.</li><li><b>Dar ordens:</b> clique no chão para andar, num inimigo para atacar, num veio para minerar, num caído ou numa caixa para saquear.</li><li><b>Segurar em alguém:</b> segure o dedo num morador, guarda ou lojista para escolher: Curar, ver o Inventário (e pegar itens, o que é roubo se um guarda vir) ou Atacar. Um toque simples neles não faz nada.</li><li><b>Aliados:</b> com alguém selecionado, segure o dedo (ou o botão do mouse) sobre outro personagem para Curar ou Carregar quem está caído. Depois toque no chão para levá-lo; para largar, segure de novo sobre ele.</li><li><b>Câmera:</b> WASD ou setas movem, Q/E giram, rolagem dá zoom, botão direito ou do meio arrastando gira e inclina. No toque: um dedo move, dois dedos dão zoom e giram.</li><li><b>Atalhos:</b> Espaço pausa, 1 2 3 mudam a velocidade, I inventário, C atributos, G seleciona todos, F segue, H usa curativo, V muda o andar.</li></ul>'],
+  ['Controles', '<ul><li><b>Selecionar:</b> clique no personagem ou no retrato. Arraste para selecionar vários (mouse). Shift soma à seleção.</li><li><b>Dar ordens:</b> clique no chão para andar, num inimigo para atacar, num veio para minerar, num caído ou numa caixa para saquear.</li><li><b>Segurar em alguém:</b> segure o dedo num morador, guarda ou lojista para escolher: Curar, ver o Inventário (e pegar itens, o que é roubo se um guarda vir) ou Atacar. Um toque simples neles não faz nada.</li><li><b>Aliados:</b> com alguém selecionado, segure o dedo (ou o botão do mouse) sobre outro personagem para Curar ou Carregar quem está caído. Depois toque no chão para levá-lo; para largar, segure de novo sobre ele.</li><li><b>Câmera:</b> WASD ou setas movem, Q/E giram, PageUp/PageDown inclinam (ou os botões ⤒ ⤓), rolagem dá zoom, botão direito ou do meio arrastando gira e inclina. No toque: um dedo move, dois dedos dão zoom e giram, e arrastados juntos para cima ou para baixo inclinam.</li><li><b>Atalhos:</b> Espaço pausa, 1 2 3 mudam a velocidade, I inventário, C atributos, G seleciona todos, F segue, H usa curativo, V muda o andar.</li></ul>'],
   ['Vila, comércio e lei', '<ul><li><b>Negociar:</b> clique no comerciante ou dentro da loja. A pessoa entra, conversa e abre a troca. Toque duas vezes num item para comprar ou vender (no mouse, também dá para arrastar).</li><li><b>Casas:</b> clique na escada, numa cama ou numa cadeira. O botão Andar escolhe o piso que você vê. Camas alugadas valem até o meio-dia; compre a casa a sudoeste para dormir de graça.</li><li><b>Muralha:</b> clique na rampa (por dentro da vila) para subir ao topo do muro.</li><li><b>Moradores:</b> cada um tem rotina: trabalha de dia, almoça e se diverte no bar ou na praça, e dorme em casa. Segure o dedo neles e escolha Falar: as respostas mudam com a hora, o que estão fazendo e as notícias da vila.</li><li><b>Lei da vila:</b> o que está nas máquinas é da vila. Pegar é roubo (o item fica marcado) e agredir moradores também. Se um guarda ver, ele bate até o personagem desmaiar e o leva preso. Pague a fiança ao Sargento Brás no posto ou espere a pena; cada reincidência aumenta os dois.</li><li><b>Máquinas:</b> clique numa turbina, no banco de baterias, na estufa ou na perfuratriz para ver o estado e a taxa (Alta, Média ou Baixa). As que produzem itens têm um depósito: pegue e guarde itens como numa mochila. O vento muda; as baterias acendem a vila à noite.</li><li><b>Depósito:</b> clique num armário para ver o inventário (cabe muita coisa) ou no cofre para o dinheiro. O Zeca, o carregador, leva para lá o que as máquinas produzem. Pegar de lá é roubo grave.</li><li><b>Treino:</b> no 2º andar do posto há bonecos de treino: toque num para melhorar a habilidade da arma que o personagem usa (até 40).</li></ul>'],
   ['Combate e sobrevivência', '<ul><li><b>Combate:</b> quem erra o golpe pode ter sido esquivado (pernas e agilidade) ou bloqueado (braços e defesa). Golpes feios num membro já destruído podem deixar sequela permanente, que nem tala nem cura tiram. A cirurgia alivia parte delas.</li></ul><p>Quem chega a zero de vida desmaia; se não estiver sangrando, se recupera sozinho. Ferimentos fundos sangram até alguém aplicar um curativo (a Medicina de quem trata faz diferença), e quem sangra caído pode morrer. Bandidos roubam quem está caído; carniceiros podem matar. O mapa é grande (500 m): há acampamentos, veios e ruínas com caixas ricas além do deserto próximo, e só a parte perto da câmera é desenhada. Quando saqueadores chegam perto dos portões ou entram na vila, os guardas os atacam na hora, prendem nas celas e confiscam o que carregam; no fim da pena são soltos fora dos muros. A cidade tem guardas e cura mais rápido.</p>'],
 ];
@@ -3398,7 +3399,8 @@ function title(){
   $('modal').hidden = true; $('intro').hidden = false; document.body.classList.add('intro'); introOn = true;
   Object.assign(cam, {x:0, z:-2, tx:0, tz:-2, d:30, td:30, pitch:.2, tpitch:.2}); SFX.music(true);
 }
-function hideIntro(){ SFX.music(false); introOn = false; $('intro').hidden = true; document.body.classList.remove('intro'); }
+function hideIntro(){ SFX.music(false); introOn = false; cam.tpitch = .92; cam.td = 32; // a câmera baixa da tela inicial volta ao ângulo de jogo
+  $('intro').hidden = true; document.body.classList.remove('intro'); }
 function help(){ openWin('help'); }
 const head = (name, sub, face) => `<div class="whead">${face}<div><h2>${name}</h2><small>${sub}</small></div><button data-a="close" aria-label="Fechar">✕</button></div>`;
 const tabs = list => '<div class="tabs">' + list.map(u => `<button data-a="who" data-id="${u.id}"${u.id===ui.who?' class="on"':''}>${u.name}</button>`).join('') + '</div>';
@@ -4218,7 +4220,8 @@ function holdFire(){
   openUmenu(t,drag.x,drag.y);
 }
 const pos = e => { const r = over.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; };
-function pair(){ const [a,b] = [...ptr.values()]; return {d:Math.hypot(b.x-a.x,b.y-a.y), a:Math.atan2(b.y-a.y,b.x-a.x)}; }
+function pair(){ const [a,b] = [...ptr.values()]; return {d:Math.hypot(b.x-a.x,b.y-a.y), a:Math.atan2(b.y-a.y,b.x-a.x), cy:(a.y+b.y)/2}; }
+const PITCH_MIN = .3, PITCH_MAX = 1.54, tilt = dv => cam.tpitch = clamp(cam.tpitch + dv, PITCH_MIN, PITCH_MAX);
 over.addEventListener('pointerdown', e=>{
   if (!G.running) return;
   e.preventDefault(); over.setPointerCapture(e.pointerId); closeUmenu();
@@ -4234,6 +4237,7 @@ over.addEventListener('pointermove', e=>{
     const n = pair();
     if (n.d > 20 && two.d > 20) zoom(two.d/n.d);
     cam.tyaw -= Math.atan2(Math.sin(n.a-two.a), Math.cos(n.a-two.a));
+    tilt((n.cy-two.cy)*.005); // os dois dedos juntos para cima/baixo inclinam a câmera
     two = n; return;
   }
   if (!drag || drag.id !== e.pointerId) return;
@@ -4243,7 +4247,7 @@ over.addEventListener('pointermove', e=>{
       const a = groundAt(drag.lx,drag.ly), b = groundAt(p.x,p.y);
       if (a && b){ cam.follow = false; const dx = clamp(a.x-b.x,-15,15), dz = clamp(a.z-b.z,-15,15); cam.tx += dx; cam.tz += dz; cam.x += dx; cam.z += dz; placeCamera(); }
     } else if (drag.button === 0) boxSel = {x:drag.x, y:drag.y, x2:p.x, y2:p.y};
-    else { cam.tyaw -= (p.x-drag.lx)*.006; cam.tpitch = clamp(cam.tpitch + (p.y-drag.ly)*.005, .45, 1.54); }
+    else { cam.tyaw -= (p.x-drag.lx)*.006; tilt((p.y-drag.ly)*.005); }
   }
   drag.lx = p.x; drag.ly = p.y;
 });
@@ -4271,7 +4275,7 @@ addEventListener('keydown', e=>{
   if (!G.running) return;
   if (!$('modal').hidden){ if (e.code === 'Escape' || (e.code === 'KeyI' && ui.view === 'inv') || (e.code === 'KeyC' && ui.view === 'stats')) closeModal(); return; }
   if ((e.code === 'KeyI' || e.code === 'KeyC') && chosen()[0]) return openWin(e.code === 'KeyI' ? 'inv' : 'stats', {who:chosen()[0].id});
-  if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+  if (/^(Arrow|Space|Page)/.test(e.code)) e.preventDefault();
   keys[e.code] = true; if (e.repeat) return;
   if (e.code === 'Space') setSpeed(G.speed ? 0 : G.last || 1);
   if (e.code === 'Digit1') setSpeed(1);
@@ -4287,6 +4291,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const click = (id,fn) => $(id).addEventListener('click', e => { fn(); e.currentTarget.blur(); });
 click('zin', ()=>zoom(.75)); click('zout', ()=>zoom(1.33));
 click('rl', ()=>cam.tyaw += .5); click('rr', ()=>cam.tyaw -= .5);
+click('tu', ()=>tilt(.14)); click('td', ()=>tilt(-.14));
 if (document.fullscreenEnabled){ $('ifull').hidden = false; if (matchMedia('(pointer:coarse)').matches) $('full').hidden = false; }
 const toggleFull = async () => { try {
   if (document.fullscreenElement){ await document.exitFullscreen(); return; }
@@ -4597,6 +4602,8 @@ function frame(now){
     cam.follow = false; const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
     cam.tx += (ix*c - iz*s)*pan; cam.tz += (-ix*s - iz*c)*pan;
   }
+  if (keys.PageUp) tilt(1.1*dt);
+  if (keys.PageDown) tilt(-1.1*dt);
   if (keys.KeyQ) cam.tyaw += 1.8*dt;
   if (keys.KeyE) cam.tyaw -= 1.8*dt;
   if (cam.follow){ const l = chosen().length ? chosen() : squad(); if (l.length){ cam.tx = l.reduce((s,u)=>s+u.x,0)/l.length; cam.tz = l.reduce((s,u)=>s+u.z,0)/l.length; } }
