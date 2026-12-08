@@ -17,6 +17,7 @@ Jogo 3D de mundo aberto, visto de cima e inspirado em Kenshi. Você comanda um p
 - **Ruínas com história:** cada uma das seis ruínas tem um texto ao chegar perto, um guardião (chefe bandido, ninho de escorpiões ou matilha de chacais) e um Baú antigo com equipamento de qualidade alta, que abre uma única vez.
 - **Novos inimigos:** escorpiões-do-deserto (o veneno causa sangramento), chacais em matilha e o Capataz Ferro-Velho, que acampa ao sul de Pedralva e rende recompensa do Capitão Rocha.
 - **Sons novos:** alarme, baú, fanfarra da feira, buzina da caravana, uivo e vento forte na tempestade.
+- **Reforço:** guarda atacado por bicho ou bandido chama até 3 colegas por perto.
 - **Desempenho automático:** se a qualidade já está no mínimo e o jogo ainda engasga, as texturas de areia e ferrugem se desligam sozinhas e voltam quando há folga.
 - **Teste visual:** `THREE_PATH=/caminho/three.min.js node tests/visual-check.js` compara cenas-chave com as imagens de `tests/baseline` (use `--update` para regravar).
 - **Qualidade dos itens:** armas e armaduras têm cinco graus (Comum, Boa, Fina, Excelente, Obra-prima), com borda colorida. Quanto melhor, maior o dano ou a proteção, mais raro e mais caro. As lojas sorteiam versões melhores a cada dia (a forja do Pedralva tem mais sorte), e bandidos fortes, como o chefe, carregam equipamento bom que dá para saquear.

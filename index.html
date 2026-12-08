@@ -2342,7 +2342,7 @@ class Mixer extends AR.AudioProcessor {
   get output(){ return this._out; }
 }
 const SFX = (() => {
-  let ac = null, engine = null, mix = null, dest = null, nb = null, wind = null, crickets = null, on = true; const last = {};
+  let ac = null, engine = null, mix = null, dest = null, nb = null, wind = null, crickets = null, on = true; const last = {}, recent = [];
   const VOL = [1,.7,.4,0], vol = {effects:1, ambience:1}, MASTER = .55;
   try { on = localStorage.getItem('ferrugem-som') !== '0'; for (const k in vol){ const v = parseFloat(localStorage.getItem('ferrugem-vol-'+k)); if (VOL.includes(v)) vol[k] = v; } } catch(e){}
   function ctx(){
@@ -2408,13 +2408,27 @@ const SFX = (() => {
     play(name, x, z){
       if (!on || !ac || ac.state !== 'running') return;
       const dx = (x === undefined ? cam.x : x) - cam.x, dz = (z === undefined ? cam.z : z) - cam.z, v = 1 - Math.hypot(dx,dz)/48; if (v <= 0) return;
-      const now = ac.currentTime; if (now - (last[name]||0) < .06) return; last[name] = now;
+      const now = ac.currentTime; if (now - (last[name]||0) < .09) return; last[name] = now;
+      // no máximo 7 sons por meio segundo no total: briga grande não pode encher o áudio de nós
+      while (recent.length && now - recent[0] > .5) recent.shift(); if (recent.length >= 7) return; recent.push(now);
       try { dest = place(v, clamp((dx*Math.cos(cam.yaw) - dz*Math.sin(cam.yaw))/22, -.85, .85)); SND[name](v*v); } catch(e){}
     }
   };
 })();
 addEventListener('pointerdown', () => SFX.unlock(), {once:false, passive:true});
 addEventListener('keydown', () => SFX.unlock(), {passive:true});
+// guarda atacado chama os colegas por perto: quem está livre vai ajudar
+function rally(v, foe){
+  const now = performance.now(); if (foe.rallyAt && now - foe.rallyAt < 2500) return; foe.rallyAt = now;
+  let n = 0;
+  for (const g of units){
+    if (g === v || g.team !== 'guard' || !standing(g) || g.floor !== v.floor || g.jailed != null || dist(g,v) > 38) continue;
+    if (g.order && (g.order.type === 'attack' || g.order.type === 'jail')) continue;
+    if (g.home && dist(foe,g.home) > 70) continue;
+    order(g,{type:'attack',id:foe.id,auto:true}); if (++n >= 3) break;
+  }
+  if (n && v.team === 'guard') pop(v,'ajuda!','#ffd08a');
+}
 function strike(a,b){
   a.swing = 1; a.combatT = 6; b.combatT = 6;
   if (a.team === 'player' && b.team === 'civil') crime(a, 1, 'agressão', false, b);
@@ -2449,6 +2463,7 @@ function strike(a,b){
     if (was < .08 && b.bleed >= .1){ pop(b,'sangrando','#ff6a55'); if (b.team==='player') log(b.name+' está sangrando! Use um curativo.', BAD); }
   }
   gain(a,'atk',.4); gain(b,'tough',.25); gain(b,'def',.12);
+  if (b.team === 'guard' && (a.team === 'beast' || a.team === 'bandit') && standing(a)) rally(b,a);
   if (b.hp <= -b.max*.6) die(b);
   else if (b.hp <= 0 && !b.down) knock(b);
   else if (!b.down && (limb(b,0) < .2 || limb(b,1) < .1)){ pop(b,'nocaute','#ffd08a'); knock(b); } // golpe forte na cabeça ou no peito
