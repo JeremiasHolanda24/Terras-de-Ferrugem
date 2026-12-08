@@ -4320,7 +4320,7 @@ try {
 function applyQuality(){
   const custom = Q.mode === 'custom', dpr = window.devicePixelRatio||1, L = custom ? {pr:Math.min(dpr*Q.res, 2.5), shadow:Q.sh} : LEVELS[Q.level];
   renderer.setPixelRatio(custom ? L.pr : Math.min(dpr, L.pr) * (Q.mode === 'auto' ? Q.scale : 1)); renderer.setSize(cam.w,cam.h);
-  sun.castShadow = L.shadow > 0 && !Q.noSh;
+  sun.castShadow = L.shadow > 0 && !Q.noSh && !Q.farSh;
   if (L.shadow && sun.shadow.mapSize.x !== L.shadow){
     sun.shadow.mapSize.set(L.shadow,L.shadow);
     if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; }
@@ -4563,6 +4563,8 @@ function frame(now){
   const light = clamp(.5 - Math.cos(G.time*6.283)*.9, 0, 1);
   sky.copy(night).lerp(day, light); scene.fog.color.copy(sky); if (STORM > 0) scene.fog.color.lerp(STORM_C, STORM*.75);
   hemi.intensity = .38 + light*.34; sun.intensity = .18 + light*.7;
+  // com a câmera bem alta a sombra mal aparece e custa um desenho a mais da cena inteira: desliga (com folga para não ficar alternando)
+  if (!Q.farSh && d > 78 || Q.farSh && d < 66){ Q.farSh = !Q.farSh; applyQuality(); }
   const size = clamp(Math.round(d/8)*8, 24, 64), sc = sun.shadow.camera;
   if (sc.right !== size){ sc.left = sc.bottom = -size; sc.right = sc.top = size; sc.updateProjectionMatrix(); Q.dirty = true; }
   // sombras: refeitas a cada 2 quadros no nível alto e a cada 3 nos demais (a posição dos personagens acompanha o quadro, só a sombra atrasa um pouco)
