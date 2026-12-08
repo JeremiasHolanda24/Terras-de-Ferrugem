@@ -381,6 +381,8 @@ function detailTexture(){
   return t;
 }
 const TEXU = {uOn:{value:1}, uDetail:{value:detailTexture()}};
+// textura de detalhe: desligada pelo usuário, pela qualidade automática ou com a câmera bem alta (de longe ela não se vê e custa caro)
+function texOn(){ TEXU.uOn.value = (Q.noTex || Q.autoTex || Q.farTex) ? 0 : 1; }
 // o material do cenário: a cor de cada peça continua a mesma, a textura entra por cima pela posição no mundo
 function worldMaterial(local){
   const m = new THREE.MeshLambertMaterial({vertexColors:true});
@@ -1520,10 +1522,10 @@ function ruin(x,z,seed,name,ri){
       [-1.2,5.3,-4.2,3.9,2],[-1.0,5.6,0,4.3,0],[-1.2,5.3,4.2,3.9,3],[-.4,7.7,-6,4.4,1],[-.2,8.1,-1.8,4.6,2],[-.4,7.7,3.2,4.4,0],[.2,7.4,7,4,3],
       [1.2,10.4,-3,4.2,3],[1.5,10.8,1.8,4.4,1],[.6,9.6,-8.2,3.4,0],[2.6,6,-9,3.8,2],[2.6,6,9,3.8,1],[3,2.6,-9.4,3.6,3],[3,2.6,9.4,3.6,0]];
     for (const [rx,ry,rz,sz,ci] of RK) put(part(ROCK,ROCKC[ci],X0+rx,ry,C.z+rz,sz*(.9+rc()*.25),sz*(.8+rc()*.3),sz*(.9+rc()*.25),rc()*.4,rc()*6,rc()*.4));
-    for (let i=0;i<34;i++){ const t = i/33, rz = (t-.5)*2*10.5, top = 1-Math.abs(t-.5)*1.5, ry = 2.2+rc()*7.5*top+(i%3)*.6, rx = -1.4+rc()*5.2, sz = 3+rc()*2.2; // enchimento: sem frestas entre os blocos
+    for (let i=0;i<16;i++){ const t = i/15, rz = (t-.5)*2*10.5, top = 1-Math.abs(t-.5)*1.5, ry = 2.6+rc()*7*top+(i%3)*.7, rx = -1.2+rc()*4.6, sz = 4.4+rc()*2.2; // enchimento: sem frestas entre os blocos
       put(part(ROCK,ROCKC[i%4],X0+rx,ry,C.z+rz,sz*(.9+rc()*.3),sz*(.85+rc()*.3),sz*(.9+rc()*.3),rc()*.4,rc()*6,rc()*.4)); }
-    for (let i=0;i<26;i++){ const t = i/25, rz = (t-.5)*2*10.6, top = 1-Math.abs(t-.5)*1.4; // fundos e laterais do morro, sem buracos
-      for (const [bx,hy] of [[4.6,.9],[6.4,.45]]) put(part(ROCK,ROCKC[(i+(bx>5?1:0))%4],X0+bx+rc()*.8,1.6+rc()*1.2+hy*8*top*(.6+rc()*.4),C.z+rz+(rc()-.5)*1.4,4+rc()*1.8,3.6+rc()*1.8,4+rc()*1.8,rc()*.4,rc()*6,rc()*.4)); }
+    for (let i=0;i<7;i++){ const t = i/6, rz = (t-.5)*2*10.4, top = 1-Math.abs(t-.5)*1.2; // fundos e laterais: poucas pedras enormes em vez de dezenas pequenas
+      for (const [bx,hy] of [[4.4,.95],[6.8,.5]]) put(part(ROCK,ROCKC[(i+(bx>5?1:0))%4],X0+bx+rc()*.8,2.4+rc()*1.2+hy*8.5*top*(.65+rc()*.35),C.z+rz+(rc()-.5)*1.2,7+rc()*2.2,6.2+rc()*2.2,7+rc()*2.2,rc()*.4,rc()*6,rc()*.4)); }
     for (const sg of [-1,1]) for (let k=0;k<6;k++) put(part(ROCK,ROCKC[(k+sg+2)%4],X0-1.5+k*1.5,1.4+rc()*2.2,C.z+sg*(10.8+rc()*1.2),3+rc()*1.2,3+rc()*1.4,3+rc()*1.2,0,rc()*6));
     for (let i=0;i<7;i++) put(part(ROCK,ROCKC[(i+2)%4],X0+3.4+rc()*1.4,12.2+rc()*.6,C.z-5+i*1.7,3.2+rc(),2.4+rc(),3.2+rc(),0,rc()*6));
     for (const sg of [-1,1]) for (let k=0;k<3;k++) put(part(ROCK,ROCKC[(k+1)%4],fx+.2+k*.9,.5,C.z+sg*(10.6+k*.9),.9+rc()*.7,.7+rc()*.5,.9+rc()*.7,0,rc()*6));
@@ -1562,12 +1564,12 @@ function ruin(x,z,seed,name,ri){
   fput(part(DISC12,0x7d6b55,C.x,.11,C.z,8,8,1,-Math.PI/2)); fput(part(DISC12,0xb09a7c,C.x,.14,C.z,7,7,1,-Math.PI/2));
   for (const [u,v] of [[-3.4,-3.9],[3.4,-3.9],[-3.4,3.9],[3.4,3.9],[-3.4,-24],[3.4,-24],[-3.4,24],[3.4,24],[-26,-3.9],[-26,3.9],[24,-3.9],[24,3.9]]){ lampPost(C.x+C.u0+u,C.z+v); put(cube(.5,.35,.5,0x4a4f55,C.x+u,.18,C.z+v)); }
   // as rochas em volta: altas a leste e ao sul, mais baixas junto às entradas (que ficam livres)
-  for (let i=0;i<90;i++){
+  for (let i=0;i<56;i++){
     const a = rc()*6.283, ca = Math.cos(a), sa = Math.sin(a), edge = R/Math.max(Math.abs(ca),Math.abs(sa)), dd = edge+5+rc()*(i%3 ? 10 : 18);
     const x = C.x+ca*dd, z = C.z+sa*dd, u = x-C.x, v = z-C.z;
     if (dd < edge+7) continue;
     if ((v < 0 && Math.abs(u) < 9 && v > -R-34) || (u < 0 && Math.abs(v) < 9 && u > -R-34)) continue;
-    const sz = (2.4+rc()*3.6)*((u > 0 || v > 0) ? 1.15 : 1);
+    const sz = (3.2+rc()*4.2)*((u > 0 || v > 0) ? 1.15 : 1);
     put(part(ROCK,ROCKC[(rc()*4)|0],x,sz*.5,z,sz,sz*(.7+rc()*.5),sz*(.8+rc()*.4),0,rc()*6)); blockRect(x,z,sz*1.5,sz*1.5,.1);
   }
   for (let i=0;i<7;i++){ const x = C.x+R+16+rc()*12, z = C.z-R+rc()*(2*R+10), sz = 6.5+rc()*3;
@@ -1582,8 +1584,8 @@ for (let cz=0; cz<CHN; cz++) for (let cx=0; cx<CHN; cx++){
   if (cx >= 3 && cx <= CHN-4 && cz >= 3 && cz <= CHN-4) continue; // miolo
   const r = mulberry(cx*7919 + cz*104729 + 13), x0 = -H+cx*CHS, z0 = -H+cz*CHS, c = getChunk(cx,cz);
   const spot = (m=2) => { for (let k=0;k<8;k++){ const x = x0+m+r()*(CHS-2*m), z = z0+m+r()*(CHS-2*m); if (!clearAreas.some(a => Math.hypot(x-a.x,z-a.z) < a.r)) return {x,z}; } return null; };
-  for (let i=0;i<13;i++){ const q = spot(); if (!q) continue;
-    const big = i%7===0, sz = big ? 3+r()*3 : .5+r()*1.3;
+  for (let i=0;i<9;i++){ const q = spot(); if (!q) continue;
+    const big = i%4===0, sz = big ? 3+r()*3 : .5+r()*1.3;
     put(part(ROCK,0x8f6244,q.x,sz*.4,q.z,sz,sz*(.6+r()*.7),sz,0,r()*6)); if (sz > .9) blockRect(q.x,q.z,sz*1.4,sz*1.4,.1); }
   for (let i=0;i<4;i++){ const q = spot(); if (!q) continue;
     put(part(DRY_TRUNK,0x5a4030,q.x,1.2,q.z)); put(part(DRY_BRANCH,0x5a4030,q.x+.35,2,q.z,1,1,1,0,r()*6,-.8)); blockRect(q.x,q.z,.5,.5,.1); }
@@ -3742,7 +3744,7 @@ const onAct = e=>{
     if (a.startsWith('fps-')) Q.fps = a === 'fps-1';
     else if (a.startsWith('shadows-')){ Q.noSh = a === 'shadows-0'; applyQuality(); }
     else if (a.startsWith('names-')) Q.labels = a === 'names-1';
-    else if (a.startsWith('tex-')){ Q.noTex = a === 'tex-0'; TEXU.uOn.value = Q.noTex ? 0 : 1; }
+    else if (a.startsWith('tex-')){ Q.noTex = a === 'tex-0'; texOn(); }
     else if (a.startsWith('set-')){ const [,k,v] = a.split('-');
       if (k === 'res') Q.res = Number(v); else if (k === 'sh') Q.sh = Number(v); else if (k === 'view') Q.view = Number(v);
       applyQuality(); Q.dirty = true; }
@@ -4351,8 +4353,8 @@ function measure(raw){
   const floorL = ms > 34 ? 0 : 1;
   // no mínimo de resolução e sombra, se ainda engasga, desliga as texturas (o detalhe de areia e ferrugem é o que mais pesa); volta com folga grande
   if (!Q.noTex){
-    if (!Q.autoTex && Q.level === 0 && Q.scale <= .8 && ms > b*1.5){ Q.autoTex = true; Q.texGood = 0; TEXU.uOn.value = 0; Q.good = 0; Q.hold = 6; Q.dirty = true; return; }
-    if (Q.autoTex){ if (ms < b*.6){ if (++Q.texGood >= 6){ Q.autoTex = false; Q.texGood = 0; TEXU.uOn.value = 1; Q.hold = 6; Q.dirty = true; } } else Q.texGood = 0; }
+    if (!Q.autoTex && Q.level === 0 && Q.scale <= .8 && ms > b*1.5){ Q.autoTex = true; Q.texGood = 0; texOn(); Q.good = 0; Q.hold = 6; Q.dirty = true; return; }
+    if (Q.autoTex){ if (ms < b*.6){ if (++Q.texGood >= 6){ Q.autoTex = false; Q.texGood = 0; texOn(); Q.hold = 6; Q.dirty = true; } } else Q.texGood = 0; }
   }
   if (ms > b*1.25 && (Q.scale > .8 || (Q.level > floorL && ms > 20))){
     if (Q.scale > .8) Q.scale = Math.max(.8, Q.scale - (ms > b*2 ? .2 : .1));
@@ -4568,6 +4570,7 @@ function frame(now){
   hemi.intensity = .38 + light*.34; sun.intensity = .18 + light*.7;
   // com a câmera bem alta a sombra mal aparece e custa um desenho a mais da cena inteira: desliga (com folga para não ficar alternando)
   if (!Q.farSh && d > 78 || Q.farSh && d < 66){ Q.farSh = !Q.farSh; applyQuality(); }
+  if (!Q.farTex && d > 58 || Q.farTex && d < 50){ Q.farTex = !Q.farTex; texOn(); }
   const size = clamp(Math.round(d/8)*8, 24, 64), sc = sun.shadow.camera;
   if (sc.right !== size){ sc.left = sc.bottom = -size; sc.right = sc.top = size; sc.updateProjectionMatrix(); Q.dirty = true; }
   // sombras: refeitas a cada 2 quadros no nível alto e a cada 3 nos demais (a posição dos personagens acompanha o quadro, só a sombra atrasa um pouco)
