@@ -3953,7 +3953,8 @@ function placeCamera(){
   cam.f = [-s*cp, -sp, -c*cp]; cam.r = [c, 0, -s]; cam.u = [-s*sp, cp, -c*sp];
   cam.foc = cam.h/2 / Math.tan(48*Math.PI/360);
   camera.position.set(cam.px,cam.py,cam.pz); camera.lookAt(cam.x,1+cam.gy,cam.z);
-  const vw = Q.view*(introOn ? .55 : 1); scene.fog.near = d+36*vw*(1-.92*STORM); scene.fog.far = d+140*vw*(1-.8*STORM);
+  const vw = Q.view*(introOn ? .55 : 1); const zt = clamp((d-30)/70,0,1); // de longe, desenha menos além do ponto de foco
+  scene.fog.near = d+(36-14*zt)*vw*(1-.92*STORM); scene.fog.far = d+(140-80*zt)*vw*(1-.8*STORM);
   return d;
 }
 function project(x,y,z){
