@@ -4448,8 +4448,10 @@ function animate(dt){
     // fora da vista (adormecido ou além da neblina): sai do grafo da cena, sem custo de matriz nem de desenho
     const ddx = u.x-cam.x, ddz = u.z-cam.z, dd = ddx*ddx + ddz*ddz;
     if (u.far || dd > view2){ if (u.mesh.parent) scene.remove(u.mesh); if (u.ring) u.ring.visible = false; continue; }
+    // dentro de um prédio fechado (visto de fora, como no Kenshi): nem entra na cena nem é animado, só correm os temporizadores
+    if (concealed(u)){ if (u.mesh.parent) scene.remove(u.mesh); if (u.ring) u.ring.visible = false; if (u.guard > 0) u.guard -= dt; if (u.hurt > 0) u.hurt -= dt; if (u.dodge > 0) u.dodge -= dt; continue; }
     if (!u.mesh.parent) scene.add(u.mesh);
-    const lying = u.down || u.dead || !!u.fly || u.stun > 0, pose = lying ? 'lie' : u.pose, show = !concealed(u), y = unitY(u);
+    const lying = u.down || u.dead || !!u.fly || u.stun > 0, pose = lying ? 'lie' : u.pose, show = true, y = unitY(u);
     if (u.guard > 0) u.guard -= dt;
     let off = 0; if (u.dodge > 0){ u.dodge -= dt; off = Math.sin(Math.max(0,u.dodge)/.28*Math.PI)*.5; }
     u.mesh.visible = show; u.mesh.position.set(u.x + Math.cos(u.face)*off, y, u.z - Math.sin(u.face)*off); u.mesh.rotation.y = u.face;
