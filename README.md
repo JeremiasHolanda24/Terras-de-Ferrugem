@@ -21,6 +21,7 @@ Jogo 3D de mundo aberto, visto de cima e inspirado em Kenshi. Você comanda um p
 - **Câmera alta:** com zoom bem aberto a sombra do sol desliga e a névoa corta mais perto.
 - **Placas:** presas na fachada, no alto da parede ao lado da porta; somem junto com a parede na visão do térreo.
 - **Pedras otimizadas:** morro da mina com poucas pedras enormes (menos camadas empilhadas); com zoom aberto as texturas de detalhe desligam.
+- **Vento:** ruído grave de 14 s sem emenda, com rajadas lentas (antes era um chiado de 1 s em laço).
 - **Reforço:** guarda atacado por bicho ou bandido chama até 3 colegas por perto.
 - **Desempenho automático:** se a qualidade já está no mínimo e o jogo ainda engasga, as texturas de areia e ferrugem se desligam sozinhas e voltam quando há folga.
 - **Teste visual:** `THREE_PATH=/caminho/three.min.js node tests/visual-check.js` compara cenas-chave com as imagens de `tests/baseline` (use `--update` para regravar).

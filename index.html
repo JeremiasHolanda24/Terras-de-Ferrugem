@@ -2389,9 +2389,15 @@ const SFX = (() => {
   }
   function startAmbience(){
     if (wind || !mix) return;
-    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
-    s.buffer = nb; s.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .6; g.gain.value = .05;
-    l.frequency.value = .09; lg.gain.value = .03; l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(mix.amb); s.start(); l.start(); wind = g;
+    // vento: ruído grave (marrom) de 14 s emendado sem corte, filtrado e com rajadas lentas no volume e no timbre
+    const wl = Math.floor(ac.sampleRate*14), wbuf = ac.createBuffer(1, wl, ac.sampleRate), wd = wbuf.getChannelData(0); let acc = 0;
+    for (let i=0;i<wl;i++){ acc = (acc + .02*(Math.random()*2-1))/1.02; wd[i] = acc*3.2; }
+    const xf = Math.floor(ac.sampleRate*1.5); for (let i=0;i<xf;i++){ const t = i/xf; wd[wl-xf+i] = wd[wl-xf+i]*(1-t) + wd[i]*t; }
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), hp = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(), l2 = ac.createOscillator(), l2g = ac.createGain();
+    s.buffer = wbuf; s.loop = true; s.loopEnd = (wl-xf)/ac.sampleRate; f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = .2; hp.type = 'highpass'; hp.frequency.value = 60; g.gain.value = .045;
+    l.frequency.value = .06; lg.gain.value = .02; l.connect(lg); lg.connect(g.gain);
+    l2.frequency.value = .037; l2g.gain.value = 160; l2.connect(l2g); l2g.connect(f.frequency);
+    s.connect(hp); hp.connect(f); f.connect(g); g.connect(mix.amb); s.start(); l.start(); l2.start(); wind = g;
     // grilos: um tom agudo picotado, que só se ouve à noite
     const o = ac.createOscillator(), chop = ac.createGain(), m = ac.createOscillator(), mg = ac.createGain(), m2 = ac.createOscillator(), m2g = ac.createGain(), pulse = ac.createGain(), night = ac.createGain();
     o.frequency.value = 4300; chop.gain.value = .5; m.frequency.value = 28; mg.gain.value = .5; m.connect(mg); mg.connect(chop.gain);
@@ -2407,7 +2413,7 @@ const SFX = (() => {
     level(k){ return Math.round(vol[k]*100) + '%'; },
     volume(k){ return vol[k]; },
     setVolume(k,v){ if (!VOL.includes(v)) return; vol[k] = v; try { localStorage.setItem('ferrugem-vol-'+k, v); } catch(e){} if (mix) mix.params[k].value = v; },
-    storm(on){ if (wind && ac) wind.gain.setTargetAtTime(on ? .17 : .05, ac.currentTime, 1.5); },
+    storm(on){ if (wind && ac) wind.gain.setTargetAtTime(on ? .11 : .045, ac.currentTime, 2.5); },
     scene(dark){ if (crickets) crickets.gain.setTargetAtTime(dark ? .012 : 0, ac.currentTime, 1.5); },
     // toca um som no ponto do mundo; some com a distância da câmera
     play(name, x, z){
