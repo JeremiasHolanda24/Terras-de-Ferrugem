@@ -28,6 +28,8 @@ button.on{background:var(--rust);color:#1d120a;border-color:var(--rust)}
 button:disabled{opacity:.45;cursor:default}
 #top{position:absolute;top:8px;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;pointer-events:none}
 #top>*{pointer-events:auto}
+#topc{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;gap:4px;padding:4px}
+@media (max-width:700px){#topc{position:static;transform:none}}
 #res{display:flex;flex-wrap:wrap;gap:4px 14px;padding:7px 12px;align-items:center;font-variant-numeric:tabular-nums}
 #res b{font:700 16px var(--display);color:var(--rust)}
 .chip{display:inline-flex;align-items:center;gap:4px} .chip svg{width:22px;height:22px}
@@ -274,7 +276,8 @@ button:hover{background:linear-gradient(90deg,rgba(200,105,58,.34),rgba(28,19,12
 button:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
 button.on{background:linear-gradient(90deg,#c8693a,#8a4220);color:#fff1d6;border-left-color:#ffd9a0}
 button:disabled{opacity:.4}
-#top button,#tools button,.orders button{text-transform:uppercase;letter-spacing:.14em;font-size:12px}
+#top button,.orders button{text-transform:uppercase;letter-spacing:.14em;font-size:12px}
+#tools button{text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;padding:6px 4px}
 #tools button,#speed button{background-color:rgba(20,13,8,.9)}
 #res b{color:var(--gold);letter-spacing:.04em}
 .member{border:0;border-left:2px solid rgba(200,105,58,.45);border-radius:0}
@@ -292,6 +295,7 @@ button:disabled{opacity:.4}
   <canvas id="over" aria-label="Mundo do jogo"></canvas>
   <div id="top">
     <div id="res" class="panel"></div>
+    <div id="topc" class="panel"><button id="menu" aria-label="Menu">Menu</button><button id="full" hidden>Tela cheia</button></div>
     <div id="speed" class="panel">
       <button data-s="0" title="Pausar (Espaço)">Pausa</button>
       <button data-s="1" title="Tecla 1">1×</button>
@@ -306,7 +310,7 @@ button:disabled{opacity:.4}
       <button id="rl" aria-label="Girar para a esquerda">⟲</button><button id="rr" aria-label="Girar para a direita">⟳</button>
       <button id="tu" aria-label="Ver mais de cima" title="PageUp">⤒</button><button id="td" aria-label="Deitar a câmera" title="PageDown">⤓</button>
       <button id="all" title="Tecla G">Todos</button><button id="follow" title="Tecla F">Seguir</button>
-      <button id="floor" title="Tecla V">Andar</button><button id="menu" aria-label="Menu">Menu</button><button id="full" hidden>Tela cheia</button>
+      <button id="floor" title="Tecla V">Andar</button>
     </div>
   </div>
   <div id="bottom">
