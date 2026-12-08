@@ -55,7 +55,9 @@ button:disabled{opacity:.45;cursor:default}
 .orders{grid-area:orders;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .orders button{display:grid;justify-items:center;align-content:center;font-size:11.5px;padding:3px 1px;min-width:0}
 .orders svg{width:22px;height:22px}
-#squad{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;pointer-events:auto;align-items:flex-end;padding-bottom:1px}
+/* a faixa em si não captura toque (cobria o chão ao lado dos retratos); só os cartões */
+#squad{flex:0 1 auto;align-self:flex-end;min-width:0;display:flex;gap:4px;overflow-x:auto;pointer-events:none;align-items:flex-end;padding-bottom:1px}
+#squad>*{pointer-events:auto}
 .member{flex:0 0 76px;padding:4px;background:var(--panel);display:grid;gap:3px;justify-items:stretch;font:400 11px var(--body);align-content:start}
 .member.bleed small{color:#ff8a70;font-weight:700}
 .member.on{background:#3a2f1c;color:var(--ink);border-color:var(--rust);box-shadow:inset 0 0 0 1px var(--rust)}
@@ -181,7 +183,7 @@ button.slot:hover{background:#2a241b}
   .info{min-height:0;padding:4px 6px} .info>svg{width:30px;height:30px} .info div.desc{flex-basis:120px}
   .foot .actions{max-width:300px} .foot .actions button{min-height:30px;font-size:13px;padding:3px 8px}
   .orders{grid-template-columns:repeat(3,minmax(0,1fr))} .orders button{min-height:30px} .orders span{display:none}
-  #squad{order:0;flex:1}
+  #squad{order:0;flex:0 1 auto}
 }
 /* menus: pausa, configurações, jogos salvos e ajuda */
 .card.menu{width:min(440px,100%);padding:0 14px 14px;gap:8px;background:linear-gradient(#221b14,#191613 120px);border-color:#6a5238;border-top:3px solid var(--rust);box-shadow:0 12px 40px rgba(0,0,0,.55)}
