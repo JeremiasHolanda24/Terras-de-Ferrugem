@@ -4330,6 +4330,11 @@ function measure(raw){
   const lim = Q.cap, target = lim ? Math.min(lim, Q.hz) : Q.hz, b = 1000/target;
   // a resolução nunca cai abaixo de 80% e o nível só cai abaixo de ~50 FPS (e só chega ao mínimo abaixo de ~30): imagem serrilhada é pior que alguns quadros a menos
   const floorL = ms > 34 ? 0 : 1;
+  // no mínimo de resolução e sombra, se ainda engasga, desliga as texturas (o detalhe de areia e ferrugem é o que mais pesa); volta com folga grande
+  if (!Q.noTex){
+    if (!Q.autoTex && Q.level === 0 && Q.scale <= .8 && ms > b*1.5){ Q.autoTex = true; Q.texGood = 0; TEXU.uOn.value = 0; Q.good = 0; Q.hold = 6; Q.dirty = true; return; }
+    if (Q.autoTex){ if (ms < b*.6){ if (++Q.texGood >= 6){ Q.autoTex = false; Q.texGood = 0; TEXU.uOn.value = 1; Q.hold = 6; Q.dirty = true; } } else Q.texGood = 0; }
+  }
   if (ms > b*1.25 && (Q.scale > .8 || (Q.level > floorL && ms > 20))){
     if (Q.scale > .8) Q.scale = Math.max(.8, Q.scale - (ms > b*2 ? .2 : .1));
     else { Q.level--; Q.ceil = Math.min(Q.ceil, Q.level + 1); Q.scale = .95; }
