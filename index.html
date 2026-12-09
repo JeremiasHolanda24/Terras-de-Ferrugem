@@ -2284,7 +2284,9 @@ function dropCarry(u){
   if (!u.floor && !u.climb){ const p = nearestFree(u.x+.9,u.z); t.x = p.x; t.z = p.z; }
   log(u.name+' largou '+t.name+'.');
 }
-function order(u, o){ if (u.carry && (!o || (o.type!=='move' && o.type!=='tend'))) dropCarry(u); if (u.pose) standUp(u); u.order = o; u.path = []; u.repath = 0; u.work = 0; u.resume = null; }
+// música de batalha: começa já quando um inimigo mira num personagem do jogador (ou o contrário), sem esperar o primeiro golpe
+function battleCue(u, o){ const t = byId(o.id); if (t && !t.down && !t.dead && !u.down && (u.team === 'player') !== (t.team === 'player')) SFX.fight(true); }
+function order(u, o){ if (u.carry && (!o || (o.type!=='move' && o.type!=='tend'))) dropCarry(u); if (u.pose) standUp(u); u.order = o; u.path = []; u.repath = 0; u.work = 0; u.resume = null; if (o && o.type === 'attack') battleCue(u, o); }
 
 /* ---------- Camas e cadeiras ---------- */
 const isNight = () => G.time < .25 || G.time > .8;
@@ -2482,7 +2484,7 @@ const SFX = (() => {
     if (!ac || ac.state !== 'running' || !on) return;
     if (musMode === 'title') return playTrack('title', 2.5, 1.4);
     if (musMode === 'game'){
-      if (performance.now() < fightUntil) return playTrack('battle', 1.2, 2.5);
+      if (performance.now() < fightUntil) return playTrack('battle', .6, 2.2);
       if (wantT === 'calm1' || wantT === 'calm2') return; // uma faixa calma já tocando ou sendo carregada
       calmI ^= 1; return playTrack(calmI ? 'calm2' : 'calm1', 2.5, 3);
     }
@@ -2492,9 +2494,10 @@ const SFX = (() => {
   return {
     get on(){ return on; },
     // 'title' (tela inicial), 'game' (fundo calmo, ou batalha quando os seus personagens lutam) ou 'off'
-    mode(m){ musMode = m; const bar = document.getElementById('imus'); if (bar) bar.hidden = !(m === 'title' && on && !(ac && ac.state === 'running')); apply(); },
+    mode(m){ musMode = m; if (m === 'game') setTimeout(() => { if (ac && ac.state === 'running' && on) getBuf('battle').catch(() => {}); }, 3000); // já decodificada quando a luta começar
+      const bar = document.getElementById('imus'); if (bar) bar.hidden = !(m === 'title' && on && !(ac && ac.state === 'running')); apply(); },
     now(){ return curT ? curT.name : null; },
-    fight(){ const t = performance.now(); hits = hits.filter(h => t-h < 5000); hits.push(t); if (hits.length >= 2){ fightUntil = t + 9000; if (musMode === 'game') apply(); } },
+    fight(now){ const t = performance.now(); hits = hits.filter(h => t-h < 5000); hits.push(t); if (now || hits.length >= 2){ fightUntil = t + 9000; if (musMode === 'game') apply(); } },
     toggle(){ on = !on; try { localStorage.setItem('ferrugem-som', on ? '1' : '0'); } catch(e){} if (on) this.unlock(); else { fadeOut(curT, .6); curT = null; wantT = null; token++; } if (mix) mix.params.master.value = on ? MASTER : 0; return on; },
     // fora da aba o áudio inteiro congela (vento e grilos tocam em laço e não parariam sozinhos)
     sleep(away){ if (!ac) return; if (away) ac.suspend(); else if (on) ac.resume(); },
