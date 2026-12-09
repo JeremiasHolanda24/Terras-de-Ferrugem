@@ -2037,6 +2037,12 @@ function shopTick(){
     if (night && !S.locked){ S.locked = true; for (const p of sq) if (insideB(b,p)) p.pardon = S.key; }
     else if (!night && S.locked){ S.locked = false; }
     for (const p of sq) if (p.pardon === S.key && !insideB(b,p)) p.pardon = null;
+    if (S.locked) for (const c of units){   // quem está dentro na hora de fechar sai e vai para o bar ou a pousada
+      if (c.team !== 'civil' || c.shop || c.cv || c.refuge || c.dead || c.down || !insideB(b,c)) continue;
+      const opts = ['bar','inn','cpousada'].map(bld).filter(Boolean).sort((x,y) => Math.hypot(x.x-b.x,x.z-b.z) - Math.hypot(y.x-b.x,y.z-b.z)), r = opts[0]; if (!r) continue;
+      const q = nearestFree(r.x + rand(-2,2), r.z + r.s*(r.d/2-2.2)); c.refuge = {x:q.x, z:q.z, b:r.key}; c.act = 'indo para '+(r.key === 'bar' ? 'o bar' : 'a pousada');
+      order(c,{type:'move',x:q.x,z:q.z});
+    }
     const intr = S.locked ? sq.filter(p => standing(p) && insideB(b,p) && p.pardon !== S.key && p.jailed == null) : [];
     for (const p of intr) p.intr = S.key;
     if (intr.length){
@@ -2709,6 +2715,10 @@ function think(u){
   if (u.shop) return; // lojistas e guardas de loja são conduzidos por shopTick
   if (u.team==='civil'){
     if (u.cv) return cvThink(u);
+    if (u.refuge){   // abrigado no bar ou na pousada enquanto as lojas estão fechadas
+      if (!isNight()){ u.refuge = null; }
+      else { if (!u.order && dist(u,u.refuge) > 2.5) order(u,{type:'move',x:u.refuge.x,z:u.refuge.z}); return; }
+    }
     if (u.order) return;
     if (u.stay){ if (dist(u,u.home) > .8) order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
     if (isNight() && !(u.hauler && u.hs)){ const g = civilGoal(u); u.act = g ? 'indo dormir' : null; const t = g ? g.p : u.home; if (dist(u,t) > 3) order(u,{type:'move',x:t.x,z:t.z}); return; }
