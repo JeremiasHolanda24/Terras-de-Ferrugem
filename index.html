@@ -2377,27 +2377,28 @@ function groundWalk(u, target, stop, dt){
 // mesa de som: efeitos passam por um compressor (batalhas não estouram) e o ambiente tem volume próprio
 class Mixer extends AR.AudioProcessor {
   constructor(ac, start){
-    const out = ac.createGain(), fx = ac.createGain(), amb = ac.createGain(), comp = ac.createDynamicsCompressor();
+    const out = ac.createGain(), fx = ac.createGain(), amb = ac.createGain(), mus = ac.createGain(), comp = ac.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .18;
     super(ac, ({param}) => ({ params:{
       master: param({default:start.master, bind:out.gain}),
       effects: param({default:start.effects, bind:fx.gain}),
-      ambience: param({default:start.ambience, bind:amb.gain})
+      ambience: param({default:start.ambience, bind:amb.gain}),
+      music: param({default:start.music, bind:mus.gain})
     }}));
-    fx.connect(comp); comp.connect(out); amb.connect(out);
-    this.fx = fx; this.amb = amb; this._out = out;
+    fx.connect(comp); comp.connect(out); amb.connect(out); mus.connect(out);
+    this.fx = fx; this.amb = amb; this.mus = mus; this._out = out;
   }
   get output(){ return this._out; }
 }
 const SFX = (() => {
   let ac = null, engine = null, mix = null, dest = null, nb = null, wind = null, crickets = null, on = true; const last = {}, recent = [];
-  const VOL = [1,.7,.4,0], vol = {effects:1, ambience:1}, MASTER = .55;
+  const VOL = [1,.7,.4,0], vol = {effects:1, ambience:1, music:1}, MASTER = .55;
   try { on = localStorage.getItem('ferrugem-som') !== '0'; for (const k in vol){ const v = parseFloat(localStorage.getItem('ferrugem-vol-'+k)); if (VOL.includes(v)) vol[k] = v; } } catch(e){}
   function ctx(){
     if (!ac){
       try {
         ac = new (window.AudioContext || window.webkitAudioContext)();
-        engine = AR.createEngine(c => ({mix:new Mixer(c, {master:MASTER, effects:vol.effects, ambience:vol.ambience})}), {context:ac});
+        engine = AR.createEngine(c => ({mix:new Mixer(c, {master:MASTER, effects:vol.effects, ambience:vol.ambience, music:vol.music})}), {context:ac});
         mix = engine.mix; mix.output.connect(ac.destination);
         nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
       } catch(e){ ac = null; return null; }
@@ -2472,7 +2473,7 @@ const SFX = (() => {
     fadeOut(curT, fout);
     const src = ac.createBufferSource(), gain = ac.createGain(); src.buffer = b; src.loop = MUS[n].loop;
     gain.gain.setValueAtTime(0, ac.currentTime); gain.gain.linearRampToValueAtTime(MUS[n].vol, ac.currentTime+fin);
-    src.connect(gain); gain.connect(mix.amb); src.start(); curT = {name:n, src, gain};
+    src.connect(gain); gain.connect(mix.mus); src.start(); curT = {name:n, src, gain};
     if (!MUS[n].loop) src.onended = () => { if (curT && curT.src === src){ curT = null; wantT = null; apply(); } };
     for (const k in bufP) if (k !== n && k !== 'battle') delete bufP[k]; // só fica na memória a faixa em uso e a de batalha
     const bar = document.getElementById('imus'); if (bar) bar.hidden = true;
@@ -3532,7 +3533,8 @@ function draw(){
       const vols = [[1,'100%'],[.7,'70%'],[.4,'40%'],[0,'Mudo']];
       body = row('Som', '', seg([['1','Ligado'],['0','Desligado']], SFX.on ? '1' : '0', 'sound-'))
         + row('Efeitos', 'Combate e picareta', seg(vols, SFX.volume('effects'), 'vol-effects-'))
-        + row('Ambiente', 'Vento e grilos', seg(vols, SFX.volume('ambience'), 'vol-ambience-'));
+        + row('Ambiente', 'Vento e grilos', seg(vols, SFX.volume('ambience'), 'vol-ambience-'))
+        + row('Música', 'Tela inicial, fundo e batalha', seg(vols, SFX.volume('music'), 'vol-music-'));
     } else if (tab === 'graf'){
       body = row('Qualidade', 'No automático, acompanha a tela ('+Q.hz+' Hz)', seg([['auto','Auto'],['0','Mínima'],['1','Baixa'],['2','Média'],['3','Alta'],['custom','Ajustar']], Q.mode, 'gfx-'))
         + (Q.mode === 'custom' ? row('Resolução', '100% é a da tela', seg([[.5,'50%'],[.75,'75%'],[1,'100%']], Q.res, 'set-res-'))
