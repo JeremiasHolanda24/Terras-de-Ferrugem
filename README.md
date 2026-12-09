@@ -25,6 +25,7 @@ Jogo 3D de mundo aberto, visto de cima e inspirado em Kenshi. Você comanda um p
 - **Tela inicial:** câmera baixa ao entardecer, logo grande, menu em texto simples, barras de cinema, poeira e música própria (gerada com o Jazzerator, Apache 2.0) em laço.
 - **Inclinar a câmera:** botões ⤒ ⤓, PageUp/PageDown, dois dedos juntos para cima/baixo no toque (e botão direito arrastando no mouse).
 - **Interface no estilo da tela inicial:** painéis escuros com filete de cobre, botões em texto espaçado e destaque em degradê de cobre.
+- **Música:** tela inicial, fundo calmo (duas faixas que se alternam) e batalha (entra com 2 golpes em até 5 s e sai 9 s depois da última); tudo em tempo real, sem depender da velocidade do jogo. Faixas geradas com o Jazzerator.
 - **Reforço:** guarda atacado por bicho ou bandido chama até 3 colegas por perto.
 - **Desempenho automático:** se a qualidade já está no mínimo e o jogo ainda engasga, as texturas de areia e ferrugem se desligam sozinhas e voltam quando há folga.
 - **Teste visual:** `THREE_PATH=/caminho/three.min.js node tests/visual-check.js` compara cenas-chave com as imagens de `tests/baseline` (use `--update` para regravar).
