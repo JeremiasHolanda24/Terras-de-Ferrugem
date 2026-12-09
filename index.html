@@ -2113,6 +2113,9 @@ const ITEMS = {
   pao:{name:'Pão de areia', cat:'comida', w:1, price:8, food:30, stack:5},
   queijo:{name:'Queijo de cabra', cat:'comida', w:1, price:14, food:35, stack:5},
   carne:{name:'Carne seca', cat:'comida', w:1, price:16, food:45, stack:5},
+  carnecrua:{name:'Carne crua', cat:'comida', w:1, price:9, sell:6, food:28, stack:5, desc:'Fresca, de caça. Enche o estômago.'},
+  carnepodre:{name:'Carne podre', cat:'comida', w:1, price:2, sell:1, food:12, rot:7, stack:5, desc:'Estragada. Mata a fome, mas faz mal.'},
+  couro:{name:'Couro', cat:'material', w:1, price:18, sell:12, stack:5, desc:'Pele curtida de bicho. Vende bem.'},
   racao:{name:'Ração de viagem', cat:'comida', w:1, price:20, food:55, stack:5},
   ensopado:{name:'Ensopado do Barnabé', cat:'comida', w:2, price:34, food:80, hp:12, stack:3},
   trapo:{name:'Pano limpo', cat:'cura', w:1, price:10, hp:14, stack:5},
@@ -2225,6 +2228,7 @@ function consume(u,from,id,by){
   const it = ITEMS[id]; if (!take(from,id)) return false;
   const skill = 1 + ((by ? by.med : 20) || 5)/110; // quem trata com mais Medicina cura mais e estanca melhor
   if (it.food) u.hunger = Math.min(100, u.hunger + it.food);
+  if (it.rot){ u.hp = Math.max(1, u.hp - it.rot); pop(u,'enjoo','#9acd6a'); }
   if (it.hp){ const h = Math.round(it.hp*skill); healBy(u,h); pop(u,'+'+h,'#c4ea8f'); }
   if (u.bleed > 0 && BLEED_STOP[id]){
     u.bleed *= Math.max(0, 1 - BLEED_STOP[id]*skill); if (u.bleed < .06){ u.bleed = 0; pop(u,'estancou','#c4ea8f'); if (u.team==='player') log('O sangramento de '+u.name+' parou.', GOOD); } else pop(u,'ainda sangra','#ffb3a0');
@@ -2716,6 +2720,7 @@ function freeCaptive(p, bailed){
   }
   log(p.name+(bailed ? ' foi solto depois de pagarem a fiança.' : ' cumpriu a pena e foi solto.'), GOLD); if (p.home) order(p,{type:'move',x:p.home.x,z:p.home.z});
 }
+const BEAST_LOOT = {jackal:{meat:'carnecrua',hide:1}, scorpion:{meat:'carnepodre',hide:1}, carniceiro:{meat:'carnepodre',hide:2}};
 const LOOT_FOOD = ['cacto','pao','queijo','carne','racao'], LOOT_MED = ['trapo','trapo','pomada','kit'];
 
 function act(u,dt){
@@ -2839,11 +2844,16 @@ function act(u,dt){
       }
     }
     let got = 0, lost = 0;
-    for (let i=0;i<L.food;i++){ const n = give(u, meat?'carne':pick(LOOT_FOOD)); got += n; lost += 1-n; }
+    let hides = 0;
+    if (meat){
+      const BL = BEAST_LOOT[t.kind] || BEAST_LOOT.carniceiro, nh = BL.hide + (t.big ? 1 : 0);
+      for (let i=0;i<L.food;i++){ const n = give(u, BL.meat); got += n; lost += 1-n; }
+      for (let i=0;i<nh;i++){ const n = give(u,'couro'); hides += n; lost += 1-n; }
+    } else for (let i=0;i<L.food;i++){ const n = give(u, pick(LOOT_FOOD)); got += n; lost += 1-n; }
     let med = 0; for (let i=0;i<L.kit;i++){ const n = give(u,pick(LOOT_MED)); med += n; lost += 1-n; }
     G.money += L.money;
     for (const id of found) if (give(u,id)) log(u.name+' pegou: '+ITEMS[id].name+'.', GOOD); else lost++;
-    log('Saque: +'+L.money+' moedas, +'+got+' comidas, +'+med+' curativos.'+(lost?' A mochila encheu.':''), GOOD);
+    log('Saque: +'+L.money+' moedas, +'+got+(meat?' carnes, +'+hides+' couro':' comidas')+', +'+med+' curativos.'+(lost?' A mochila encheu.':''), GOOD);
     finish(); return;
   }
   if (o.type === 'sit'){
@@ -3359,6 +3369,9 @@ const ICON = {
 const box3 = (top,left,right) => `<path d="M8 17l16-8 16 8-16 8z" fill="${top}" ${S}/><path d="M8 17v17l16 8V25z" fill="${left}" ${S}/><path d="M40 17v17l-16 8V25z" fill="${right}" ${S}/>`;
 const flask = (liquid) => `<path d="M19 6h10v10l9 18c2 5-1 9-6 9H16c-5 0-8-4-6-9l9-18z" fill="#cfd6d2" ${S}/><path d="M14 30h20l3 6c1 3-1 5-4 5H15c-3 0-5-2-4-5z" fill="${liquid}"/><path d="M18 6h12" stroke="#7a5a3a" stroke-width="5"/>`;
 Object.assign(ICON, {
+  carnecrua: `<path d="M8 30C5 19 16 9 28 11s16 10 11 18-13 4-17 9-11 3-14-8z" fill="#c4453a" ${S}/><path d="M17 24c5-7 12-8 18-5M18 31c4-5 9-3 13-8" fill="none" stroke="#f1b3a6" stroke-width="2.5"/>`,
+  carnepodre: `<path d="M8 30C5 19 16 9 28 11s16 10 11 18-13 4-17 9-11 3-14-8z" fill="#6f7a45" ${S}/><path d="M17 24c5-7 12-8 18-5M18 31c4-5 9-3 13-8" fill="none" stroke="#a9b56a" stroke-width="2.5"/><circle cx="30" cy="26" r="3" fill="#3f4a2a"/><circle cx="20" cy="20" r="2" fill="#3f4a2a"/>`,
+  couro: `<path d="M10 10l9 4h10l9-4 5 12-6 4v14H11V26l-6-4z" fill="#a8683a" ${S}/><path d="M17 20v16M31 20v16" stroke="#6b4022" stroke-width="2" stroke-dasharray="3 3"/>`,
   cacto: `<ellipse cx="24" cy="29" rx="13" ry="15" fill="#b5446e" ${S}/><path d="M24 14c-1-6 3-9 8-9-1 5-3 8-8 9z" fill="#6f9a46" ${S}/><path d="M17 22h2M28 20h2M31 30h2M20 33h2M26 38h2" stroke="#f3d9a0" stroke-width="2.5"/>`,
   pao: `<path d="M6 30c0-13 8-19 18-19s18 6 18 19c0 6-4 8-8 8H14c-4 0-8-2-8-8z" fill="#c98f46" ${S}/><path d="M15 18l5 9M24 15l4 10M33 19l2 8" stroke="#f0d196" stroke-width="3" fill="none"/>`,
   queijo: `<path d="M6 30L36 10l7 14v12L8 40z" fill="#e8c455" ${S}/><path d="M6 30l37-6" stroke="#14100c" stroke-width="2"/><circle cx="18" cy="34" r="3" fill="#a8842c"/><circle cx="32" cy="31" r="2.4" fill="#a8842c"/><circle cx="29" cy="20" r="2" fill="#a8842c"/>`,
@@ -4600,6 +4613,14 @@ function animate(dt){
       B.rotation.x = lean; B.rotation.z = roll; B.rotation.y = twist; B.position.y = bob;
       if (lunge) u.mesh.position.set(u.mesh.position.x + Math.sin(u.face)*lunge, y, u.mesh.position.z + Math.cos(u.face)*lunge);
     } else { B.rotation.z = 0; B.rotation.y = 0; }
+    // bicho de quatro patas cai de lado (não de bruços como gente)
+    if (u.team === 'beast'){
+      if (u.lk > 0){
+        const e = u.lk*u.lk*(3-2*u.lk), sg = u.id%2 ? 1 : -1, s = B.scale.x, BD = u.kind === 'scorpion' ? [.75,.5] : u.kind === 'jackal' ? [.8,.3] : [.95,.5];
+        B.rotation.x = 0; B.rotation.z = sg*Math.PI/2*e; B.position.set(sg*BD[0]*s*e, BD[1]*s*e, 0);
+        u.legs.forEach(l => l.rotation.x = 0);
+      } else B.position.x = 0;
+    }
     // sentado ou dormindo, a arma é guardada
     // quem é do jogador só empunha a arma em combate; trabalhando, as mãos ficam livres e, minerando, vai a picareta
     let held = u.weapon;
