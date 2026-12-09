@@ -4113,7 +4113,7 @@ function levelOf(b){
   if (G.floorView !== 'auto') return G.floorView;
   const goes = u => { const o = u.order; if (!o || dist(u,b) > 16) return false;
     return (o.type==='visit' && (o.place===b.key || (o.npc!==undefined && NPCS[o.npc] && NPCS[o.npc].b===b.key))) || (o.type==='sit' && SEATS[o.seat].b===b.key) || (o.type==='sleep' && BEDS[o.bed].b===b.key) || (o.type==='train' && DUMMIES[o.d].b===b.key); };
-  const at = u => insideB(b,u) || goes(u), up = u => u.floor === 1 || (u.climb && u.climb.up) ? 1 : 0;
+  const at = u => insideB(b,u), up = u => u.floor === 1 || (u.climb && u.climb.up) ? 1 : 0;
   const first = chosen()[0]; if (first && at(first)) return up(first);
   const here = SQ.filter(at); return here.length ? (here.some(up) ? 1 : 0) : 2;
 }
@@ -4564,7 +4564,11 @@ function animate(dt){
     b.level = lv; b.top.visible = b.upper.visible = lv === 1; b.closed.visible = lv === 2; if (b.inner) b.inner.visible = lv < 2; if (b.pool) b.pool.visible = lv === 1; Q.dirty = true;
   }
   const dark = isNight();
-  BEDS.forEach(k => { if (k.npc) k.npc.fig.g.visible = k.npc.always || dark; });
+  // lojistas e moradores parados só aparecem quando há alguém do jogador dentro do prédio (como no Kenshi)
+  const shut = key => { const b = bld(key); return !!b && b.level === 2; };
+  for (const p of Object.values(PLACES)) if (!alive(p.unit)) p.fig.g.visible = !shut(p.key);
+  for (const n of Object.values(NPCS)) if (!alive(n.unit)) n.fig.g.visible = !shut(n.b);
+  BEDS.forEach(k => { if (k.npc) k.npc.fig.g.visible = (k.npc.always || dark) && !shut(k.b); });
   const view2 = scene.fog.far*scene.fog.far;
   for (const u of units){
     // fora da vista (adormecido ou além da neblina): sai do grafo da cena, sem custo de matriz nem de desenho

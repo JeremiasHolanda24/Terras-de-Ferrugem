@@ -49,3 +49,4 @@ Abra o `index.html` no navegador (ou o link do GitHub Pages). Funciona melhor co
 
 HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/) r128 carregado por CDN. Som gerado no próprio jogo com o núcleo do [Audiorective](https://www.npmjs.com/package/@audiorective/core), embutido no arquivo (licenças em `THIRD_PARTY_LICENSES.txt`). Câmera e controles próprios.
 - Bichos mortos caem de lado; drops por espécie: carne crua (chacal), carne podre (escorpião, carniceiro) + couro.
+- Interior das construções (móveis, lojistas, moradores) só aparece quando alguém do grupo está dentro.
