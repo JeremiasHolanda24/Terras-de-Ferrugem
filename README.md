@@ -60,3 +60,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Tela de semente na criação do jogo (história → personagem → semente → início): digite um número ou palavra, ou clique em Aleatória; semente 0 = mapa clássico.
 - Gerar o mapa em tela cheia não sai mais dela (o jogo recarrega num quadro interno).
 - NPCs com personalização do criador (cabelo, barba, acessório, porte, altura, cores) pré-definida e igual em qualquer semente.
+- Guardas perseguem e prendem o personagem procurado; mostra recompensa da vila quando procurado e tempo de pena quando preso.

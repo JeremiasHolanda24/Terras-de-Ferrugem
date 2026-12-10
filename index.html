@@ -65,6 +65,7 @@ button:disabled{opacity:.45;cursor:default}
 .member.on{background:#3a2f1c;color:var(--ink);border-color:var(--rust);box-shadow:inset 0 0 0 1px var(--rust)}
 .member svg{width:44px;height:44px;justify-self:center}
 .member strong{font:700 13px var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.member.crim small,.face small.crim{color:#ff8a6a;font-weight:700}
 .member small{color:var(--soft);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{display:block;height:6px;background:#0d0b09;border-radius:1px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--good)}
@@ -2005,8 +2006,8 @@ const zoneHit = (g,o) => g.city ? inCityZone(o) : inZone(o);
 function alertFoe(g){
   let best = null, bd = 170;
   for (const o of units){
-    if (!standing(o) || o.floor !== g.floor || !hostile(g,o) || o.team === 'player' || o.ruin) continue;
-    if (!(zoneHit(g,o) || (o.alarm > 0 && (g.city ? nearCity(o,60) : !nearCity(o,60))))) continue;
+    if (!standing(o) || o.floor !== g.floor || !hostile(g,o) || (o.team === 'player' && !o.wanted) || o.ruin) continue;
+    if (!(zoneHit(g,o) || (o.team === 'player' && !o.floor && dist(g,o) < 55) || (o.alarm > 0 && (g.city ? nearCity(o,60) : !nearCity(o,60))))) continue;
     const d = dist(g,o); if (d < bd){ bd = d; best = o; }
   }
   return best;
@@ -2014,9 +2015,13 @@ function alertFoe(g){
 const guardsSee = (p, sight, range) => units.some(g => g.team==='guard' && standing(g) && g.floor === (p.floor||0) && dist(g,p) < range && (!sight || p.floor || clear(g,p)));
 function crime(u, sev, why, sight, at){
   if (u.team !== 'player' || u.jailed != null || !guardsSee(at || u, sight !== false, 24)) return;
-  if (!u.wanted) log('Um guarda viu '+u.name+' ('+why+')! Os guardas vão atrás dele.', BAD);
+  const was = u.wanted;
   u.wanted = true; u.wantedT = 45; u.pend = Math.max(u.pend || 0, sev);
+  if (!was) log('Um guarda viu '+u.name+' ('+why+')! A vila oferece '+bountyOf(u)+' moedas por ele e os guardas vão atrás.', BAD);
 }
+const bountyOf = u => 50*Math.max(1, u.pend || 1) + 40*(u.crimes || 0);
+const hoursLeft = u => Math.max(0, (u.jailUntil - G.day)*24 - G.time*24);
+const timeTxt = h => h >= 24 ? Math.floor(h/24)+'d '+Math.round(h%24)+'h' : Math.max(1, Math.round(h))+'h';
 const bailOf = u => 75*u.crimes + 25*u.crimes*u.crimes;
 const WPS = [], WP0 = [[0,-28],[0,-10],[-14,-2],[-30,-2],[14,-2],[30,-2],[0,12],[0,28],[0,0],[-8,-2],[8,-2]].map(([x,z]) => [sc(x),sc(z)]);
 const CWPS = [], CWP0 = [[0,-24],[0,-8],[-22,0],[22,-2],[0,8],[0,24],[-10,0],[10,2],[0,0],[-22,12],[22,-12]];
@@ -2934,7 +2939,7 @@ function act(u,dt){
       t.crimes += Math.max(1, t.pend || 1); t.pend = 0; t.wanted = false; t.jailUntil = G.day + 1 + t.crimes;
       const cash = Math.min(t.hotCash || 0, G.money); G.money -= cash; t.hotCash = 0;
       let lost = cash; for (const id in t.hot) lost += take(t,id,Math.min(t.hot[id], count(t,id))); t.hot = {};
-      log(u.name+' prendeu '+t.name+'. Pena até o dia '+t.jailUntil+' ou fiança de '+bailOf(t)+' moedas, com '+(c.city ? 'o Capitão Rocha, em Pedralva' : 'o Sargento Brás')+'.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
+      log(u.name+' prendeu '+t.name+'. Pena de '+timeTxt(hoursLeft(t))+' (até o dia '+t.jailUntil+') ou fiança de '+bailOf(t)+' moedas, com '+(c.city ? 'o Capitão Rocha, em Pedralva' : 'o Sargento Brás')+'.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
     } else {
       t.jailUntil = G.day + 2; const n = Object.keys(t.inv).reduce((a,id) => a + count(t,id), 0); t.inv = {}; t.alarm = 0;
       log(u.name+' prendeu '+t.name+' no posto da guarda.'+(n ? ' Os guardas confiscaram '+n+' itens.' : ''), GOOD);
@@ -4200,7 +4205,8 @@ $('card').addEventListener('drop', e => {
 
 /* ================= Painel ================= */
 function status(u){
-  if (u.jailed != null) return 'Preso';
+  if (u.jailed != null) return 'Preso · solto no dia '+u.jailUntil+' (em '+timeTxt(hoursLeft(u))+')';
+  if (u.wanted && u.team === 'player') return 'Procurado · recompensa '+bountyOf(u)+' moedas';
   if (u.bleed > .05) return u.down ? 'Caído, sangrando' : 'Sangrando';
   if (u.down) return 'Inconsciente';
   if (u.climb) return 'Na escada';
@@ -4267,13 +4273,13 @@ function hud(){
     const u = byId(id); if (!u) continue;
     c.life.style.width = Math.round(clamp(u.hp/u.max*100,0,100))+'%'; c.life.style.background = lifeColor(u);
     c.food.style.width = Math.round(u.hunger)+'%';
-    setText(c.info, status(u)); c.b.classList.toggle('on', selected.has(id)); c.b.classList.toggle('bleed', u.bleed > .05);
+    setText(c.info, status(u)); c.b.classList.toggle('crim', u.jailed != null || !!u.wanted); c.b.classList.toggle('on', selected.has(id)); c.b.classList.toggle('bleed', u.bleed > .05);
   }
   const first = chosen()[0], key = first ? [first.id, first.weapon, first.armor, first.helm, first.pants, first.pack].join() : 'none';
   if (key !== sheetKey){ sheetKey = key; buildSheet(first); }
   if (sheet){
     const u = sheet.u, more = chosen().length-1;
-    setText(sheet.status, status(u) + (more > 0 ? ', +'+more : ''));
+    setText(sheet.status, status(u) + (more > 0 ? ', +'+more : '')); sheet.status.classList.toggle('crim', u.jailed != null || !!u.wanted);
     const vals = [[load(u)/capOf(u), load(u)+' kg']];
     vals.forEach(([v,t],i) => { sheet.bars[i].style.width = Math.round(clamp(v,0,1)*100)+'%'; setText(sheet.out[i], t); });
     setHtml(sheet.doll, dollSvg(u).replace('class="doll"','width="100%" height="100%"'));
@@ -4788,7 +4794,7 @@ function drawOverlay(dt){
   for (const u of units){
     if (u.far || concealed(u) || (buildingAt(u) && buildingAt(u).level === 2)) continue;
     const p = project(u.x, unitY(u) + (u.down||u.pose==='sleep' ? 1.4 : u.pose==='sit' ? 2.4 : u.boss ? 3.6 : 2.8), u.z); if (!p) continue;
-    if (u.team==='player'){ if (!u.dead) tag(u.name+(u.jailed!=null?' (preso)':u.down?' (caído)':u.wanted?' (procurado)':''),p.x,p.y-8,selected.has(u.id)?'#ffcf7a':'#fff'); }
+    if (u.team==='player'){ if (!u.dead) tag(u.name+(u.jailed!=null?' (preso · '+timeTxt(hoursLeft(u))+')':u.down?' (caído)':u.wanted?' (procurado · '+bountyOf(u)+')':''),p.x,p.y-8,selected.has(u.id)?'#ffcf7a':'#fff'); }
     else if (Q.labels && cam.d < 60 && !u.dead && buildingAt(u)) label(u.down ? u.name+(u.jailed != null ? ' (preso)' : u.looted?' (saqueado)':' (caído)') : u.name, p.x, p.y-8, u.team==='guard'?'#b9d8ee':u.team==='civil'?'#ffe2a8':'#ff9a85', 12);
     if (!u.dead && u.team==='player'){
       ctx.fillStyle = '#1b120c'; ctx.fillRect(p.x-19,p.y-4,38,5);
