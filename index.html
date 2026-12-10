@@ -3117,7 +3117,7 @@ function act(u,dt){
     const npc = o.npc !== undefined, p = npc ? NPCS[o.npc] : PLACES[o.place];
     if (!p) return finish();
     const b = bld(npc ? p.b : p.key);
-    if (!npc && SHOPBY[p.key] && SHOPBY[p.key].locked && !insideB(b,u)){ if (u.team==='player') log('A loja está fechada à noite. Volte de manhã, arrombe a porta ou use uma gazua.', BAD); return finish(); }
+    if (!npc && SHOPBY[p.key] && SHOPBY[p.key].locked && !insideB(b,u)){ if (u.team==='player') log('A loja está fechada à noite. Volte de manhã ou segure o toque na porta para arrombar ou usar uma gazua.', BAD); return finish(); }
     if (u.floor || dist(u,p) > (npc?2.2:1.5) || !insideB(b,u)){ walk(u,p,npc?.6:1.2,dt); if (u.stuck) finish(); return; }
     u.order = null; u.path = []; u.face = npc ? Math.atan2(p.x-u.x, p.z-u.z) : p.face;
     npc ? openChat(p,u) : openPlace(o.place, u);
@@ -4340,21 +4340,11 @@ function hud(){
   }
   const home = bld('home'), actions = Object.keys(PLACES).filter(k => squad().some(o => standing(o) && !o.floor && dist(o,PLACES[k]) < 9));
   if (!G.owned && squad().some(o => standing(o) && dist(o,home) < 9)) actions.push('buyhome');
-  for (const S of SHOPS) if (S.shut && squad().some(o => standing(o) && !o.floor && dist(o,doorOf(S.key)) < 7)) actions.push('door:'+S.key);
-  const key2 = actions.join()+(G.money >= home.price)+squad().reduce((n,o) => n + count(o,'gazua'), 0);
+  const key2 = actions.join()+(G.money >= home.price);
   if (key2 !== ctxKey){
     ctxKey = key2; $('ctx').innerHTML = '';
     actions.forEach(k => { const b = document.createElement('button'); b.className = 'primary';
       if (k === 'buyhome'){ b.textContent = 'Comprar esta casa ('+home.price+' moedas)'; b.disabled = G.money < home.price; b.onclick = () => { b.blur(); buyHouse(); }; }
-      else if (k.startsWith('door:')){
-        const key = k.slice(5), near = squad().filter(o => standing(o) && !o.floor && dist(o,doorOf(key)) < 7), gz = near.reduce((n,o) => n + count(o,'gazua'), 0);
-        const mk = (txt, mode, ok, who) => { const c = document.createElement('button'); c.className = 'primary'; c.textContent = txt; c.disabled = !ok;
-          c.onclick = () => { c.blur(); const u = near.find(o => selected.has(o.id) && (mode !== 'pick' || count(o,'gazua'))) || who(); if (u){ order(u,{type:'pick',key,mode}); log(u.name+' tenta '+(mode === 'pick' ? 'abrir a fechadura com a gazua' : 'arrombar a porta')+' de '+SHOPBY[key].b.label+'.'); } };
-          $('ctx').appendChild(c); };
-        mk('Arrombar a porta (força)', 'force', true, () => near.sort((x,y) => (y.atk+y.tough) - (x.atk+x.tough))[0]);
-        mk('Usar gazua ('+gz+')', 'pick', gz > 0, () => near.filter(o => count(o,'gazua')).sort((x,y) => y.lp - x.lp)[0]);
-        return;
-      }
       else { b.textContent = 'Falar com '+PLACES[k].keeper; b.onclick = () => { b.blur(); talkTo(k); }; }
       $('ctx').appendChild(b); });
   }
@@ -4463,6 +4453,7 @@ function under(sx,sy,touch){
       test(b.stairs[3],'stairs',FH+.2,1,.2); test(b.stairs[2],'stairs',FH-.4,1,.2);
     } else if (PLACES[b.key]) test({x:b.x, z:b.z, key:b.key},'place',FH+2.9,3,.35);
   }
+  for (const S of SHOPS) if (S.shut) test({x:S.b.x, z:S.b.z + S.b.s*S.b.d/2, key:S.key},'door',1.3,2,-.05);   // porta trancada: segurar abre o menu de arrombar
   MACH.forEach(m => { if (!m.b || bld(m.b).level === 0) test(m,'machine',m.ty,m.T.tl,.3); });
   for (const w of WALKS) if (w.stairs.length){ test(w.stairs[1],'stairs',1,1.2,.2); test(w.stairs[2],'stairs',FH+.4,1.2,.2); }
   ores.forEach(o => test(o,'ore',1.2,2.2,.2));
@@ -4575,6 +4566,23 @@ function openNpcMenu(t,x,y,fromStatic){
   const w = umenu.offsetWidth, hh = umenu.offsetHeight;
   umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
 }
+// porta trancada de loja: arrombar à força ou com gazua
+const forceChance = u => clamp(((u.atk + u.tough)/2 - 22)/65, .02, .9), pickChance = u => clamp(.1 + u.lp*.009, .1, .92);
+function openDoorMenu(hit,x,y){
+  const S = SHOPBY[hit.obj.key]; if (!S || !S.shut) return;
+  const crew = chosen().filter(standing), pool = crew.length ? crew : squad().filter(standing); if (!pool.length) return;
+  const strong = pool.slice().sort((a,b) => forceChance(b) - forceChance(a))[0];
+  const withPick = pool.filter(o => count(o,'gazua')).sort((a,b) => b.lp - a.lp)[0] || squad().filter(o => standing(o) && count(o,'gazua')).sort((a,b) => b.lp - a.lp)[0];
+  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = 'Porta trancada · '+S.b.label;
+  const add = (text,fn,off) => { const b = document.createElement('button'); b.textContent = text; b.disabled = !!off; b.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(b); };
+  add('Arrombar à força · '+strong.name+' ('+Math.round(forceChance(strong)*100)+'%)', () => { order(strong,{type:'pick',key:S.key,mode:'force'}); log(strong.name+' vai arrombar a porta de '+S.b.label+'.', BAD); });
+  if (withPick) add('Usar gazua · '+withPick.name+' ('+Math.round(pickChance(withPick)*100)+'%)', () => { order(withPick,{type:'pick',key:S.key,mode:'pick'}); log(withPick.name+' vai abrir a fechadura de '+S.b.label+'.'); });
+  else add('Usar gazua (ninguém tem)', () => {}, true);
+  add('Cancelar', () => {});
+  umenu.hidden = false;
+  const w = umenu.offsetWidth, hh = umenu.offsetHeight;
+  umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
+}
 // lojistas e moradores sentados: o menu acorda a pessoa só quando você escolhe uma ação
 function openStaticMenu(hit,x,y){
   const o = hit.obj, isNpc = hit.type === 'npc', key = o.key, h = chosen().filter(standing)[0]; if (!h) return;
@@ -4595,6 +4603,10 @@ function openStaticMenu(hit,x,y){
 function holdFire(){
   if (!drag || drag.moved || ptr.size !== 1 || drag.button !== 0) return;
   const hit = under(drag.x,drag.y,drag.touch), t = hit && hit.type==='unit' && hit.obj;
+  if (hit && hit.type === 'door'){
+    drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
+    return openDoorMenu(hit,drag.x,drag.y);
+  }
   if (hit && (hit.type === 'npc' || hit.type === 'place')){
     if (!chosen().some(standing)) return;
     drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
