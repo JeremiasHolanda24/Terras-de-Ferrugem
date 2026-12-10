@@ -589,7 +589,58 @@ function staticMesh(geo, cast){
 }
 
 /* ================= Mundo e caminhos ================= */
-const H = 250, CELL = 1.25, N = Math.round(H*2/CELL);
+/* ================= Gerador de mundo por semente =================
+   Semente 0 = mapa clássico (as tabelas à mão). Qualquer outra gera um mundo maior: a cidade cai num lugar sorteado,
+   com minérios, acampamentos, ruínas e estradas espalhados por distância da vila (quanto mais longe, mais perigoso). */
+const sm32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const BOOT = (() => { try { const b = JSON.parse(sessionStorage.getItem('ferrugem-boot') || 'null'); sessionStorage.removeItem('ferrugem-boot'); return b; } catch(e){ return null; } })();
+const WSEED = (() => {
+  if (BOOT && typeof BOOT.seed === 'number') return BOOT.seed;
+  try { const v = localStorage.getItem('ferrugem-seed'); if (v !== null && !isNaN(+v)) return +v; } catch(e){}
+  return 1 + Math.floor(Math.random()*900000);
+})();
+try { localStorage.setItem('ferrugem-seed', String(WSEED)); } catch(e){}
+const LEGACY_WORLD = {
+  H:250, city:{x:182,z:118}, ph:[1.3,.4,2,4],
+  oresIn:[[-56,14,'ferro'],[-60,24,'ferro'],[52,48,'ferro'],[58,42,'ferro'],[70,-20,'cobre'],[75,-27,'cobre'],[-68,-62,'cobre'],[18,-66,'ferro']],
+  campsIn:[{x:-66,z:-42,tier:0,n:2},{x:66,z:8,tier:0,n:2},{x:-60,z:56,tier:1,n:3},{x:48,z:-58,tier:1,n:3},{x:2,z:80,tier:3,n:3},{x:-82,z:-8,tier:3,n:2},{x:68,z:68,tier:2,n:4}],
+  roads:[[[-49,-2],[-54,6],[-58,14]],[[-49,-2],[-56,-18],[-66,-42]],[[49,-2],[52,16],[54,46]],[[49,-2],[56,2],[66,8]],[[49,-2],[58,-8],[70,-20]],[[0,-49],[8,-56],[18,-66]],[[0,-49],[-6,-54],[-4,-60]],[[0,49],[-24,54],[-58,52]],[[0,49],[2,58]]],
+  campsFar:[{x:-150,z:-60,tier:1,n:3},{x:105,z:-62,tier:1,n:3},{x:-172,z:122,tier:2,n:4},{x:122,z:152,tier:2,n:5},{x:34,z:-172,tier:0,n:2},{x:-30,z:190,tier:3,n:4},{x:205,z:22,tier:3,n:3},{x:-208,z:-152,tier:2,n:5},{x:92,z:-205,tier:1,n:3},{x:-118,z:204,tier:0,n:2},{x:178,z:-70,tier:1,n:3},{x:-92,z:-120,tier:0,n:2},{x:106,z:38,tier:1,n:3},{x:112,z:108,tier:2,n:3},{x:222,z:186,tier:2,n:4,chief:'Capataz Ferro-Velho'},{x:62,z:-98,tier:4,n:3},{x:-90,z:62,tier:5,n:4},{x:-205,z:34,tier:4,n:3}],
+  oresFar:[[-132,-24,'cobre'],[-137,-31,'cobre'],[128,40,'ferro'],[134,47,'ferro'],[40,-132,'cobre'],[-42,132,'ferro'],[-46,138,'ferro'],[192,-34,'cobre'],[-182,92,'ferro'],[160,-175,'cobre'],[-98,-200,'ferro'],[60,205,'cobre']],
+  ruins:[[-148,22],[160,70],[-62,-162],[62,172],[-196,-62],[205,-130]]
+};
+function genWorld(seed){
+  if (!seed) return LEGACY_WORLD;
+  const r = sm32(seed*2654435761 >>> 0), H = 330, R = 34, GATES = [[-49,-2],[49,-2],[0,-49],[0,49]];
+  const W = {H, ph:[r()*6.28, r()*6.28, r()*6.28, r()*6.28], oresIn:[], campsIn:[], roads:[], campsFar:[], oresFar:[], ruins:[]};
+  const placed = [], lim = H-40;
+  const ok = (x,z,rad) => Math.abs(x) < lim && Math.abs(z) < lim && Math.hypot(x,z) > 56+rad*.3 && placed.every(q => Math.hypot(x-q.x,z-q.z) >= q.r+rad);
+  const spot = (r0,r1,rad) => { for (let i=0;i<400;i++){ const a = r()*6.2832, d = r0+r()*(r1-r0), x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (ok(x,z,rad)){ placed.push({x,z,r:rad}); return {x,z}; } } return null; };
+  // cidade: longe da vila, num canto sorteado do mapa
+  for (let i=0;i<600 && !W.city;i++){ const a = r()*6.2832, d = 225+r()*40, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (Math.abs(x) < H-R-26 && Math.abs(z) < H-R-26){ W.city = {x,z}; placed.push({x,z,r:R+34}); } }
+  if (!W.city){ W.city = {x:230,z:150}; placed.push({x:230,z:150,r:R+34}); }
+  for (let i=0;i<6;i++){ const q = spot(130,H-55,34); if (q) W.ruins.push([q.x,q.z]); }
+  // miolo: veios de ferro perto (trabalho de quem começa) e cobre mais longe
+  const pair = (q,k,list) => { list.push([q.x,q.z,k],[q.x+(r()<.5?-1:1)*(5+r()*3),q.z+(r()<.5?-1:1)*(4+r()*3),k]); };
+  for (const [k,a,b] of [['ferro',58,72],['ferro',60,76],['cobre',76,92]]){ const q = spot(a,b,15); if (q) pair(q,k,W.oresIn); }
+  { const q = spot(60,78,10); if (q) W.oresIn.push([q.x,q.z,'ferro']); } { const q = spot(80,98,10); if (q) W.oresIn.push([q.x,q.z,'cobre']); }
+  for (const [tier,n] of [[0,2],[0,2],[1,3],[1,3],[3,3],[3,2],[2,4]]){ const q = spot(68,98,15); if (q) W.campsIn.push({x:q.x,z:q.z,tier,n}); }
+  // estradas: do portão mais próximo até cada veio e acampamento do miolo
+  const road = (x,z) => { const g = GATES.reduce((b,q) => Math.hypot(q[0]-x,q[1]-z) < Math.hypot(b[0]-x,b[1]-z) ? q : b); W.roads.push([g, [Math.round((g[0]+x)/2+(r()-.5)*14), Math.round((g[1]+z)/2+(r()-.5)*14)], [x,z]]); };
+  const seen = []; for (const [x,z] of W.oresIn) if (!seen.some(q => Math.hypot(q[0]-x,q[1]-z) < 14)){ seen.push([x,z]); road(x,z); }
+  for (const c of W.campsIn) road(c.x,c.z);
+  // veios distantes
+  for (let i=0;i<9;i++){ const q = spot(115,H-48,13), k = r() < .5 ? 'ferro' : 'cobre'; if (q) pair(q,k,W.oresFar); }
+  // acampamentos distantes: mais perigosos com a distância; o chefão fica perto da cidade
+  { const a0 = Math.atan2(W.city.z,W.city.x), c = {x:W.city.x+Math.round(Math.cos(a0+.6)*66), z:W.city.z+Math.round(Math.sin(a0+.6)*66)}; if (ok(c.x,c.z,16)){ placed.push({x:c.x,z:c.z,r:16}); W.campsFar.push({x:c.x,z:c.z,tier:2,n:4,chief:'Capataz Ferro-Velho'}); } }
+  for (const t of [4,4,5,5,5,3,3,2,2,2,1,1,0,0,2,1]){ const q = spot(t >= 4 ? 120 : t === 3 ? 140 : t === 2 ? 125 : 100, H-42, 22); if (q) W.campsFar.push({x:q.x,z:q.z,tier:t,n:t >= 4 ? 3+(r()<.5?1:0) : 2+((r()*4)|0)}); }
+  return W;
+}
+const WORLD = genWorld(WSEED);
+const dirTxt = d => (d === 'norte' || d === 'sul' ? 'ao ' : 'a ') + d;
+const dirOf = (x,z) => { const a = Math.atan2(z,x)*180/Math.PI, names = ['leste','sudeste','sul','sudoeste','oeste','noroeste','norte','nordeste']; return names[((Math.round(a/45)%8)+8)%8]; };
+
+const H = WORLD.H, CELL = 1.25, N = Math.round(H*2/CELL);
 const blocked = new Uint8Array(N*N);
 const ci = v => clamp(Math.floor((v+H)/CELL), 0, N-1);
 const cw = i => -H + (i+.5)*CELL;
@@ -756,7 +807,7 @@ const BUILDINGS = [
   {key:'inn', label:'Pousada', x:27, z:12, w:14, d:9, s:-1, wall:0xa88a64, roofColor:0x4a3a52, cloth:0x6a5aa0, beds:5, rent:18, style:'gable', chim:[[4,-1.5,2]]}
 ];
 const SP = 1.3, sc = v => Math.abs(v) < 5 ? v : v*SP; // vila mais espaçada
-const CITY = {x:182, z:118, R:34, u0:0}; // Pedralva, a cidade mineradora
+const CITY = {x:WORLD.city.x, z:WORLD.city.z, R:34, u0:0}; // Pedralva, a cidade mineradora
 const CITY_GATES = [[CITY.x-CITY.R, CITY.z],[CITY.x, CITY.z-CITY.R]];
 BUILDINGS.forEach(b => { b.x0 = b.x; b.z0 = b.z; b.x = Math.round(sc(b.x)*2)/2; b.z = Math.round(sc(b.z)*2)/2; });
 const BEDS = [], SEATS = [], DUMMIES = [];
@@ -1054,7 +1105,7 @@ put(part(new THREE.CylinderGeometry(1.3,1.3,.1,10), 0x3f7d8c, 0, 1.02, -2));
 const clearAreas = [{x:0,z:0,r:70}];
 const ores = [];
 const ROCK = new THREE.DodecahedronGeometry(1,0), GEM = new THREE.OctahedronGeometry(.55,0);
-[[-56,14,'ferro'],[-60,24,'ferro'],[52,48,'ferro'],[58,42,'ferro'],[70,-20,'cobre'],[75,-27,'cobre'],[-68,-62,'cobre'],[18,-66,'ferro']].forEach(([x,z,kind])=>{
+WORLD.oresIn.forEach(([x,z,kind])=>{
   const c = kind==='ferro' ? 0x6e747a : 0x3f9a82;
   put(part(ROCK, 0x6a4b38, x, .8, z, 1.7,1.7,1.7));
   for (let i=0;i<5;i++) put(part(GEM, c, x+Math.cos(i*1.26)*1.4, 1+rnd(), z+Math.sin(i*1.26)*1.4));
@@ -1063,10 +1114,7 @@ const ROCK = new THREE.DodecahedronGeometry(1,0), GEM = new THREE.OctahedronGeom
   clearAreas.push({x,z,r:8});
 });
 
-const CAMPS = [
-  {x:-66,z:-42,tier:0,n:2}, {x:66,z:8,tier:0,n:2}, {x:-60,z:56,tier:1,n:3}, {x:48,z:-58,tier:1,n:3},
-  {x:2,z:80,tier:3,n:3}, {x:-82,z:-8,tier:3,n:2}, {x:68,z:68,tier:2,n:4}
-];
+const CAMPS = WORLD.campsIn.map(c => ({...c}));
 const campDecor = c => {
   clearAreas.push({x:c.x,z:c.z,r:9});
   if (c.tier < 3){
@@ -1076,10 +1124,7 @@ const campDecor = c => {
 };
 CAMPS.forEach(campDecor);
 /* ---------- Estradas, praça e detalhes da vila ---------- */
-const ROADS = [
-  [[-49,-2],[-54,6],[-58,14]], [[-49,-2],[-56,-18],[-66,-42]], [[49,-2],[52,16],[54,46]], [[49,-2],[56,2],[66,8]],
-  [[49,-2],[58,-8],[70,-20]], [[0,-49],[8,-56],[18,-66]], [[0,-49],[-6,-54],[-4,-60]], [[0,49],[-24,54],[-58,52]], [[0,49],[2,58]]
-];
+const ROADS = WORLD.roads;
 const road = (pts,wd,edge,mid,y) => {
   for (let i=0;i<pts.length;i++){
     const a = pts[i], b = pts[i+1];
@@ -1475,15 +1520,9 @@ function ruin(x,z,seed,name,ri){
   clearAreas.push({x,z,r:15}); LANDMARKS.push({x,z,kind:'ruina',name});
 }
 // acampamentos e veios distantes (os de dentro do miolo continuam como antes)
-[{x:-150,z:-60,tier:1,n:3},{x:105,z:-62,tier:1,n:3},{x:-172,z:122,tier:2,n:4},{x:122,z:152,tier:2,n:5},{x:34,z:-172,tier:0,n:2},
- {x:-30,z:190,tier:3,n:4},{x:205,z:22,tier:3,n:3},{x:-208,z:-152,tier:2,n:5},{x:92,z:-205,tier:1,n:3},{x:-118,z:204,tier:0,n:2},
- {x:178,z:-70,tier:1,n:3},{x:-92,z:-120,tier:0,n:2},
- {x:106,z:38,tier:1,n:3},{x:112,z:108,tier:2,n:3},
- {x:222,z:186,tier:2,n:4,chief:'Capataz Ferro-Velho'},{x:62,z:-98,tier:4,n:3},{x:-90,z:62,tier:5,n:4},{x:-205,z:34,tier:4,n:3}].forEach(c => { CAMPS.push(c); campDecor(c); });
-[[-132,-24,'cobre'],[-137,-31,'cobre'],[128,40,'ferro'],[134,47,'ferro'],[40,-132,'cobre'],[-42,132,'ferro'],[-46,138,'ferro'],
- [192,-34,'cobre'],[-182,92,'ferro'],[160,-175,'cobre'],[-98,-200,'ferro'],[60,205,'cobre']].forEach(([x,z,k]) => oreVein(x,z,k));
-[[-148,22,'Ruínas do Moinho'],[160,70,'Ruínas da Estação'],[-62,-162,'Ruínas do Poço Seco'],[62,172,'Ruínas do Forte'],[-196,-62,'Ruínas da Mina Velha'],[205,-130,'Ruínas do Depósito']]
-  .forEach(([x,z,n],i) => ruin(x,z,901+i*17,n,i));
+WORLD.campsFar.forEach(c => { CAMPS.push(c); campDecor(c); });
+WORLD.oresFar.forEach(([x,z,k]) => oreVein(x,z,k));
+['Ruínas do Moinho','Ruínas da Estação','Ruínas do Poço Seco','Ruínas do Forte','Ruínas da Mina Velha','Ruínas do Depósito'].forEach((n,i) => { const q = WORLD.ruins[i]; if (q) ruin(q[0],q[1],901+i*17,n,i); });
 
 
 /* ---------- Pedralva: cidade mineradora entre rochas, com torres e cúpulas ---------- */
@@ -1667,13 +1706,13 @@ function hAt(x,z){
   const m = Math.max(Math.abs(x),Math.abs(z));
   if (m < 100) return 0;
   const k = (Math.round(x*2)*1000 + Math.round(z*2)); let h = hMem.get(k); if (h !== undefined) return h;
-  const n = Math.sin(x*.021+1.3)*Math.cos(z*.017+.4)*.5 + Math.sin((x+z)*.045)*Math.sin((x-z)*.038+2)*.3 + Math.sin(x*.09+z*.07)*.1 + Math.sin(x*.012-z*.015+4)*.45;
+  const P = WORLD.ph, n = Math.sin(x*.021+P[0])*Math.cos(z*.017+P[1])*.5 + Math.sin((x+z)*.045)*Math.sin((x-z)*.038+P[2])*.3 + Math.sin(x*.09+z*.07)*.1 + Math.sin(x*.012-z*.015+P[3])*.45;
   let f = sstep(100,170,m) * (1 - sstep(H-34,H-6,m));
   for (const a of clearAreas){ if (f <= 0) break; const dx = x-a.x, dz = z-a.z; if (dx*dx+dz*dz < (a.r+36)*(a.r+36)) f = Math.min(f, sstep(a.r+3,a.r+34,Math.hypot(dx,dz))); }
   h = f > 0 ? f * Math.pow(clamp(n*.5+.55,0,1.4),1.4) * 9 : 0;
   if (hMem.size > 60000) hMem.clear(); hMem.set(k,h); return h;
 }
-const TSEG = 125;
+const TSEG = Math.round(H*2/4);
 { // malha do terreno: tons mais claros nos topos e mais escuros nas baixadas, para o relevo aparecer
   const g = new THREE.PlaneGeometry(H*2,H*2,TSEG,TSEG), pa = g.attributes.position.array, n = pa.length/3;
   const col = new Float32Array(n*3), base = new THREE.Color(0xbd8a58), hi = new THREE.Color(0xd7b184), lo = new THREE.Color(0x9a6a43), tmp = new THREE.Color();
@@ -3180,7 +3219,7 @@ function cvSpawn(){
     for (let i=0;i<3;i++){ const q = nearestFree(mid.x+rand(-3,3), mid.z+rand(-3,3));
       u.cv.amb.push(makeUnit({team:'bandit', amb:1, name:'Emboscador', max:62, atk:13, def:11, tough:12, ath:9, weapon:pick([1,4]), armor:pick([0,3]), color:0x6a3a2c, x:q.x, z:q.z, home:{x:mid.x,z:mid.z}, loot:{money:Math.round(rand(35,80)), food:1, kit:0}}).id); }
   }
-  log(G.cityKnown ? 'Uma caravana partiu de '+(toCity ? 'Areiaberta rumo a Pedralva' : 'Pedralva rumo a Areiaberta')+'. Escolte-a por moedas, ou assalte-a por sua conta e risco.' : 'Uma caravana de mercadores partiu da vila rumo ao sudeste.', GOLD);
+  log(G.cityKnown ? 'Uma caravana partiu de '+(toCity ? 'Areiaberta rumo a Pedralva' : 'Pedralva rumo a Areiaberta')+'. Escolte-a por moedas, ou assalte-a por sua conta e risco.' : 'Uma caravana de mercadores partiu da vila rumo '+dirTxt(dirOf(CITY.x,CITY.z))+'.', GOLD);
   if (squad().some(q => dist(q,p) < 70)) SFX.play('horn', p.x, p.z);
 }
 function cvThink(u){
@@ -3354,7 +3393,7 @@ const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readS
 const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3410,7 +3449,18 @@ function newSquad(d){
   }
 }
 
+const REBOOT = (seed, act, msg) => {
+  const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;z-index:99;background:#120d09;color:#d9b88a;display:grid;place-items:center;font:600 18px var(--display,sans-serif);letter-spacing:.2em;text-transform:uppercase'; v.textContent = msg || 'Gerando o mundo…'; document.body.appendChild(v);
+  try { sessionStorage.setItem('ferrugem-boot', JSON.stringify({seed, act})); } catch(e){}
+  try { localStorage.setItem('ferrugem-seed', String(seed)); } catch(e){}
+  setTimeout(() => location.reload(), 60);
+};
+let worldUsed = false;
 function start(data, slot, draft){
+  // o mundo é montado ao abrir a página, a partir da semente: jogo novo sorteia outra, jogo salvo volta à sua
+  if (data && (data.seed || 0) !== WSEED) return REBOOT(data.seed || 0, {kind:'load', slot}, 'Carregando o mundo…');
+  if (!data && (worldUsed || (WSEED === 0 && !(BOOT && BOOT.keep)))) return REBOOT(1 + Math.floor(Math.random()*900000), {kind:'begin', slot, draft});
+  worldUsed = true;
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
   G.slot = slot || G.slot || 1;
   for (const k in FAC) FAC[k].rep = (k === 'bandidos' || k === 'feras') ? -100 : 0;
@@ -3457,7 +3507,7 @@ function start(data, slot, draft){
   cam.tx = squad()[0].x; cam.tz = squad()[0].z; cam.x = cam.tx; cam.z = cam.tz; cam.follow = false; streamWorld(true);
   hideIntro(); hideModal(); setSpeed(1); renderSquad(); hud(); placeCamera(); warmBuildings();
   log(data ? 'Jogo carregado. Seu esquadrão está de volta.' : storyOf(draft.story).hello, GOLD);
-  log('Comece minerando a oeste da cidade e venda na loja.');
+  { const o = WORLD.oresIn.filter(q => q[2]==='ferro').sort((a,b) => Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]))[0]; log('Comece minerando '+(o ? dirTxt(dirOf(o[0],o[1])) : 'perto')+' da cidade e venda na loja.'); }
 }
 
 /* ================= Ícones e retratos (desenhos próprios) ================= */
@@ -3831,9 +3881,11 @@ Object.assign(GREET, {
   cmercado:['Tudo isto veio a pé, de longe. Comida e curativo têm preço de viagem.','Mochila é barata, barriga cheia é cara. Faça as contas.','Se trouxe pouca comida, vai pagar o dobro.'],
   cpousada:['Cama limpa lá em cima e comida quente aqui. Sente-se.','Quem vem a pé do deserto merece um teto.','O caminho até aqui cobra caro. A cama é barata.'],
   cposto:['Em Pedralva vale a lei da guarda. Não mexa com morador.','Veio pagar fiança ou só passar o tempo?','Dois portões e muitos olhos. Comporte-se.']});
-const CITY_HINT = 'Pedralva? Uma cidade de mineradores entre as rochas, bem a sudeste, longe daqui. Muralha própria, guarda própria e preços diferentes. A pé é caminho longo: leve comida e curativos, tem bandido pelo caminho e a noite fecha tudo.';
+const CITY_HINT = 'Pedralva? Uma cidade de mineradores entre as rochas, bem '+dirTxt(dirOf(CITY.x,CITY.z))+', longe daqui. Muralha própria, guarda própria e preços diferentes. A pé é caminho longo: leve comida e curativos, tem bandido pelo caminho e a noite fecha tudo.';
 const CITY_NEWS = ['A forja paga mais pelo minério do que a vila.','Comida e curativo custam mais caro aqui: tudo chega de longe.','A guarda de Pedralva vigia os dois portões dia e noite.','Bandidos rondam o caminho até a vila. Ninguém viaja desprevenido.','A mina nunca para, nem de noite.'];
-const CITY_RUMORS = ['O Capitão Rocha paga bem pela cabeça do Capataz Ferro-Velho, que acampa ao sul de Pedralva.','Há veios de ferro e cobre dentro dos muros, bem junto da boca da mina.','Não há estrada até a vila. Siga para o noroeste e desvie dos acampamentos.','O chefe Garra-Seca acampa a oeste, perto da vila. Gente forte passa por ele.'];
+const ChiefC = CAMPS.find(c => c.chief) || {x:CITY.x,z:CITY.z+60}, GarraC = CAMPS.find(c => c.tier === 2) || {x:60,z:60};
+const nearOre = k => WORLD.oresIn.filter(q => q[2]===k).sort((a,b) => Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]))[0] || [60,0];
+const CITY_RUMORS = ['O Capitão Rocha paga bem pela cabeça do Capataz Ferro-Velho, que acampa '+dirTxt(dirOf(ChiefC.x-CITY.x,ChiefC.z-CITY.z))+' de Pedralva.','Há veios de ferro e cobre dentro dos muros, bem junto da boca da mina.','Não há estrada até a vila. Siga '+dirTxt(dirOf(-CITY.x,-CITY.z))+' e desvie dos acampamentos.','O chefe Garra-Seca acampa '+dirTxt(dirOf(GarraC.x,GarraC.z))+', perto da vila. Gente forte passa por ele.'];
 function discoverCity(){ if (G.cityKnown) return; G.cityKnown = true; log('Pedralva, a cidade mineradora, foi marcada no mapa. Toque no ícone dela no minimapa para enviar o grupo a pé.', GOLD); }
 function travelCity(){
   const able = squad().filter(standing); if (!able.length) return;
@@ -3844,16 +3896,16 @@ function travelCity(){
   if (food < able.length*2) log('Pouca comida para a viagem: não há paradas no caminho.', BAD);
   cam.follow = true; hud();
 }
-const RUMORS = ['Os veios a oeste são seguros para quem está começando.','Há cobre a leste e no sudoeste, mas o caminho é perigoso.','O chefe Garra-Seca acampa nas ruínas do sudeste. Leve um grupo forte.','Carniceiros rondam o sul e o oeste. Eles não param só porque você caiu.','Há caixas de sucata escondidas em ruínas ao sul.','Bandido fica mais ousado à noite.','Quem apanha e levanta fica mais resistente.'];
+const RUMORS = ['Os veios '+dirTxt(dirOf(nearOre('ferro')[0],nearOre('ferro')[1]))+' são seguros para quem está começando.','Há cobre '+dirTxt(dirOf(nearOre('cobre')[0],nearOre('cobre')[1]))+', mas o caminho é perigoso.','O chefe Garra-Seca acampa '+dirTxt(dirOf(GarraC.x,GarraC.z))+'. Leve um grupo forte.','Carniceiros rondam o deserto. Eles não param só porque você caiu.','Há caixas de sucata escondidas nas ruínas distantes.','Bandido fica mais ousado à noite.','Quem apanha e levanta fica mais resistente.'];
 function openPlace(key, u){ openWin('talk', {place:key, who:u.id, cat:'tudo', say:pick(GREET[key])}); }
 const CHAT = {candidate:['Estou sem rumo. Se pagar, eu vou.','Sei me virar com pouco.','Cansei de ficar nesta mesa.'], resident:['Limpe os pés antes de entrar.','Alugo as camas de cima, se precisar.','A cidade já foi maior.'], patron:['Já fui minerador. As costas não deixam esquecer.','Sente-se. A cadeira não cobra.','Comida quente aqui é o ensopado do Barnabé.']};
 const SAYS = {
   'Dona Marta':{hi:['Bom ver gente de fora com moedas na mão.','Se for comprar mochila, fale com a gente. Eu só ajudo na loja.','Ai, meus joelhos. O deserto não perdoa a idade.'],job:['Carrego caixa o dia todo. Pelo menos a loja não esvazia.','Mochila que cabe pouco é prejuízo. Mochila que cabe muito é presente.','O dono manda, eu faço. Nada de novo.'],opin:['Fofoca? Eu não faço fofoca. Eu só observo em voz alta.','O Sargento Brás é duro, mas a vila dorme tranquila.']},
   'Seu Zé':{hi:['Cuidado onde pisa. A estufa é a menina dos meus olhos.','Sem vento, sem bomba. Sem bomba, sem fruta.','Já plantei de tudo. Só o deserto não deu certo.'],job:['A estufa dá cacto e pão. Pouco, mas não falta.','Quando a luz cai, minhas plantas sentem antes de mim.','O Zeca leva a colheita para o depósito. Eu só planto.'],opin:['Gente que rouba da estufa é gente que nunca passou fome.','Terra boa é a que dá o que comer.']},
   'Tia Cora':{hi:['Pergunta o que quiser, só não pergunte o fiado.','Aqui eu sirvo, escuto e esqueço. Menos o fiado.','Menino magro, senta e come alguma coisa.'],job:['Bar cheio é bar vivo. Hoje está mais ou menos.','Todo mundo conta a vida aqui. Eu só limpo o balcão.','Ensopado do Barnabé é segredo de família.'],opin:['Quem bebe fala demais. É por isso que eu gosto do trabalho.','Briga no bar? Só se a mesa pagar.']},
-  'Dito':{hi:['Pó de minério na garganta. Já me acostumei.','A perfuratriz faz barulho, mas paga as contas.','Pode falar alto, não escuto bem mesmo.'],job:['A máquina fura sozinha, eu só aperto o botão e rezo.','Ferro e cobre saem toda hora. Só falta a vila saber usar.','Sem energia a perfuratriz para. Aí eu vou pro bar.'],opin:['Veio de ferro tem a oeste. Cobre é mais longe.','Quem mina a céu aberto aprende rápido.']},
+  'Dito':{hi:['Pó de minério na garganta. Já me acostumei.','A perfuratriz faz barulho, mas paga as contas.','Pode falar alto, não escuto bem mesmo.'],job:['A máquina fura sozinha, eu só aperto o botão e rezo.','Ferro e cobre saem toda hora. Só falta a vila saber usar.','Sem energia a perfuratriz para. Aí eu vou pro bar.'],opin:['Veio de ferro tem perto da vila. Cobre é mais longe.','Quem mina a céu aberto aprende rápido.']},
   'Velha Ana':{hi:['Senta aqui um pouco. O mundo corre, a praça fica.','Já vi essa vila cair e levantar três vezes.','Você me lembra alguém. Todo mundo me lembra alguém.'],job:['Eu não trabalho mais. Eu observo.','Minhas pernas só servem para esse banco.','Dou de comer aos pássaros. Os que sobraram.'],opin:['Antes dos muros, a noite era outra coisa.','Gente nova sempre acha que vai mudar tudo.']},
-  'Tito carroceiro':{hi:['Carroça quebrada não leva ninguém.','Já fui até o fim da estrada leste. Não recomendo.','Se precisar de frete, converse com o dono da carroça. Ou seja, eu.'],job:['A roda vive soltando. O deserto come madeira.','Sem carga, sem trabalho. Hoje está fraco.','Rodo a estrada de manhã e conserto de tarde.'],opin:['Estrada leste anda perigosa depois do cair da noite.','Bandido gosta de carroça. Parece prêmio.']},
+  'Tito carroceiro':{hi:['Carroça quebrada não leva ninguém.','Já fui até o fim da estrada. Não recomendo.','Se precisar de frete, converse com o dono da carroça. Ou seja, eu.'],job:['A roda vive soltando. O deserto come madeira.','Sem carga, sem trabalho. Hoje está fraco.','Rodo a estrada de manhã e conserto de tarde.'],opin:['A estrada anda perigosa depois do cair da noite.','Bandido gosta de carroça. Parece prêmio.']},
   guard:{hi:['Circulando. Está tudo sob controle.','Sem confusão e a gente se dá bem.','Anda, solta o que for da vila.'],job:['Ronda, ronda e mais ronda. É o que a gente faz.','O posto me chama às vezes. O Sargento Brás é exigente.','Ando de dia, ando de noite. As pernas já reclamam.'],opin:['Roubo é roubo. Não importa quanto seja.','Quem faz errado, a gente prende. Simples assim.']}
 };
 SAYS.cguard = {hi:['Bem-vindo a Pedralva. Armas na bainha.','Forasteiro é bem-vindo, confusão não.','Circulando.'],job:['Ronda de pedra em pedra. O pior é subir nas torres.','O Capitão Rocha não perdoa atraso.','Dois portões, pouca gente. A gente se divide.'],opin:['Roubo em Pedralva rende cela e fiança alta.','Quem machuca morador sai carregado.']};
@@ -3871,7 +3923,7 @@ function newsLines(h){
   out.push('O Zeca carrega as caixas das máquinas para o depósito todo dia. Ninguém mexe lá sem os guardas verem.');
   if (G.money > 1200) out.push('Quem anda com bolsa cheia atrai olho grande. Cuidado com ladrão.');
   if (h && h.scars && h.scars.some(v => v > 0)) out.push('Essa sequela em você não some. O deserto cobra caro dos desatentos.');
-  if (G.boss) out.push('Garra-Seca caiu! A estrada leste ficou mais segura.');
+  if (G.boss) out.push('Garra-Seca caiu! A estrada ficou mais segura.');
   out.push('Já se passaram '+G.day+' dias desde que vocês chegaram.');
   if (hr < 9) out.push('A manhã está fresca. Aproveite antes do sol castigar.'); else if (hr > 17 && !isNight()) out.push('O sol está baixando. Logo os bandidos saem das tocas.');
   return out;
@@ -4855,6 +4907,12 @@ addEventListener('pagehide', () => SFX.sleep(true));
 addEventListener('pageshow', () => SFX.sleep(document.hidden));
 spawnGuards();
 title();
+if (BOOT && BOOT.act){   // a página recarregou para montar o mundo da semente certa: segue direto para o jogo
+  try {
+    if (BOOT.act.kind === 'load'){ const d = readSave(BOOT.act.slot); if (d) start(d, BOOT.act.slot); }
+    else if (BOOT.act.kind === 'begin') start(null, BOOT.act.slot, BOOT.act.draft);
+  } catch(e){}
+}
 requestAnimationFrame(frame);
 })();
 </script>

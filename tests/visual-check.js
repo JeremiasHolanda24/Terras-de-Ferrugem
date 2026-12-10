@@ -24,6 +24,7 @@ const VIEWS = [
   const b = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
   const p = await b.newPage({viewport:{width:900, height:480}}); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*three*.js', r => r.fulfill({path:THREE, contentType:'application/javascript'})); await p.route('**fonts.g**', r => r.fulfill({body:''}));
+  await p.addInitScript(() => { try { sessionStorage.setItem('ferrugem-boot', JSON.stringify({seed:0,keep:true})); } catch(e){} }); // mapa clássico (semente 0) para as imagens baterem
   await p.goto('file://'+tmp); await p.waitForTimeout(2500);
   await p.evaluate(() => { __g.start(null,1); __g.setSpeed(0); __g.G.live.evT = 1e9; document.querySelectorAll('#hud,#top,#log,#squad,#bottom').forEach(e => e.style.display = 'none'); });
   await p.waitForTimeout(1000);

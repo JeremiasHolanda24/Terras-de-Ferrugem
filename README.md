@@ -55,3 +55,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Quem está dentro de uma loja na hora de fechar sai e se abriga no bar ou na pousada até de manhã.
 - Facções (Povo, Guarda, Saqueadores, Feras): neutro = só ataca segurando o toque (aba de opções); inimigo = toque duplo no mesmo alvo manda os selecionados atacarem. Agredir neutros derruba a reputação até virarem inimigos.
 - Botão Reputação no topo: painel com a reputação de cada facção (salva no jogo).
+- Mundo por semente: cada jogo novo gera outro mapa (maior, 660 m): cidade em lugar sorteado, minérios, acampamentos (mais perigosos quanto mais longe), ruínas e estradas. A semente fica salva; saves antigos usam o mapa clássico (semente 0).
