@@ -3445,7 +3445,7 @@ function randomLook(){
   if (Math.random() < .6) o.acc = 0;
   return o;
 }
-function newDraft(){ return Object.assign({story:'sozinho', name:pick(NAMES)}, randomLook(), {acc:0, build:1, height:1, hair:1, beard:0}); }
+function newDraft(){ return Object.assign({story:'sozinho', name:pick(NAMES), seed:String(!worldUsed && WSEED ? WSEED : 1 + Math.floor(Math.random()*900000))}, randomLook(), {acc:0, build:1, height:1, hair:1, beard:0}); }
 // roupa e equipamento com que o personagem da história aparece (usado na prévia e no jogo)
 function draftUnit(d){
   const st = storyOf(d.story), u = {team:'player', name:cleanName(d.name).trim() || pick(NAMES), armor:st.unit.armor||0, helm:0, pants:0, pack:st.unit.pack === undefined ? 1 : st.unit.pack, weapon:st.unit.weapon||0};
@@ -3473,7 +3473,10 @@ let worldUsed = false;
 function start(data, slot, draft){
   // o mundo é montado ao abrir a página, a partir da semente: jogo novo sorteia outra, jogo salvo volta à sua
   if (data && (data.seed || 0) !== WSEED) return REBOOT(data.seed || 0, {kind:'load', slot}, 'Carregando o mundo…');
-  if (!data && (worldUsed || (WSEED === 0 && !(BOOT && BOOT.keep)))) return REBOOT(1 + Math.floor(Math.random()*900000), {kind:'begin', slot, draft});
+  if (!data){
+    const want = draft && draft.seed != null ? seedNum(draft.seed) : ((BOOT && BOOT.keep) || (WSEED !== 0 && !worldUsed)) ? WSEED : 1 + Math.floor(Math.random()*900000);
+    if (worldUsed || want !== WSEED) return REBOOT(want, {kind:'begin', slot, draft});
+  }
   worldUsed = true;
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
   G.slot = slot || G.slot || 1;
@@ -3715,6 +3718,9 @@ function spinPreview(now){
 // peças dos menus: cabeçalho fixo (com voltar), linha de opção e seletor de botões
 const mhead = (name, sub, root) => `<div class="mhead">${!root && G.running ? '<button data-a="pause" aria-label="Voltar">‹</button>' : ''}<div><h2>${name}</h2>${sub ? '<small>'+sub+'</small>' : ''}</div><button data-a="close" aria-label="Fechar">✕</button></div>`;
 const seg = (list, cur, prefix) => '<div class="seg'+(list.length > 4 ? ' six' : '')+'">' + list.map(([v,n]) => `<button data-a="${prefix}${v}" aria-pressed="${String(v) === String(cur)}"${String(v) === String(cur) ? ' class="on"' : ''}>${n}</button>`).join('') + '</div>';
+// semente digitada: número (0 = mapa clássico) ou palavra (vira número)
+const seedNum = t => { t = String(t == null ? '' : t).trim(); if (/^\d{1,9}$/.test(t)) return parseInt(t,10); if (!t) return 1; let h = 5381; for (const c of t.toLowerCase()) h = ((h*33) ^ c.charCodeAt(0)) >>> 0; return 1 + h % 900000; };
+const seedInfo = t => { const n = seedNum(t); return n === 0 ? 'Semente 0: o mapa clássico (menor, com a cidade a sudeste).' : /^\d{1,9}$/.test(String(t).trim()) ? 'Mapa número '+n+'.' : 'A palavra vira o mapa número '+n+'.'; };
 const row = (name, hint, control) => `<div class="opt"><span><b>${name}</b>${hint ? '<small>'+hint+'</small>' : ''}</span>${control}</div>`;
 function draw(){
   const old = $('card').scrollTop, view = ui.view, p = ui.place && PLACES[ui.place];
@@ -3751,7 +3757,7 @@ function draw(){
     showWin(mhead('Configurações') + '<div class="mtabs">' + seg([['som','Som'],['graf','Gráficos'],['tela','Tela']], tab, 'tab-') + '</div>' + body, 'menu');
   } else if (view === 'story'){
     const d = ui.draft, cur = storyOf(d.story);
-    showWin(mhead('Escolha a sua história', 'Passo 1 de 3'+(ui.slot ? ' · Jogo '+ui.slot : ''), true)
+    showWin(mhead('Escolha a sua história', 'Passo 1 de 4'+(ui.slot ? ' · Jogo '+ui.slot : ''), true)
       + '<div class="stories">' + STORIES.map(o => `<button data-a="st-${o.id}" aria-pressed="${o === cur}"${o === cur ? ' class="on"' : ''}><b>${o.name}</b><small>${o.sum}</small></button>`).join('') + '</div>'
       + `<p class="tale">${cur.text}</p>`
       + '<div class="cfoot"><button data-a="cancel-new">Cancelar</button><button class="primary" data-a="story-next">Criar personagem</button></div>', 'menu story');
@@ -3759,7 +3765,7 @@ function draw(){
     const d = ui.draft;
     const swatch = k => '<div class="sw">' + LOOK[k].map((c,i) => `<button data-a="lk-${k}-${i}" style="background:${hex(c)}" aria-label="Cor ${i+1}" aria-pressed="${d[k] === c}"${d[k] === c ? ' class="on"' : ''}></button>`).join('') + '</div>';
     const list = k => seg(LOOK[k].map((n,i) => [i,n]), d[k], 'lk-'+k+'-');
-    showWin(mhead('Seu personagem', 'Passo 2 de 3 · '+storyOf(d.story).name, true)
+    showWin(mhead('Seu personagem', 'Passo 2 de 4 · '+storyOf(d.story).name, true)
       + '<div class="crt"><div class="pv"><div id="pvbox"></div><button data-a="rnd">Sortear visual</button></div><div class="opts">'
       + row('Nome', '', `<div class="namebox"><input id="cname" type="text" maxlength="14" autocomplete="off" aria-label="Nome do personagem" value="${d.name}"><button data-a="rndname">Sortear</button></div>`)
       + row('Pele', '', swatch('skin')) + row('Corpo', '', list('build')) + row('Altura', '', list('height'))
@@ -3768,19 +3774,26 @@ function draw(){
       + row('Camisa', '', swatch('color')) + row('Calça', '', swatch('pantsColor'))
       + '</div></div><div class="cfoot"><button data-a="char-back">Voltar</button><button class="primary" data-a="char-save">Salvar personagem</button></div>', 'menu creator');
     mountPreview();
+  } else if (view === 'seed'){
+    const d = ui.draft, n = seedNum(d.seed);
+    showWin(mhead('Seu mundo', 'Passo 3 de 4 · A semente define o mapa: onde ficam a cidade, os minérios, os acampamentos e as ruínas.', true)
+      + '<div class="crt"><div class="opts" style="width:100%">'
+      + row('Semente', 'Digite um número ou uma palavra. A mesma semente sempre gera o mesmo mapa.', `<div class="namebox"><input id="cseed" type="text" maxlength="20" autocomplete="off" aria-label="Semente do mundo" value="${String(d.seed).replace(/"/g,'')}"><button data-a="rndseed">Aleatória</button></div>`)
+      + `<p class="tale" id="seedinfo">${seedInfo(d.seed)}</p>`
+      + '</div></div><div class="cfoot"><button data-a="seed-back">Voltar</button><button class="primary" data-a="seed-save">Continuar</button></div>', 'menu creator');
   } else if (view === 'ready'){
     const d = ui.draft, st = storyOf(d.story), u = draftUnit(d);
     const things = [WEAPONS[u.weapon].name, u.armor ? ARMORS[u.armor].name : '', u.pack ? PACKS[u.pack].name : '', ...Object.entries(st.inv).map(([id,n]) => n+'× '+ITEMS[id].name)].filter(Boolean).join(', ');
-    showWin(mhead('Tudo pronto', 'Passo 3 de 3 · Personagem salvo', true)
+    showWin(mhead('Tudo pronto', 'Passo 4 de 4 · Tudo definido', true)
       + '<div class="crt"><div class="pv"><div id="pvbox"></div></div><div class="sumup">'
       + `<h3>${d.name}</h3>`
       + (ui.full ? '<div class="repl"><b>Substituir qual jogo?</b><small>Os três espaços estão ocupados. O escolhido será apagado.</small>' + seg(SAVESLOTS.map(i => { const v = readSave(i); return [i, 'Jogo '+i+(v ? ' · '+v.squad[0].name+', dia '+v.day : '')]; }), ui.slot, 'rep-') + '</div>' : '')
       + `<p class="tale">${st.text}</p><p><b>${st.name}</b> · ${st.money} moedas${st.mate ? ' · um parceiro de estrada vai com você' : ''}</p><p><small>Leva: ${things}.</small></p>`
       + '</div></div>'
-      + '<div class="cfoot"><button data-a="edit">Editar personagem</button><button class="primary" data-a="begin"'+(ui.slot ? '' : ' disabled')+'>Iniciar</button></div>', 'menu creator');
+      + '<div class="cfoot"><button data-a="edit">Editar personagem</button><button data-a="seed-back2">Mudar semente</button><button class="primary" data-a="begin"'+(ui.slot ? '' : ' disabled')+'>Iniciar</button></div>', 'menu creator');
     mountPreview();
   } else if (view === 'pause'){
-    showWin(mhead('Jogo pausado', 'Jogo '+(G.slot||1)+' · Dia '+G.day+' · '+G.money+' moedas', true)
+    showWin(mhead('Jogo pausado', 'Jogo '+(G.slot||1)+' · Dia '+G.day+' · '+G.money+' moedas · Semente '+WSEED, true)
       + '<div class="mlist"><button class="primary wide" data-a="close">Continuar</button>'
       + '<button data-a="savenow"'+(ui.saved ? ' class="done" disabled' : '')+'>'+(ui.saved ? 'Jogo salvo ✓' : 'Salvar')+'</button><button data-a="slots">Jogos salvos</button>'
       + '<button data-a="config">Configurações</button><button data-a="help">Como jogar</button>'
@@ -4019,8 +4032,12 @@ const onAct = e=>{
   if (a === 'cancel-new') return leaveNew();
   if (a.startsWith('st-')){ ui.draft.story = a.slice(3); return draw(); }
   if (a === 'story-next' || a === 'edit'){ ui.view = 'creator'; draw(); $('card').scrollTop = 0; return; }
+  if (a === 'rndseed'){ ui.draft.seed = String(1 + Math.floor(Math.random()*900000)); return draw(); }
+  if (a === 'seed-back2'){ ui.view = 'seed'; draw(); $('card').scrollTop = 0; return; }
+  if (a === 'seed-back'){ ui.view = 'creator'; draw(); $('card').scrollTop = 0; return; }
+  if (a === 'seed-save'){ ui.draft.seed = String(ui.draft.seed || '').trim() || String(1 + Math.floor(Math.random()*900000)); ui.view = 'ready'; draw(); $('card').scrollTop = 0; return; }
   if (a === 'char-back'){ ui.view = 'story'; draw(); $('card').scrollTop = 0; return; }
-  if (a === 'char-save'){ ui.draft.name = cleanName(ui.draft.name).trim() || pick(NAMES); ui.view = 'ready'; draw(); $('card').scrollTop = 0; return; }
+  if (a === 'char-save'){ ui.draft.name = cleanName(ui.draft.name).trim() || pick(NAMES); ui.view = 'seed'; draw(); $('card').scrollTop = 0; return; }
   if (a.startsWith('lk-')){ const [,k,i] = a.split('-'); ui.draft[k] = isColor(k) ? LOOK[k][Number(i)] : Number(i); return draw(); }
   if (a === 'rnd'){ Object.assign(ui.draft, randomLook()); return draw(); }
   if (a === 'rndname'){ let n = pick(NAMES); while (n === ui.draft.name) n = pick(NAMES); ui.draft.name = n; return draw(); }
@@ -4040,7 +4057,7 @@ const onAct = e=>{
   if (a === 'delyes'){ try { localStorage.removeItem(slotKey(sl)); } catch(e){} ui.delAsk = 0; if (G.running && (G.slot||1) === sl) save(); return draw(); }
   if (a === 'help') return help();
   if (a === 'title') return title();
-  if (a === 'close') return ['story','creator','ready'].includes(ui.view) || (!G.running && !introOn) ? leaveNew() : closeModal();
+  if (a === 'close') return ['story','creator','seed','ready'].includes(ui.view) || (!G.running && !introOn) ? leaveNew() : closeModal();
   if (/^(fps|shadows|names|tex|gfx|cap|set)-/.test(a)){
     if (a.startsWith('fps-')) Q.fps = a === 'fps-1';
     else if (a.startsWith('shadows-')){ Q.noSh = a === 'shadows-0'; applyQuality(); }
@@ -4119,7 +4136,8 @@ const onAct = e=>{
   settle(); hud(); draw();
 };
 $('card').addEventListener('click', onAct); $('intro').addEventListener('click', onAct);
-$('card').addEventListener('input', e => { if (e.target.id === 'cname'){ const v = cleanName(e.target.value); if (v !== e.target.value) e.target.value = v; ui.draft.name = v; } });
+$('card').addEventListener('input', e => { if (e.target.id === 'cseed'){ ui.draft.seed = e.target.value; const i = $('seedinfo'); if (i) i.textContent = seedInfo(e.target.value); }
+  if (e.target.id === 'cname'){ const v = cleanName(e.target.value); if (v !== e.target.value) e.target.value = v; ui.draft.name = v; } });
 // desistir de um jogo novo: volta para o jogo em andamento ou para a tela inicial
 function leaveNew(){ if (G.running) return closeModal(); hideModal(); title(); }
 let dragged = null;
