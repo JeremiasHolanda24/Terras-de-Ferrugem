@@ -58,3 +58,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Mundo por semente: cada jogo novo gera outro mapa (maior, 660 m): cidade em lugar sorteado, minérios, acampamentos (mais perigosos quanto mais longe), ruínas e estradas. A semente fica salva; saves antigos usam o mapa clássico (semente 0).
 - Acampamentos do miolo agora ficam a 100+ m da vila (mundos novos); NPCs que andam sem sair do lugar desistem da ordem; lojista fica atrás do balcão.
 - Tela de semente na criação do jogo (história → personagem → semente → início): digite um número ou palavra, ou clique em Aleatória; semente 0 = mapa clássico.
+- Gerar o mapa em tela cheia não sai mais dela (o jogo recarrega num quadro interno).

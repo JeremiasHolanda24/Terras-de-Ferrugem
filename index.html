@@ -345,6 +345,9 @@ var AR=(()=>{var we=Object.defineProperty;var qt=Object.getOwnPropertyDescriptor
 <script>
 (function(){
 'use strict';
+const HEADSRC = document.documentElement.outerHTML; // cópia da página antes de montar o jogo (para recarregar dentro de um quadro sem sair da tela cheia)
+const INNER = !!(window.frameElement && window.frameElement.id === 'ferr-inner');
+let FD = document; if (INNER){ try { FD = parent.document; } catch(e){} }
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const damp = (k,dt) => 1 - Math.exp(-k*dt);
@@ -3406,6 +3409,7 @@ function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i 
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
 const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
+  if (window.__dead) return;
   if (!G.running || !squad().length) return;
   const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
@@ -3467,7 +3471,20 @@ const REBOOT = (seed, act, msg) => {
   const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;z-index:99;background:#120d09;color:#d9b88a;display:grid;place-items:center;font:600 18px var(--display,sans-serif);letter-spacing:.2em;text-transform:uppercase'; v.textContent = msg || 'Gerando o mundo…'; document.body.appendChild(v);
   try { sessionStorage.setItem('ferrugem-boot', JSON.stringify({seed, act})); } catch(e){}
   try { localStorage.setItem('ferrugem-seed', String(seed)); } catch(e){}
-  setTimeout(() => location.reload(), 60);
+  setTimeout(() => {
+    // em tela cheia, recarregar a página sai dela: o jogo novo sobe num quadro interno e a tela cheia continua
+    if (!INNER && document.fullscreenElement){
+      try {
+        const tail = Array.from(document.querySelectorAll('script[type="application/octet-stream"]')).map(x => x.outerHTML).join('');
+        const src = HEADSRC.replace(/<\/body>\s*<\/html>\s*$/, '') + tail + '</body></html>';
+        const f = document.createElement('iframe'); f.id = 'ferr-inner'; f.setAttribute('allow', 'fullscreen; autoplay');
+        f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100;background:#120d09';
+        f.srcdoc = src; window.__dead = true; try { SFX.sleep(true); } catch(e){}
+        document.body.appendChild(f); return;
+      } catch(e){}
+    }
+    location.reload();
+  }, 60);
 };
 let worldUsed = false;
 function start(data, slot, draft){
@@ -4574,13 +4591,14 @@ const click = (id,fn) => $(id).addEventListener('click', e => { fn(); e.currentT
 click('zin', ()=>zoom(.75)); click('zout', ()=>zoom(1.33));
 click('rl', ()=>cam.tyaw += .5); click('rr', ()=>cam.tyaw -= .5);
 click('tu', ()=>tilt(.14)); click('td', ()=>tilt(-.14));
-if (document.fullscreenEnabled){ $('ifull').hidden = false; if (matchMedia('(pointer:coarse)').matches) $('full').hidden = false; }
+if (FD.fullscreenEnabled){ $('ifull').hidden = false; if (matchMedia('(pointer:coarse)').matches) $('full').hidden = false; }
 const toggleFull = async () => { try {
-  if (document.fullscreenElement){ await document.exitFullscreen(); return; }
-  await document.documentElement.requestFullscreen(); if (screen.orientation && screen.orientation.lock && matchMedia('(pointer:coarse)').matches) await screen.orientation.lock('landscape');
+  if (FD.fullscreenElement){ await FD.exitFullscreen(); return; }
+  await FD.documentElement.requestFullscreen(); if (screen.orientation && screen.orientation.lock && matchMedia('(pointer:coarse)').matches) await screen.orientation.lock('landscape');
 } catch(e){ log('Para jogar na horizontal, gire o celular (libere a rotação da tela).'); } };
 click('full', toggleFull); click('ifull', toggleFull);
-document.addEventListener('fullscreenchange', () => { for (const id of ['ifull','full']) $(id).classList.toggle('on', !!document.fullscreenElement); });
+const fsSync = () => { for (const id of ['ifull','full']) $(id).classList.toggle('on', !!FD.fullscreenElement); };
+FD.addEventListener('fullscreenchange', fsSync); fsSync();
 click('all', selectAll); click('follow', toggleFollow); click('floor', cycleFloor); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
 
 const mapEl = $('map'), mc = mapEl.getContext('2d');
@@ -4881,6 +4899,7 @@ function animate(dt){
 let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 function frame(now){
+  if (window.__dead) return;
   if (lastRaf && !document.hidden) sampleHz(now - lastRaf); lastRaf = now;
   // limitador opcional (30 ou 60 FPS) para poupar bateria
   const cap = introOn ? 20 : Q.cap; // na tela inicial a câmera desliza devagar: 20 quadros bastam
