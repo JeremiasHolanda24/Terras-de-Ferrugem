@@ -290,6 +290,10 @@ button:disabled{opacity:.4}
 .modal{background:rgba(6,4,2,.66)}
 .whead h2{letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 #map{border-left-width:2px}
+#repb{margin-left:2px}
+.facrow{margin:12px 4px}.facn{display:flex;justify-content:space-between;font:600 14px var(--body);margin-bottom:5px}.facn span{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.facbar{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#8a2f22 0%,#8a2f22 20%,#6a5a3a 40%,#6a5a3a 60%,#4f7a3a 100%);box-shadow:inset 0 0 0 1px #000a}
+.facbar i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;border-radius:2px;box-shadow:0 0 0 1px #000}
 </style>
 
 <div id="app">
@@ -297,7 +301,7 @@ button:disabled{opacity:.4}
   <canvas id="over" aria-label="Mundo do jogo"></canvas>
   <div id="top">
     <div id="res" class="panel"></div>
-    <div id="topc" class="panel"><button id="menu" aria-label="Menu">Menu</button><button id="full" class="fsbtn" aria-label="Tela cheia" title="Tela cheia" hidden><svg viewBox="0 0 24 24"><g class="in"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="out"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button></div>
+    <div id="topc" class="panel"><button id="menu" aria-label="Menu">Menu</button><button id="repb" aria-label="Reputação">Reputação</button><button id="full" class="fsbtn" aria-label="Tela cheia" title="Tela cheia" hidden><svg viewBox="0 0 24 24"><g class="in"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="out"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button></div>
     <div id="speed" class="panel">
       <button data-s="0" title="Pausar (Espaço)">Pausa</button>
       <button data-s="1" title="Tecla 1">1×</button>
@@ -3350,7 +3354,7 @@ const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readS
 const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3409,11 +3413,13 @@ function newSquad(d){
 function start(data, slot, draft){
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
   G.slot = slot || G.slot || 1;
+  for (const k in FAC) FAC[k].rep = (k === 'bandidos' || k === 'feras') ? -100 : 0;
   Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, liveSaved:null, floorView:'auto', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
   PW.batt = 30; MACH.forEach(m => { m.inv = {}; m.prog = 0; m.n = 0; m.own = {}; if (m.T.kind === 'vault') stockVault(m); });
   crates.forEach(k => { k.open = 0; k.mesh.scale.set(1,1,1); });
   if (data){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
+    for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null;
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
@@ -3649,7 +3655,12 @@ const row = (name, hint, control) => `<div class="opt"><span><b>${name}</b>${hin
 function draw(){
   const old = $('card').scrollTop, view = ui.view, p = ui.place && PLACES[ui.place];
   $('modal').classList.toggle('low', view === 'talk');
-  if (view === 'help'){
+  if (view === 'rep'){
+    const row = f => { const v = Math.round(f.rep), st = v <= -60 ? ['Inimigo','#e0654a'] : v < -15 ? ['Desconfiado','#e0a24a'] : v > 40 ? ['Amigável','#8fd16a'] : ['Neutro','#cbb98f'];
+      return `<div class="facrow"><div class="facn"><b>${f.name}</b><span style="color:${st[1]}">${st[0]} · ${v}</span></div><div class="facbar"><i style="left:${(v+100)/2}%;background:${st[1]}"></i></div></div>`; };
+    showWin(mhead('Reputação', 'Como cada facção vê o seu grupo. Agredir neutros derruba a reputação; abaixo de −60 viram inimigos.', true)
+      + Object.values(FAC).map(row).join('') + '<div class="mlist"><button class="primary wide" data-a="close">Continuar</button></div>', 'menu');
+  } else if (view === 'help'){
     showWin(mhead('Como jogar', 'Toque num assunto para abrir. O jogo salva sozinho neste navegador.')
       + HELP.map(([n,body],i) => `<details class="topic"${i?'':' open'}><summary>${n}</summary>${body}</details>`).join(''), 'menu help');
   } else if (view === 'config'){
@@ -4480,7 +4491,7 @@ const toggleFull = async () => { try {
 } catch(e){ log('Para jogar na horizontal, gire o celular (libere a rotação da tela).'); } };
 click('full', toggleFull); click('ifull', toggleFull);
 document.addEventListener('fullscreenchange', () => { for (const id of ['ifull','full']) $(id).classList.toggle('on', !!document.fullscreenElement); });
-click('all', selectAll); click('follow', toggleFollow); click('floor', cycleFloor); click('menu', () => { ui.saved = false; openWin('pause'); });
+click('all', selectAll); click('follow', toggleFollow); click('floor', cycleFloor); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
 
 const mapEl = $('map'), mc = mapEl.getContext('2d');
 function mapJump(e){ const r = mapEl.getBoundingClientRect(); cam.follow = false; cam.tx = ((e.clientX-r.left)/r.width*2-1)*H; cam.tz = ((e.clientY-r.top)/r.height*2-1)*H; }
