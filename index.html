@@ -1821,6 +1821,28 @@ const LOOK = {
 const BUILD_S = [.86,1,1.18], HEIGHT_S = [.92,1,1.08];
 const lookKey = u => u.hair === undefined ? '' : [u.hair,u.hairColor,u.beard,u.acc].join('.');
 const sizeBody = (body,u) => { if (u.build !== undefined) body.scale.set(BUILD_S[u.build], HEIGHT_S[u.height], BUILD_S[u.build]); };
+// aparência fixa dos NPCs (mesma em qualquer semente): [pele, cabelo, cor do cabelo, barba, acessório, porte, altura, calça]
+const NPC_LOOKS = {
+  'Mestre Ferraz':[4,1,0,3,0,2,2,1], 'Dona Cida':[3,5,5,0,3,1,1,2], 'Tia Nena':[1,3,1,0,4,1,0,4], 'Seu Barnabé':[1,0,5,4,0,2,1,6],
+  'Sargento Brás':[3,1,5,1,5,2,2,2], 'Brigite Forjadeira':[4,5,7,0,2,2,1,0], 'Seu Quintino':[1,2,4,2,3,0,1,4], 'Dona Verônica':[1,3,6,0,0,1,1,5],
+  'Capitão Rocha':[3,1,0,2,1,2,2,2], 'Velho Anselmo':[3,0,6,4,0,0,1,4], 'Dona Rosa':[4,5,5,0,4,1,0,5], 'Teco, o viajante':[3,6,2,1,2,1,1,3],
+  'Seu Tião':[4,2,1,3,0,1,1,3], 'Dona Lúcia':[1,3,0,0,0,1,1,0], 'Seu Lino':[3,1,5,3,3,1,1,4], 'Dona Marta':[2,5,7,0,0,1,0,5],
+  'Seu Zé':[3,1,1,1,0,1,1,3], 'Tia Cora':[4,6,0,0,2,2,1,0], 'Dito':[3,4,3,0,5,0,1,1], 'Velha Ana':[1,5,6,0,4,0,0,6],
+  'Tito carroceiro':[3,2,2,3,0,2,2,4], 'Zeca carregador':[4,1,0,1,2,2,1,1], 'Mineiro Tobias':[4,0,0,2,0,2,2,4], 'Zé Pedreiro':[3,2,5,3,2,1,1,3], 'Cacá ajudante':[1,1,4,0,2,0,0,0]
+};
+const PRESET_N = {};
+// quem não está na tabela (guardas, ajudantes, hóspedes...) recebe um visual fixo calculado do nome e da ordem em que aparece, nunca do sorteio da semente
+function presetLook(o){
+  if (o.hair !== undefined || !(o.team === 'npc' || o.team === 'guard' || o.team === 'civil')) return o;
+  let a = NPC_LOOKS[o.name];
+  if (!a){
+    const n = PRESET_N[o.name] = (PRESET_N[o.name] || 0) + 1; let h = 7; for (const ch of o.name + '#' + n) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const r = sm32(h), i = m => Math.floor(r()*m);
+    a = [i(6), i(7), i(8), r() < .5 ? 0 : 1 + i(4), r() < .75 ? 0 : 1 + i(5), i(3), i(3), i(7)];
+  }
+  o.skin = LOOK.skin[a[0]]; o.hair = a[1]; o.hairColor = LOOK.hairColor[a[2]]; o.beard = a[3]; o.acc = a[4]; o.build = a[5]; o.height = a[6]; o.pantsColor = LOOK.pantsColor[a[7]];
+  return o;
+}
 function lookParts(u){
   const c = u.hairColor, out = [mk(0,cube(.06,.07,.02,0x17100b,-.1,1.95,.215)), mk(0,cube(.06,.07,.02,0x17100b,.1,1.95,.215))], k = u.hair;
   const top = () => out.push(cube(.48,.15,.46,c,0,2.15,0));
@@ -1953,7 +1975,7 @@ function makeUnit(o){
     color:0x777777, skin:pick(SKINS), loot:null, home:null, boss:false, bites:0, ws:{}, crimes:0, hot:{}, hotCash:0, wanted:false, pend:0
   }, o);
   if (u.hp === undefined) u.hp = u.max;
-  makeMesh(u); units.push(u); return u;
+  presetLook(u); makeMesh(u); units.push(u); return u;
 }
 function removeUnit(u){ scene.remove(u.mesh); if (u.ring) scene.remove(u.ring); units.splice(units.indexOf(u),1); }
 const squad = () => units.filter(u => u.team==='player' && !u.dead);
@@ -2055,7 +2077,7 @@ function spawnCivils(){
 // quem vira unidade de verdade quando é agredido: lojistas e moradores sentados
 function wake(src, extra){
   const L = src.look;
-  const u = makeUnit(Object.assign({team:'civil', name:L.name, x:src.x, z:src.z, face:src.face||0, color:L.color, skin:L.skin, home:{x:src.x,z:src.z}, max:90, atk:14, def:12, tough:18, ath:8, weapon:0, inv:{pao:2,kit:1}}, extra));
+  const u = makeUnit(Object.assign({team:'civil', name:L.name, x:src.x, z:src.z, face:src.face||0, color:L.color, skin:L.skin, hair:L.hair, hairColor:L.hairColor, beard:L.beard, acc:L.acc, build:L.build, height:L.height, pantsColor:L.pantsColor, home:{x:src.x,z:src.z}, max:90, atk:14, def:12, tough:18, ath:8, weapon:0, inv:{pao:2,kit:1}}, extra));
   src.fig.g.visible = false; return u;
 }
 const alive = u => u && units.includes(u);
@@ -2199,6 +2221,7 @@ const recruitUnit = (x,z,data) => makeUnit(Object.assign({x,z}, data || rollRecr
 
 /* ---------- Moradores, fregueses e hóspedes ---------- */
 function figure(look, parent){
+  presetLook(look);
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   piece(trunkShape(look), body, 0,0,0, true);
   const legs = [-.2,.2].map(x => piece(legShape(0), body, x,.85,0));
