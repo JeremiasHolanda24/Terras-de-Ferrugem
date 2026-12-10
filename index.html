@@ -1914,6 +1914,10 @@ const squad = () => units.filter(u => u.team==='player' && !u.dead);
 const standing = u => !u.down && !u.dead;
 const WCLS = ['Contusão','Lâmina curta','Espadas','Lâmina curta','Machados','Lanças','Contusão','Espadas'], WS_CAP = 40;
 const wild = t => t === 'bandit' || t === 'beast';
+// facções: cada uma tem uma postura com o jogador. Neutro: só se ataca segurando o toque (aba de opções). Inimigo: toque duplo no mesmo alvo ataca.
+const FAC = {povo:{name:'Povo da vila', rep:0}, guarda:{name:'Guarda', rep:0}, bandidos:{name:'Saqueadores', rep:-100}, feras:{name:'Feras do deserto', rep:-100}};
+const facOf = u => FAC[u.team === 'civil' ? 'povo' : u.team === 'guard' ? 'guarda' : u.team === 'bandit' ? 'bandidos' : u.team === 'beast' ? 'feras' : 'povo'];
+const stanceOf = u => u.team === 'player' ? 'aliado' : facOf(u).rep <= -60 || (u.team === 'guard' && u.intr) ? 'inimigo' : 'neutro';
 function hostile(a,b){
   if (a.team === b.team) return false;
   const sg = x => x.shop && x.team === 'guard';
@@ -2632,6 +2636,7 @@ function strike(a,b){
   if (a.team === 'player' || b.team === 'player') SFX.fight(); // música de batalha
   a.swing = 1; a.combatT = 6; b.combatT = 6;
   if (a.team === 'player' && b.team === 'civil') crime(a, 1, 'agressão', false, b);
+  if (a.team === 'player' && (b.team === 'civil' || b.team === 'guard')){ const f = facOf(b), was = f.rep > -60; f.rep = Math.max(-100, f.rep - (b.team === 'guard' ? 6 : 3)); if (was && f.rep <= -60) log(f.name+' agora considera o seu grupo inimigo!', BAD); }
   const ws = (a.ws && a.ws[WCLS[a.weapon]]) || 0;
   const chance = clamp(.55 + ((a.atk*(.5+.5*limb(a,4)) - (a.scars ? a.scars[0]*20 : 0)) - b.def)*.012 + ws*.004, .15, .9);
   let soak = 1;
@@ -4275,14 +4280,14 @@ function command(sx,sy,touch,additive){
   orderMark.visible = false;
   if (hit && hit.type==='unit'){
     const t = hit.obj;
-    if (t.team === 'civil' || t.team === 'guard') return log('Segure em '+t.name+' para ver as opções: curar, inventário ou atacar.');
+    if ((t.team === 'civil' || t.team === 'guard') && stanceOf(t) === 'neutro') return log('Segure em '+t.name+' ('+facOf(t).name+', neutro) para ver as opções: curar, inventário ou atacar.');
     if (t.down || t.dead){ if (!t.looted && t.team!=='guard'){ order(list[0],{type:'loot',id:t.id}); log(list[0].name+' vai saquear '+t.name+'.'); return hud(); } }
-    else if (t.team !== 'guard'){
-      if (t.team === 'civil'){
-        if (!(ui.warn && ui.warn.id === t.id && ui.warn.t > performance.now())){ ui.warn = {id:t.id, t:performance.now()+3500}; return log('Toque de novo para agredir '+t.name+'. Se um guarda vir, vai prender!', BAD); }
-        ui.warn = null;
-      }
-      list.forEach(u => order(u,{type:'attack',id:t.id})); log('Atacar: '+t.name+'.'); return hud(); }
+    else {
+      // inimigo: um toque só marca; o segundo toque no mesmo alvo manda os selecionados atacarem
+      const now = performance.now();
+      if (ui.tapEn && ui.tapEn.id === t.id && now - ui.tapEn.t < 700){ ui.tapEn = null; list.forEach(u => order(u,{type:'attack',id:t.id})); log('Atacar: '+t.name+' ('+facOf(t).name+').', BAD); return hud(); }
+      ui.tapEn = {id:t.id, t:now}; pop(t,'toque de novo para atacar','#ffd08a'); return;
+    }
   }
   if (hit && hit.type==='ore'){ const i = ores.indexOf(hit.obj); list.forEach(u => order(u,{type:'mine',node:i})); log('Minerar: '+hit.obj.label.toLowerCase()+'.'); return hud(); }
   if (hit && hit.type==='crate'){
@@ -4348,7 +4353,7 @@ function openUmenu(t,x,y){
 const helperFor = t => chosen().filter(o => standing(o) && o !== t).sort((a,b) => dist(a,t)-dist(b,t))[0];
 function openNpcMenu(t,x,y,fromStatic){
   const h = helperFor(t); if (!h) return;
-  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = t.name + (t.act && !t.down ? ' · '+t.act : '');
+  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = t.name + ' · ' + facOf(t).name + ' (' + stanceOf(t) + ')' + (t.act && !t.down ? ' · '+t.act : '');
   const add = (text,fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(b); };
   if (!t.down && (t.team === 'civil' || t.team === 'guard')) add('Falar', () => { if (t.keeper) return talkTo(t.keeper); order(h,{type:'talkTo',id:t.id}); selected.clear(); selected.add(h.id); log(h.name+' vai falar com '+t.name+'.'); });
   if (t.hp < t.max-3 && t.team !== 'bandit') add('Curar (com '+h.name+')', () => { order(h,{type:'tend',id:t.id}); log(h.name+' vai cuidar de '+t.name+'.'); });

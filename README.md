@@ -53,3 +53,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Portas de madeira nas construções: fechadas por fora (escondem o interior), abrem para dentro quando o grupo chega.
 - Estilo Kenshi: névoa escura no vão das portas esconde o interior; lojas (armas, armaduras, mochilas, forja, empório) abrem de dia e trancam à noite, quando lojista + 2 guardas dormem nas camas. Invasor é percebido: guardas atacam, lojista foge gritando "Ladrão!"; passado o perigo, voltam à rotina.
 - Quem está dentro de uma loja na hora de fechar sai e se abriga no bar ou na pousada até de manhã.
+- Facções (Povo, Guarda, Saqueadores, Feras): neutro = só ataca segurando o toque (aba de opções); inimigo = toque duplo no mesmo alvo manda os selecionados atacarem. Agredir neutros derruba a reputação até virarem inimigos.
