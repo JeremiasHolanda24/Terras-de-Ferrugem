@@ -1969,7 +1969,7 @@ function dress(u){
 }
 function makeUnit(o){
   const u = Object.assign({
-    id:nextId++, name:'', team:'player', x:0, z:0, face:0, max:80, atk:6, def:6, tough:8, ath:8, mine:5, med:5, bleed:0,
+    id:nextId++, name:'', team:'player', x:0, z:0, face:0, max:80, atk:6, def:6, tough:8, ath:8, mine:5, med:5, lp:3, bleed:0,
     weapon:0, armor:0, helm:0, pants:0, pack:o.team && o.team!=='player' ? 0 : 1, hunger:90, down:false, dead:false, robbed:false, looted:false,
     order:null, resume:null, path:[], repath:0, cd:rand(0,1), anim:0, swing:0, work:0, deadT:0, moving:false, inv:{}, wounds:[0,0,0,0,0,0,0], scars:[0,0,0,0,0,0,0], passive:false, hold:false, stripped:false,
     floor:0, b:null, pose:null, bed:null, seat:null, climb:null, cy:0, stuck:false, paid:'', slept:0,
@@ -2106,6 +2106,22 @@ function spawnShops(){
     }
   }
 }
+// porta trancada de verdade: à noite as células da soleira ficam bloqueadas para todo mundo (jogador e NPCs)
+function shopDoorCells(b){
+  const c = bw(b,0,b.d/2), out = [];
+  for (let j = ci(c.z-.7); j <= ci(c.z+.7); j++) for (let i = ci(c.x-1.6); i <= ci(c.x+1.6); i++) if (!blocked[j*N+i]) out.push(j*N+i);
+  return out;
+}
+function setDoor(S,on){
+  if (!S.dcells){ S.dcells = shopDoorCells(S.b); const c = bw(S.b,0,S.b.d/2); S.drect = {x0:c.x-1.6, x1:c.x+1.6, z0:c.z-.25, z1:c.z+.25}; }
+  for (const k of S.dcells) blocked[k] = on ? 1 : 0;
+  const r = S.drect;   // porta fechada também é um sólido: ninguém atravessa em linha reta
+  for (let j = ci(r.z0-RAD); j <= ci(r.z1+RAD); j++) for (let i = ci(r.x0-RAD); i <= ci(r.x1+RAD); i++){
+    const k = j*N+i, l = solids[k];
+    if (on){ if (!l) solids[k] = [r]; else if (!l.includes(r)) l.push(r); } else if (l){ const x = l.indexOf(r); if (x >= 0) l.splice(x,1); }
+  }
+  S.shut = on;
+}
 const shopHome = u => u.si === 0 ? u.kh : u.home;
 const snapTo = (u,q) => { u.x = q.x; u.z = q.z; u.path = []; };
 function shopTick(){
@@ -2113,7 +2129,12 @@ function shopTick(){
   for (const S of SHOPS){
     const b = S.b, staff = S.staff.filter(u => alive(u) && !u.dead);
     if (night && !S.locked){ S.locked = true; for (const p of sq) if (insideB(b,p)) p.pardon = S.key; }
-    else if (!night && S.locked){ S.locked = false; }
+    else if (!night && S.locked){ S.locked = false; S.picked = false; }
+    { // a porta só tranca de verdade quando não há ninguém para entrar ou sair (clientes saindo, lojista fora, alarme, porta forçada)
+      const busy = units.some(c => !c.dead && !c.cv && !c.shop && insideB(b,c)) || staff.some(u => !u.dead && !insideB(b,u));
+      const want = S.locked && !S.picked && !S.alert && !busy;
+      if (want !== !!S.shut) setDoor(S, want);
+    }
     for (const p of sq) if (p.pardon === S.key && !insideB(b,p)) p.pardon = null;
     if (S.locked) for (const c of units){   // quem está dentro na hora de fechar sai e vai para o bar ou a pousada
       if (c.team !== 'civil' || c.shop || c.cv || c.refuge || c.dead || c.down || !insideB(b,c)) continue;
@@ -2220,7 +2241,7 @@ function rollRecruit(){
   const name = pick(NAMES.filter(n=>!used.includes(n)));
   const color = COLORS.find(c => !units.some(u=>u.team==='player'&&u.color===c)) || pick(COLORS);
   return {name, color, skin:pick(SKINS), max:Math.round(rand(70,90)), atk:Math.round(rand(5,13)), def:Math.round(rand(5,13)),
-    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), weapon:pick([0,0,3,1])};
+    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), lp:Math.round(rand(1,12)), weapon:pick([0,0,3,1])};
 }
 const recruitUnit = (x,z,data) => makeUnit(Object.assign({x,z}, data || rollRecruit()));
 
@@ -2296,6 +2317,7 @@ const ITEMS = {
   trapo:{name:'Pano limpo', cat:'cura', w:1, price:10, hp:14, stack:5},
   pomada:{name:'Pomada de ervas', cat:'cura', w:1, price:22, hp:25, stack:3},
   tonico:{name:'Tônico amargo', cat:'cura', w:1, price:26, hp:18, food:15, stack:3},
+  gazua:{name:'Gazua', cat:'ferramenta', w:1, price:35, sell:14, stack:5, desc:'Ferramenta fina para abrir fechaduras sem barulho. Pode quebrar.'},
   kit:{name:'Kit de curativos', cat:'cura', w:1, price:35, hp:40, stack:3},
   tala:{name:'Tala', cat:'cura', w:1, price:30, hp:12, limbs:true, stack:3},
   cirurgia:{name:'Estojo cirúrgico', cat:'cura', w:2, price:95, hp:90, stack:2},
@@ -2349,10 +2371,10 @@ for (const id of Object.keys(ITEMS)){
 const STOCK = {
   armas:{w0:3,w3:3,w1:2,w4:2,w5:1,w7:1,w2:1,w6:1},
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1},
-  mochilas:{k1:4,k2:3,k3:2,k4:1,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
+  mochilas:{k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
   bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
   cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1},
-  cmercado:{k1:3,k2:3,k3:2,k4:2,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
+  cmercado:{k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
   cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
 };
 // cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja de Pedralva tem mais sorte)
@@ -2363,7 +2385,7 @@ function freshStock(){
   return st;
 }
 // como no Kenshi: cada comerciante só compra o que vende e tem um caixa limitado
-const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida'], bar:['comida','cura']};
+const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida','ferramenta'], bar:['comida','cura']};
 const CASH = {armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmercado:800, cpousada:300};
 // Pedralva tem preços próprios: paga bem pelo minério e pelas armas que ele mesmo forja, mas comida e curativo vêm de longe
 const PRICEX = {cforja:{arma:.85, armadura:.9, 'minério':1.4}, cmercado:{comida:1.5, cura:1.35, mochila:.88}, cpousada:{comida:1.25, cura:1.25}};
@@ -2451,7 +2473,7 @@ function log(text, color){
 const BAD = '#ff9a85', GOOD = '#c4ea8f', GOLD = '#ffd27a';
 const gain = (u,skill,v) => { const old = u[skill]; u[skill] = Math.min(100, u[skill] + v*(1-u[skill]/110));
   if (u.team==='player' && Math.floor(u[skill]) > Math.floor(old) && Math.floor(u[skill])%5===0)
-    log(u.name+': '+({atk:'Ataque',def:'Defesa',tough:'Resistência',ath:'Atletismo',mine:'Mineração',med:'Medicina'})[skill]+' chegou a '+Math.floor(u[skill]), GOLD); };
+    log(u.name+': '+({atk:'Ataque',def:'Defesa',tough:'Resistência',ath:'Atletismo',mine:'Mineração',med:'Medicina',lp:'Gazua'})[skill]+' chegou a '+Math.floor(u[skill]), GOLD); };
 
 function standUp(u){
   if (u.pose === 'sleep' && BEDS[u.bed]){ u.x = BEDS[u.bed].sx; u.z = BEDS[u.bed].sz; }
@@ -2923,6 +2945,33 @@ function act(u,dt){
     if (u.cd <= 0){ u.cd = (u.team==='beast' ? 1.5 : 1.7*WEAPONS[u.weapon].cd) - u.atk*.006; strike(u,t); }
     return;
   }
+  if (o.type === 'pick'){   // arrombar a porta trancada de uma loja (à força ou com gazua)
+    const S = SHOPBY[o.key], b = S && S.b;
+    if (!S || !S.shut) return finish();
+    const f = doorOf(o.key);
+    if (u.floor || dist(u,f) > 1.3){ walk(u,f,1,dt); if (u.stuck) finish(); return; }
+    u.face = Math.atan2(b.x-u.x, b.z+b.s*b.d/2-u.z); u.path = [];
+    u.work += dt; if (u.work < (o.mode === 'force' ? 3 : 2.5)) return; u.work = 0;
+    if (o.mode === 'pick'){
+      if (!count(u,'gazua')){ if (u.team === 'player') log(u.name+' não tem gazua.', BAD); return finish(); }
+      crime(u, 1, 'arrombamento');
+      if (Math.random() < clamp(.1 + u.lp*.009, .1, .92)){
+        S.picked = true; setDoor(S,false); gain(u,'lp',2.5); pop(u,'destrancou','#9acd6a'); log(u.name+' abriu a fechadura de '+b.label+' com a gazua.', GOOD); return finish();
+      }
+      gain(u,'lp',.8);
+      if (Math.random() < .3){ take(u,'gazua',1); log('A gazua de '+u.name+' quebrou.', BAD); pop(u,'quebrou','#ffb070'); if (!count(u,'gazua')) return finish(); }
+      else pop(u,'falhou','#ffe9b0');
+    } else {
+      const force = (u.atk + u.tough)/2;
+      if (Math.random() < clamp((force-22)/65, .02, .9)){
+        S.picked = true; setDoor(S,false); gain(u,'tough',.8); pop(u,'arrombou','#ff9a85'); log(u.name+' arrombou a porta de '+b.label+' com um estrondo!', BAD);
+        S.alert = true; S.alertT = 25; SFX.play('alarm', b.x, b.z); crime(u, 1, 'arrombamento', false); return finish();
+      }
+      gain(u,'tough',.3); pop(u,'bateu','#ffe9b0'); SFX.play('hit', b.x, b.z);
+      if (Math.random() < .5) crime(u, 1, 'arrombamento', false);
+    }
+    return;
+  }
   if (o.type === 'jail'){
     const t = byId(o.id), c = CELLS[o.cell];
     const abort = () => { if (u.carry) dropCarry(u); finish(); };
@@ -3068,7 +3117,7 @@ function act(u,dt){
     const npc = o.npc !== undefined, p = npc ? NPCS[o.npc] : PLACES[o.place];
     if (!p) return finish();
     const b = bld(npc ? p.b : p.key);
-    if (!npc && SHOPBY[p.key] && SHOPBY[p.key].locked && !insideB(b,u)){ if (u.team==='player') log('A loja está fechada à noite. Volte de manhã.', BAD); return finish(); }
+    if (!npc && SHOPBY[p.key] && SHOPBY[p.key].locked && !insideB(b,u)){ if (u.team==='player') log('A loja está fechada à noite. Volte de manhã, arrombe a porta ou use uma gazua.', BAD); return finish(); }
     if (u.floor || dist(u,p) > (npc?2.2:1.5) || !insideB(b,u)){ walk(u,p,npc?.6:1.2,dt); if (u.stuck) finish(); return; }
     u.order = null; u.path = []; u.face = npc ? Math.atan2(p.x-u.x, p.z-u.z) : p.face;
     npc ? openChat(p,u) : openPlace(o.place, u);
@@ -3435,7 +3484,7 @@ function tick(dt){
 }
 
 /* ================= Salvamento ================= */
-const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
+const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
 const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
 function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
@@ -3727,7 +3776,7 @@ function info(buttons){
 const btn = (a,label,ok=true,extra='') => `<button data-a="${a}" ${extra}${ok?'':' disabled'}>${label}</button>`;
 const nearPlace = k => squad().filter(u => standing(u) && !u.floor && dist(u,PLACES[k]) < 14);
 const hirePrice = () => 200 + Math.max(0, squad().length-2)*150;
-const SKILLS = [['atk','Ataque'],['def','Defesa'],['tough','Resistência'],['ath','Atletismo'],['mine','Mineração'],['med','Medicina']];
+const SKILLS = [['atk','Ataque'],['def','Defesa'],['tough','Resistência'],['ath','Atletismo'],['mine','Mineração'],['med','Medicina'],['lp','Gazua']];
 const wsRow = u => { const v = (u.ws && u.ws[WCLS[u.weapon]]) || 0; return `<div class="skill"><span>${WCLS[u.weapon]}</span><span class="bar"><i style="width:${Math.min(100,v/WS_CAP*100)}%;background:var(--good)"></i></span><output>${Math.floor(v)}</output></div>`; };
 const skillRows = u => wsRow(u) + SKILLS.map(([k,n]) => `<div class="skill"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,u[k])}%;background:var(--rust)"></i></span><output>${Math.floor(u[k])}</output></div>`).join('');
 
@@ -4291,11 +4340,21 @@ function hud(){
   }
   const home = bld('home'), actions = Object.keys(PLACES).filter(k => squad().some(o => standing(o) && !o.floor && dist(o,PLACES[k]) < 9));
   if (!G.owned && squad().some(o => standing(o) && dist(o,home) < 9)) actions.push('buyhome');
-  const key2 = actions.join()+(G.money >= home.price);
+  for (const S of SHOPS) if (S.shut && squad().some(o => standing(o) && !o.floor && dist(o,doorOf(S.key)) < 7)) actions.push('door:'+S.key);
+  const key2 = actions.join()+(G.money >= home.price)+squad().reduce((n,o) => n + count(o,'gazua'), 0);
   if (key2 !== ctxKey){
     ctxKey = key2; $('ctx').innerHTML = '';
     actions.forEach(k => { const b = document.createElement('button'); b.className = 'primary';
       if (k === 'buyhome'){ b.textContent = 'Comprar esta casa ('+home.price+' moedas)'; b.disabled = G.money < home.price; b.onclick = () => { b.blur(); buyHouse(); }; }
+      else if (k.startsWith('door:')){
+        const key = k.slice(5), near = squad().filter(o => standing(o) && !o.floor && dist(o,doorOf(key)) < 7), gz = near.reduce((n,o) => n + count(o,'gazua'), 0);
+        const mk = (txt, mode, ok, who) => { const c = document.createElement('button'); c.className = 'primary'; c.textContent = txt; c.disabled = !ok;
+          c.onclick = () => { c.blur(); const u = near.find(o => selected.has(o.id) && (mode !== 'pick' || count(o,'gazua'))) || who(); if (u){ order(u,{type:'pick',key,mode}); log(u.name+' tenta '+(mode === 'pick' ? 'abrir a fechadura com a gazua' : 'arrombar a porta')+' de '+SHOPBY[key].b.label+'.'); } };
+          $('ctx').appendChild(c); };
+        mk('Arrombar a porta (força)', 'force', true, () => near.sort((x,y) => (y.atk+y.tough) - (x.atk+x.tough))[0]);
+        mk('Usar gazua ('+gz+')', 'pick', gz > 0, () => near.filter(o => count(o,'gazua')).sort((x,y) => y.lp - x.lp)[0]);
+        return;
+      }
       else { b.textContent = 'Falar com '+PLACES[k].keeper; b.onclick = () => { b.blur(); talkTo(k); }; }
       $('ctx').appendChild(b); });
   }
@@ -4824,7 +4883,7 @@ function animate(dt){
   for (const b of BUILDINGS){
     const lv = levelOf(b);
     if (b.door){
-      const S = SHOPBY[b.key]; let want = lv < 2 ? 1 : S && !S.locked ? 1 : 0; // lojas ficam de porta aberta de dia
+      const S = SHOPBY[b.key]; let want = lv < 2 ? 1 : S && (!S.locked || S.picked) ? 1 : 0; // lojas ficam de porta aberta de dia
       if (!want){ const dx = b.x, dz = b.z + b.s*(b.d/2+1.2), r = S ? 1.5 : 3; for (const u of SQ) if (!u.dead && Math.abs(u.x-dx) < r && Math.abs(u.z-dz) < r){ want = 1; break; } }
       if (b.fog){ const fa = lv === 2 ? 1 : 0; b.fogA += clamp(fa-b.fogA, -dt*4, dt*4); b.fog.visible = b.fogA > .01; FOGMAT.opacity = 1; b.fog.material = b.fogA > .99 ? FOGMAT : (b.fogM || (b.fogM = FOGMAT.clone())); if (b.fogM) b.fogM.opacity = b.fogA; }
       b.dopen += clamp(want-b.dopen, -dt*3.2, dt*3.2); b.door.rotation.y = b.s*b.dopen*Math.PI*.46; b.door.visible = true;
