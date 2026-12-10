@@ -624,7 +624,7 @@ function genWorld(seed){
   const pair = (q,k,list) => { list.push([q.x,q.z,k],[q.x+(r()<.5?-1:1)*(5+r()*3),q.z+(r()<.5?-1:1)*(4+r()*3),k]); };
   for (const [k,a,b] of [['ferro',58,72],['ferro',60,76],['cobre',76,92]]){ const q = spot(a,b,15); if (q) pair(q,k,W.oresIn); }
   { const q = spot(60,78,10); if (q) W.oresIn.push([q.x,q.z,'ferro']); } { const q = spot(80,98,10); if (q) W.oresIn.push([q.x,q.z,'cobre']); }
-  for (const [tier,n] of [[0,2],[0,2],[1,3],[1,3],[3,3],[3,2],[2,4]]){ const q = spot(68,98,15); if (q) W.campsIn.push({x:q.x,z:q.z,tier,n}); }
+  for (const [tier,n] of [[0,2],[0,2],[1,3],[1,3],[3,3],[3,2],[2,4]]){ const q = spot(100,130,17); if (q) W.campsIn.push({x:q.x,z:q.z,tier,n}); }
   // estradas: do portão mais próximo até cada veio e acampamento do miolo
   const road = (x,z) => { const g = GATES.reduce((b,q) => Math.hypot(q[0]-x,q[1]-z) < Math.hypot(b[0]-x,b[1]-z) ? q : b); W.roads.push([g, [Math.round((g[0]+x)/2+(r()-.5)*14), Math.round((g[1]+z)/2+(r()-.5)*14)], [x,z]]); };
   const seen = []; for (const [x,z] of W.oresIn) if (!seen.some(q => Math.hypot(q[0]-x,q[1]-z) < 14)){ seen.push([x,z]); road(x,z); }
@@ -2066,9 +2066,9 @@ function spawnShops(){
     const beds = BEDS.filter(k => k.b === key && !k.npc).slice(0,3); beds.forEach(k => k.staff = true);
     const S = {key, b, beds:beds.map(k => k.id), staff:[], alert:false, alertT:0, locked:false}; SHOPS.push(S); SHOPBY[key] = S;
     const kp = wakeKeeper(key); kp.shop = key; kp.si = 0; S.staff.push(kp);
-    { const N0 = P.npc; let h = {x:N0.x, z:N0.z};   // atrás do balcão pode ser sólido: usa o ponto livre mais perto, dentro da loja
+    { const N0 = P.npc; let h = {x:N0.x, z:N0.z};   // atrás do balcão é sólido: o lojista fica no posto e usa o ponto livre mais perto para entrar e sair
       if (!free(h.x,h.z)) search: for (let r=.5;r<4.5;r+=.5) for (let a=0;a<16;a++){ const x = N0.x+Math.cos(a/16*6.283)*r, z = N0.z+Math.sin(a/16*6.283)*r; if (insideB(b,{x,z}) && free(x,z)){ h = {x,z}; break search; } }
-      kp.x = h.x; kp.z = h.z; kp.home = h; kp.kh = h; }
+      kp.kh = h; kp.home = {x:N0.x, z:N0.z}; }
     for (let i=0;i<2;i++){
       const q = nearestFree(...Object.values(bw(b,(i?1:-1)*(b.w/2-1.6), b.d/2-2.4)));
       S.staff.push(makeUnit({team:'guard', shop:key, si:i+1, name:'Guarda da loja', x:q.x, z:q.z, home:{x:q.x,z:q.z}, homeFace:b.s>0?0:Math.PI, face:b.s>0?0:Math.PI,
@@ -2077,6 +2077,7 @@ function spawnShops(){
   }
 }
 const shopHome = u => u.si === 0 ? u.kh : u.home;
+const snapTo = (u,q) => { u.x = q.x; u.z = q.z; u.path = []; };
 function shopTick(){
   const night = isNight(), sq = squad();
   for (const S of SHOPS){
@@ -2114,7 +2115,7 @@ function shopTick(){
       for (const u of staff){
         if (u.down || u.dead) continue;
         if (u.si === 0){
-          if (foes.length && !(u.fleeing && u.order)){ const q = nearestFree(b.x, b.z + b.s*(b.d/2+14)); order(u,{type:'move',x:q.x,z:q.z}); u.fleeing = true; }
+          if (foes.length && !(u.fleeing && u.order)){ if (!u.floor && dist(u,PLACES[u.shop].npc) < 1) snapTo(u,u.kh); const q = nearestFree(b.x, b.z + b.s*(b.d/2+14)); order(u,{type:'move',x:q.x,z:q.z}); u.fleeing = true; }
         } else {
           const f = foes.sort((x,y) => dist(u,x)-dist(u,y))[0];
           if (f && !(u.order && u.order.type === 'attack' && u.order.id === f.id)) order(u,{type:'attack',id:f.id});
@@ -2127,12 +2128,16 @@ function shopTick(){
       u.fleeing = false; if (u.down || u.dead || (u.order && u.order.type === 'attack')) continue;
       if (S.locked){
         if (u.pose !== 'sleep' && !(u.order && u.order.type === 'bedto')){
+          if (u.si === 0 && !u.floor && dist(u,PLACES[u.shop].npc) < 1) snapTo(u,u.kh);
           const id = S.beds[Math.min(u.si, S.beds.length-1)]; if (id !== undefined) order(u,{type:'bedto', bed:id});
         }
       } else {
-        const h = shopHome(u);
-        if (u.pose === 'sleep' || (!u.order && (u.floor || dist(u,h) > 1.2))) order(u,{type:'move',x:h.x,z:h.z});
-        else if (!u.order && !u.floor){ u.face = u.si === 0 ? PLACES[u.shop].npc.face : u.homeFace; }
+        const h = shopHome(u), P0 = PLACES[u.shop].npc;
+        if (u.si === 0){
+          if (u.pose === 'sleep' || (!u.order && (u.floor || (dist(u,P0) > .8 && dist(u,h) > 1.4)))) order(u,{type:'move',x:h.x,z:h.z});
+          else if (!u.order && !u.floor){ if (dist(u,P0) > .8) snapTo(u,P0); u.face = P0.face; }
+        } else if (u.pose === 'sleep' || (!u.order && (u.floor || dist(u,h) > 1.2))) order(u,{type:'move',x:h.x,z:h.z});
+        else if (!u.order && !u.floor){ u.face = u.homeFace; }
       }
     }
   }
@@ -3357,6 +3362,15 @@ function tick(dt){
     if (u.team!=='player') u.hunger = 90;
     if ((u.thinkT = (u.thinkT||rand(0,.4)) - dt) <= 0){ u.thinkT = .4; think(u); }
     act(u,dt);
+    // quem anda sem sair do lugar (colado num poste, numa quina) desiste da ordem e sai da quina, em vez de andar para sempre
+    if (u.team !== 'player' && !u.climb && !u.fly && !u.pose){
+      if ((u.sk = (u.sk||0) + dt) >= 1.5){
+        u.sk = 0; const d = Math.hypot(u.x-(u.sx||0), u.z-(u.sz||0));
+        if (u.moving && u.order && u.order.type !== 'attack' && d < .3) u.stk = (u.stk||0) + 1; else u.stk = 0;
+        u.sx = u.x; u.sz = u.z;
+        if (u.stk >= 2){ u.stk = 0; u.order = null; u.path = []; u.moving = false; u.pause = rand(3,6); if (!u.floor && !room1(u.x,u.z)){ const q = nearestFree(u.x,u.z); u.x = q.x; u.z = q.z; } }
+      }
+    }
   }
   // evita sobreposição
   for (let i=0;i<units.length;i++){
