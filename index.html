@@ -2939,7 +2939,7 @@ function act(u,dt){
       t.crimes += Math.max(1, t.pend || 1); t.pend = 0; t.wanted = false; t.jailUntil = G.day + 1 + t.crimes;
       const cash = Math.min(t.hotCash || 0, G.money); G.money -= cash; t.hotCash = 0;
       let lost = cash; for (const id in t.hot) lost += take(t,id,Math.min(t.hot[id], count(t,id))); t.hot = {};
-      log(u.name+' prendeu '+t.name+'. Pena de '+timeTxt(hoursLeft(t))+' (até o dia '+t.jailUntil+') ou fiança de '+bailOf(t)+' moedas, com '+(c.city ? 'o Capitão Rocha, em Pedralva' : 'o Sargento Brás')+'.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
+      log(u.name+' prendeu '+t.name+'. Pena de '+timeTxt(hoursLeft(t))+' (até o dia '+t.jailUntil+') ou fiança de '+bailOf(t)+' moedas. Os guardas tratam e alimentam o preso até a soltura. Com '+(c.city ? 'o Capitão Rocha, em Pedralva' : 'o Sargento Brás')+'.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
     } else {
       t.jailUntil = G.day + 2; const n = Object.keys(t.inv).reduce((a,id) => a + count(t,id), 0); t.inv = {}; t.alarm = 0;
       log(u.name+' prendeu '+t.name+' no posto da guarda.'+(n ? ' Os guardas confiscaram '+n+' itens.' : ''), GOOD);
@@ -3348,6 +3348,10 @@ function tick(dt){
     u.moving = false; u.cd -= dt; u.swing = Math.max(0, u.swing - dt*3.5); if (u.combatT > 0) u.combatT -= dt;
     if (u.dead){ if (u.team!=='player' && (u.deadT += dt) > 150) removeUnit(u); continue; }
     if (u.far) continue;
+    if (u.jailed != null){   // preso: os guardas tratam os ferimentos e dão de comer até a soltura
+      u.hunger = Math.min(100, u.hunger + dt*4); u.bleed = 0; u.sick = 0;
+      if (u.hp < u.max) healBy(u, dt*u.max/150);
+    }
     if (u.bleed > 0){
       u.hp -= u.bleed*dt; u.bleed = Math.max(0, u.bleed - dt*(u.pose==='sleep' ? .03 : u.down ? .004 : .012)*(1 + u.tough/80)); if (u.bleed < .02) u.bleed = 0;
       if (u.hp <= -u.max*.6){ if (u.team==='player') log(u.name+' sangrou até a morte.', BAD); die(u); continue; }
