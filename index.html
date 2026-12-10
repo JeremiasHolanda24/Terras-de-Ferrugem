@@ -3777,10 +3777,16 @@ function draw(){
   } else if (view === 'seed'){
     const d = ui.draft, n = seedNum(d.seed);
     showWin(mhead('Seu mundo', 'Passo 3 de 4 · A semente define o mapa: onde ficam a cidade, os minérios, os acampamentos e as ruínas.', true)
-      + '<div class="crt"><div class="opts" style="width:100%">'
-      + row('Semente', 'Digite um número ou uma palavra. A mesma semente sempre gera o mesmo mapa.', `<div class="namebox"><input id="cseed" type="text" maxlength="20" autocomplete="off" aria-label="Semente do mundo" value="${String(d.seed).replace(/"/g,'')}"><button data-a="rndseed">Aleatória</button></div>`)
-      + `<p class="tale" id="seedinfo">${seedInfo(d.seed)}</p>`
-      + '</div></div><div class="cfoot"><button data-a="seed-back">Voltar</button><button class="primary" data-a="seed-save">Continuar</button></div>', 'menu creator');
+      + `<div style="display:flex;flex-direction:column;gap:14px;width:100%;box-sizing:border-box;padding:14px 18px;flex:1 1 auto;overflow:auto">
+          <div style="font-weight:700;font-size:15px">Semente do mundo</div>
+          <div style="display:flex;gap:10px;align-items:stretch">
+            <input id="cseed" type="text" maxlength="20" autocomplete="off" inputmode="text" aria-label="Semente do mundo" placeholder="Número ou palavra" value="${String(d.seed).replace(/"/g,'')}" style="flex:1;min-width:0;font-weight:700;font-size:22px;font-family:inherit;letter-spacing:.08em;padding:14px 16px;background:#0e0a07;color:#f1dcc0;border:1px solid #6a4a30;border-radius:4px;text-align:center">
+            <button data-a="rndseed" style="padding:0 22px;white-space:nowrap">🎲 Aleatória</button>
+          </div>
+          <p class="tale" id="seedinfo" style="margin:0">${seedInfo(d.seed)}</p>
+          <p style="margin:0;opacity:.7;font-size:13px;line-height:1.4">Digite um número ou uma palavra. A mesma semente sempre gera o mesmo mapa. Use 0 para o mapa clássico.</p>
+        </div>`
+      + '<div class="cfoot"><button data-a="seed-back">Voltar</button><button class="primary" data-a="seed-save">Continuar</button></div>', 'menu creator');
   } else if (view === 'ready'){
     const d = ui.draft, st = storyOf(d.story), u = draftUnit(d);
     const things = [WEAPONS[u.weapon].name, u.armor ? ARMORS[u.armor].name : '', u.pack ? PACKS[u.pack].name : '', ...Object.entries(st.inv).map(([id,n]) => n+'× '+ITEMS[id].name)].filter(Boolean).join(', ');
