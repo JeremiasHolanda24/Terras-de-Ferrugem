@@ -73,3 +73,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - **Construção como habilidade:** saco de dormir virou item (fogueira é grátis); obras levam tempo e ficam mais rápidas com o nível de Construção; desmontar a cama da casa (segurar nela) dá 3 material de construção + 2 pano, e dá para montar de novo.
 - **Fogueira:** desmontar não devolve nada (só o que estiver assando dentro); dá para assar carne crua (vira carne assada) e pegar de volta pelo menu.
 - **Construção:** nova Cama improvisada (3 material + 2 pano, cura mais que o saco), construção no 2º andar da sua casa, e ícones que faltavam (gazua, saco, material, carne assada).
+- **Acampamento:** quem dorme no saco/cama improvisada fica com a cabeça no travesseiro; construir e desmontar tem animação de marteladas com som.

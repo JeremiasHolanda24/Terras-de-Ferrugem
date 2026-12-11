@@ -3147,7 +3147,7 @@ function act(u,dt){
     const other = b.user && b.user !== u.id && byId(b.user); if (other && other.pose === 'sleep'){ log('Esse saco de dormir está ocupado.'); return finish(); }
     const tb = b.floor ? {x:b.x, z:b.z, floor:1, b:'home'} : b;
     if (b.floor ? (u.floor !== 1 || u.b !== 'home' || dist(u,b) > .45) : (u.floor || dist(u,b) > .45)){ walk(u,tb,.35,dt); if (u.stuck) finish(); return; }
-    u.order = null; u.path = []; u.pose = 'sleep'; u.bag = b.id; b.user = u.id; u.x = b.x; u.z = b.z; u.face = b.face; u.slept = 0; return;
+    u.order = null; u.path = []; u.pose = 'sleep'; u.bag = b.id; b.user = u.id; u.x = b.x; u.z = b.z; u.face = b.face + Math.PI;   // cabeça no travesseiro u.slept = 0; return;
   }
   if (o.type === 'bedto'){
     const k = BEDS[o.bed], t = {x:k.sx, z:k.sz, floor:1, b:k.b};
@@ -4557,6 +4557,7 @@ function workOrder(u,o,dt,finish){
     for (const [id,n] of [['material',3],['trapo',2]]){ let left = n; for (const q of squad()){ left -= take(q,id,left); if (left <= 0) break; } } o.paid = 1;
   }
   u.act = 'construindo'; o.p = (o.p || 0) + dt; u.work = 0;
+  if (u.swing < .1){ u.swing = 1; const sx = B ? b.x : k.x, sz = B ? b.z : k.z; setTimeout(() => SFX.play('pick', sx, sz), 260); }   // marteladas
   if (Math.floor(o.p*2) !== Math.floor((o.p-dt)*2)){ gain(u,'cons',.06); if (B && o.w === 'site') b.prog = Math.min(.99, o.p/workTime(u,base)); }
   if (o.p < workTime(u,base)) return;
   gain(u,'cons',1.2); u.act = null;
