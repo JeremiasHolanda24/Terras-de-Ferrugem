@@ -72,3 +72,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - **Construção (tecla B / botão de martelo):** fogueira e saco de dormir, só fora de vilas/cidades ou dentro da sua casa; o saco de dormir cura bem menos que as camas (um pouco mais perto da fogueira).
 - **Construção como habilidade:** saco de dormir virou item (fogueira é grátis); obras levam tempo e ficam mais rápidas com o nível de Construção; desmontar a cama da casa (segurar nela) dá 3 material de construção + 2 pano, e dá para montar de novo.
 - **Fogueira:** desmontar não devolve nada (só o que estiver assando dentro); dá para assar carne crua (vira carne assada) e pegar de volta pelo menu.
+- **Construção:** nova Cama improvisada (3 material + 2 pano, cura mais que o saco), construção no 2º andar da sua casa, e ícones que faltavam (gazua, saco, material, carne assada).
