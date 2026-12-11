@@ -64,3 +64,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Preso é curado e alimentado pelos guardas até a soltura.
 - Portas das lojas trancadas à noite de verdade (ninguém passa); o jogador pode arrombar à força (exige muita força, faz barulho) ou usar gazua (item comprável + nova habilidade Gazua).
 - Arrombar/gazua agora é pelo menu de segurar o toque na porta trancada (mostra a chance de cada opção).
+- Save/load: preso continua preso na cela; prisão em andamento (guarda carregando) e procurado são restaurados.

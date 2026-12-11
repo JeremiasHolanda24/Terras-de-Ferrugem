@@ -2926,6 +2926,20 @@ function freeCaptive(p, bailed){
 const BEAST_LOOT = {jackal:{meat:'carnecrua',hide:1}, scorpion:{meat:'carnepodre',hide:1}, carniceiro:{meat:'carnepodre',hide:2}};
 const LOOT_FOOD = ['cacto','pao','queijo','carne','racao'], LOOT_MED = ['trapo','trapo','pomada','kit'];
 
+// o preso chega à cela (também usado ao carregar um jogo salvo no meio da prisão)
+function lockUp(t, c, by){
+  t.jailed = c.i; t.x = c.x; t.z = c.z; t.floor = 0; t.b = null; t.looted = true; t.carriedBy = null; t.path = []; t.order = null;
+  c.occ = t.id; c.res = null;
+  if (t.team === 'player'){
+    t.down = true; t.crimes += Math.max(1, t.pend || 1); t.pend = 0; t.wanted = false; t.jailUntil = G.day + 1 + t.crimes;
+    const cash = Math.min(t.hotCash || 0, G.money); G.money -= cash; t.hotCash = 0;
+    let lost = cash; for (const id in t.hot) lost += take(t,id,Math.min(t.hot[id], count(t,id))); t.hot = {};
+    log(by+' prendeu '+t.name+'. Pena de '+timeTxt(hoursLeft(t))+' (até o dia '+t.jailUntil+') ou fiança de '+bailOf(t)+' moedas. Os guardas tratam e alimentam o preso até a soltura. Com '+(c.city ? 'o Capitão Rocha, em Pedralva' : 'o Sargento Brás')+'.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
+  } else {
+    t.jailUntil = G.day + 2; const n = Object.keys(t.inv).reduce((a,id) => a + count(t,id), 0); t.inv = {}; t.alarm = 0;
+    log(by+' prendeu '+t.name+' no posto da guarda.'+(n ? ' Os guardas confiscaram '+n+' itens.' : ''), GOOD);
+  }
+}
 function act(u,dt){
   const o = u.order; if (!o) return;
   const finish = () => { const r = u.resume; u.order = null; u.path = []; u.resume = null; if (r) u.order = r; };
@@ -2982,17 +2996,7 @@ function act(u,dt){
       t.carriedBy = u.id; u.carry = t.id; return;
     }
     if (u.floor || dist(u,c.door) > 1.3){ walk(u,c.door,1,dt); if (u.stuck) abort(); return; }
-    t.carriedBy = null; u.carry = null; t.jailed = c.i; t.x = c.x; t.z = c.z; t.floor = 0; t.b = null; t.looted = true;
-    c.occ = t.id; c.res = null;
-    if (t.team === 'player'){
-      t.crimes += Math.max(1, t.pend || 1); t.pend = 0; t.wanted = false; t.jailUntil = G.day + 1 + t.crimes;
-      const cash = Math.min(t.hotCash || 0, G.money); G.money -= cash; t.hotCash = 0;
-      let lost = cash; for (const id in t.hot) lost += take(t,id,Math.min(t.hot[id], count(t,id))); t.hot = {};
-      log(u.name+' prendeu '+t.name+'. Pena de '+timeTxt(hoursLeft(t))+' (até o dia '+t.jailUntil+') ou fiança de '+bailOf(t)+' moedas. Os guardas tratam e alimentam o preso até a soltura. Com '+(c.city ? 'o Capitão Rocha, em Pedralva' : 'o Sargento Brás')+'.'+(lost?' O roubado foi devolvido à vila.':''), BAD);
-    } else {
-      t.jailUntil = G.day + 2; const n = Object.keys(t.inv).reduce((a,id) => a + count(t,id), 0); t.inv = {}; t.alarm = 0;
-      log(u.name+' prendeu '+t.name+' no posto da guarda.'+(n ? ' Os guardas confiscaram '+n+' itens.' : ''), GOOD);
-    }
+    t.carriedBy = null; u.carry = null; lockUp(t, c, u.name);
     return finish();
   }
   if (o.type === 'train'){
@@ -3484,7 +3488,7 @@ function tick(dt){
 }
 
 /* ================= Salvamento ================= */
-const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
+const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
 const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
 function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
@@ -3492,7 +3496,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => Object.fromEntries(KEEP.map(k=>[k,u[k]])))};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3606,7 +3610,9 @@ function start(data, slot, draft){
       delete o.ferro; delete o.cobre;
       // as construções mudaram: ninguém pode ficar preso numa parede
       if (!(o.floor === 1 && bld(o.b) && insideB(bld(o.b),o))){ o.floor = 0; o.b = null; Object.assign(o, nearestFree(o.x,o.z)); }
-      const nu = makeUnit(o); if (nu.jailed != null && CELLS[nu.jailed]){ CELLS[nu.jailed].occ = nu.id; nu.down = true; nu.looted = true; } else nu.jailed = null;
+      const nu = makeUnit(o);
+      if (nu.jailed != null && CELLS[nu.jailed]){ const c = CELLS[nu.jailed]; c.occ = nu.id; nu.down = true; nu.looted = true; nu.x = c.x; nu.z = c.z; nu.floor = 0; nu.b = null; nu.arrest = undefined; if (typeof nu.jailUntil !== 'number') nu.jailUntil = G.day + 1 + (nu.crimes || 1); }
+      else { nu.jailed = null; if (o.arrest != null && CELLS[o.arrest]) lockUp(nu, CELLS[o.arrest], 'Os guardas'); else if (o.wanted){ nu.wanted = true; nu.wantedT = 45; nu.pend = Math.max(1, nu.pend || 1); } }
     });
   } else {
     draft = draft || Object.assign(newDraft(), {story:'dupla'});
