@@ -1167,9 +1167,11 @@ for (let i=0;i<34;i++){ const a = r2()*6.283, d = 2.6+r2()*5; flats.push(cube(.6
 // toldos e placas na frente das construções
 for (const b of BUILDINGS){
   const f = bw(b,0,b.d/2+.9), door = 3.2;
-  for (let i=0;i<4;i++) put(cube((door+.8)/4,.1,1.3,i%2?0xe9dfc6:b.cloth,f.x-(door+.8)*.375+i*(door+.8)/4,3.05,f.z-b.s*.25));
+  const front = [];   // toldo e placa somem quando alguém entra (senão tapam a vista de cima)
+  for (let i=0;i<4;i++) front.push(cube((door+.8)/4,.1,1.3,i%2?0xe9dfc6:b.cloth,f.x-(door+.8)*.375+i*(door+.8)/4,3.05,f.z-b.s*.25));
   for (const sd of [-1,1]){ const p = bw(b,sd*(door/2+.4),b.d/2+1.7); put(cube(.16,3,.16,0x35241a,p.x,1.5,p.z)); blockRect(p.x,p.z,.3,.3,.05); lamp(p.x,3.25,p.z,3.4,.14); }
-  const sg = bw(b,0,b.d/2+.15); put(cube(3,.8,.14,b.cloth,sg.x,3.95,sg.z)); put(cube(3.2,.12,.2,0x35241a,sg.x,4.4,sg.z));
+  const sg = bw(b,0,b.d/2+.15); front.push(cube(3,.8,.14,b.cloth,sg.x,3.95,sg.z), cube(3.2,.12,.2,0x35241a,sg.x,4.4,sg.z));
+  b.front = mount(front);
 }
 // lampiões ao longo das ruas
 for (const [x,z] of [[-7,-4.6],[7,-4.6],[-20,-4.6],[20,-4.6],[-34,-4.6],[34,-4.6],[-20,.6],[20,.6],[-34,.6],[34,.6],
@@ -5243,7 +5245,7 @@ function animate(dt){
       b.dopen += clamp(want-b.dopen, -dt*3.2, dt*3.2); b.door.rotation.y = b.s*b.dopen*Math.PI*.46; b.door.visible = true;
     }
     if (lv === b.level && b.top.visible === (lv === 1) && b.closed.visible === (lv === 2)) continue;
-    b.level = lv; b.top.visible = b.upper.visible = lv === 1; b.closed.visible = lv === 2; if (b.inner) b.inner.visible = lv < 2; if (b.pool) b.pool.visible = lv === 1; Q.dirty = true;
+    b.level = lv; b.top.visible = b.upper.visible = lv === 1; b.closed.visible = lv === 2; if (b.front) b.front.visible = lv === 2; if (b.inner) b.inner.visible = lv < 2; if (b.pool) b.pool.visible = lv === 1; Q.dirty = true;
   }
   const dark = isNight();
   // lojistas e moradores parados só aparecem quando há alguém do jogador dentro do prédio (como no Kenshi)
