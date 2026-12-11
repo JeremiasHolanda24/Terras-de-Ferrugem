@@ -319,7 +319,7 @@ button:disabled{opacity:.4}
       <button id="rl" aria-label="Girar para a esquerda">⟲</button><button id="rr" aria-label="Girar para a direita">⟳</button>
       <button id="tu" aria-label="Ver mais de cima" title="PageUp">⤒</button><button id="td" aria-label="Deitar a câmera" title="PageDown">⤓</button>
       <button id="all" title="Tecla G">Todos</button><button id="follow" title="Tecla F">Seguir</button>
-      <button id="floor" title="Tecla V">Andar</button><button id="gait" class="gaitbtn" title="Andar / correr em grupo / correr sozinho (tecla R)" aria-label="Modo de movimento"></button>
+      <button id="gait" class="gaitbtn" title="Andar / correr em grupo / correr sozinho (tecla R)" aria-label="Modo de movimento"></button>
     </div>
   </div>
   <div id="bottom">
@@ -4378,7 +4378,6 @@ function hud(){
       $('ctx').appendChild(b); });
   }
   if (!G.cityKnown && squad().some(u => nearCity(u,80))) discoverCity();
-  setText($('floor'), {auto:'Andar: auto', 0:'Térreo', 1:'2º andar'}[G.floorView]);
   $('follow').classList.toggle('on', cam.follow);
 }
 function setSpeed(s){
@@ -4413,7 +4412,6 @@ function buyHouse(){
   const home = bld('home'); if (G.owned || G.money < home.price) return;
   G.money -= home.price; G.owned = true; home.label = 'Sua casa'; log('A casa é sua. As camas agora são de graça.', GOLD); save(); hud();
 }
-function cycleFloor(){ G.floorView = G.floorView === 'auto' ? 0 : G.floorView === 0 ? 1 : 'auto'; hud(); }
 const selectAll = () => { squad().forEach(u => selected.add(u.id)); hud(); };
 const toggleFollow = () => { cam.follow = !cam.follow; hud(); };
 
@@ -4720,7 +4718,6 @@ addEventListener('keydown', e=>{
   if (e.code === 'KeyF') toggleFollow();
   if (e.code === 'KeyR' && G.running) cycleGait();
   if (e.code === 'KeyH') heal();
-  if (e.code === 'KeyV') cycleFloor();
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -4751,7 +4748,7 @@ const toggleFull = async () => { try {
 click('full', toggleFull); click('ifull', toggleFull);
 const fsSync = () => { for (const id of ['ifull','full']) $(id).classList.toggle('on', !!FD.fullscreenElement); };
 FD.addEventListener('fullscreenchange', fsSync); fsSync();
-click('gait', cycleGait); click('all', selectAll); click('follow', toggleFollow); click('floor', cycleFloor); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
+click('gait', cycleGait); click('all', selectAll); click('follow', toggleFollow); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
 
 const mapEl = $('map'), mc = mapEl.getContext('2d');
 function mapJump(e){ const r = mapEl.getBoundingClientRect(); cam.follow = false; cam.tx = ((e.clientX-r.left)/r.width*2-1)*H; cam.tz = ((e.clientY-r.top)/r.height*2-1)*H; }
