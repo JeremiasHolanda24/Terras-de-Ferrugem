@@ -70,3 +70,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Removido o botão Andar: auto / Térreo / 2º andar (a visão de andar é sempre automática).
 - Inventário estilo Minecraft: cada item tem posição própria na mochila; arraste (dedo, segurando um instante, ou mouse) para mover ou trocar de lugar com outro item; a arrumação é salva.
 - **Construção (tecla B / botão de martelo):** fogueira e saco de dormir, só fora de vilas/cidades ou dentro da sua casa; o saco de dormir cura bem menos que as camas (um pouco mais perto da fogueira).
+- **Construção como habilidade:** saco de dormir virou item (fogueira é grátis); obras levam tempo e ficam mais rápidas com o nível de Construção; desmontar a cama da casa (segurar nela) dá 3 material de construção + 2 pano, e dá para montar de novo.

@@ -1034,8 +1034,9 @@ function building(b){
   for (const lx of [-w/4,w/4]) for (const e of [-1,1]){ const p = bw(b,lx,e*(d/2+.22)); roof.push(cube(1.2,.8,.08,0x2a1d14,p.x,FH+1.7,p.z)); }
   for (let i=0;i<b.beds;i++){
     const lx = -w/2+1.2+i*2, lz = -d/2+1.5, p = bw(b,lx,lz), pillow = bw(b,lx,lz-.75), stand = bw(b,lx,lz+1.75);
-    upper.push(cube(1.3,.36,2.3,0x4a301f,p.x,FH+.18,p.z), cube(1.12,.18,2.12,b.cloth,p.x,FH+.45,p.z), cube(.8,.14,.45,0xe9e1cc,pillow.x,FH+.6,pillow.z));
-    BEDS.push({id:BEDS.length, b:b.key, x:p.x, z:p.z, sx:stand.x, sz:stand.z, npc:null, guard:!!(b.guard||b.resident), own:!!b.resident});
+    const loose = b.key === 'home';   // a cama da casa pode ser desmontada: vira malha própria
+    if (!loose) upper.push(cube(1.3,.36,2.3,0x4a301f,p.x,FH+.18,p.z), cube(1.12,.18,2.12,b.cloth,p.x,FH+.45,p.z), cube(.8,.14,.45,0xe9e1cc,pillow.x,FH+.6,pillow.z));
+    BEDS.push({id:BEDS.length, b:b.key, x:p.x, z:p.z, sx:stand.x, sz:stand.z, npc:null, guard:!!(b.guard||b.resident), own:!!b.resident, mk: loose ? {p, pillow, cloth:b.cloth, ry:Math.atan2(0,1)} : null, gone:false});
   }
   // bonecos de treino do 2º andar
   for (const [lx,lz] of b.dummies || []){
@@ -1059,6 +1060,11 @@ function building(b){
     const fp = bw(b,0,d/2-.12); b.fog = new THREE.Mesh(new THREE.PlaneGeometry(door-.05,2.42), FOGMAT); b.fog.position.set(fp.x,1.21,fp.z); b.fog.rotation.y = b.s > 0 ? 0 : Math.PI; b.fog.renderOrder = 3; scene.add(b.fog); b.fogA = 1; }
   // brilho da lanterna do 2º andar: só aparece com alguém lá em cima (de fora ele vazava pela parede e ficava flutuando)
   b.pool = new THREE.Mesh(poolGeo([{x:upool.x,z:upool.z,r:Math.min(3.4,Math.min(w,d)/2-.6),y:FH+.1}]), poolMat); b.pool.visible = false; b.upper.add(b.pool);
+  for (const k of BEDS) if (k.mk && k.b === b.key){
+    const g = new THREE.Group(), box = (w,h,d,c,x,y,z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color:c})); m.position.set(x,y,z); g.add(m); };
+    box(1.3,.36,2.3,0x4a301f,k.mk.p.x,FH+.18,k.mk.p.z); box(1.12,.18,2.12,k.mk.cloth,k.mk.p.x,FH+.45,k.mk.p.z); box(.8,.14,.45,0xe9e1cc,k.mk.pillow.x,FH+.6,k.mk.pillow.z);
+    b.upper.add(g); k.grp = g;
+  }
 }
 BUILDINGS.forEach(building);
 function counter(b,lx,width){
@@ -1978,7 +1984,7 @@ function dress(u){
 }
 function makeUnit(o){
   const u = Object.assign({
-    id:nextId++, name:'', team:'player', x:0, z:0, face:0, max:80, atk:6, def:6, tough:8, ath:8, mine:5, med:5, lp:3, bleed:0,
+    id:nextId++, name:'', team:'player', x:0, z:0, face:0, max:80, atk:6, def:6, tough:8, ath:8, mine:5, med:5, lp:3, cons:3, bleed:0,
     weapon:0, armor:0, helm:0, pants:0, pack:o.team && o.team!=='player' ? 0 : 1, hunger:90, down:false, dead:false, robbed:false, looted:false,
     order:null, resume:null, path:[], repath:0, cd:rand(0,1), anim:0, swing:0, work:0, deadT:0, moving:false, inv:{}, wounds:[0,0,0,0,0,0,0], scars:[0,0,0,0,0,0,0], passive:false, hold:false, stripped:false,
     floor:0, b:null, pose:null, bed:null, seat:null, climb:null, cy:0, stuck:false, paid:'', slept:0,
@@ -2250,7 +2256,7 @@ function rollRecruit(){
   const name = pick(NAMES.filter(n=>!used.includes(n)));
   const color = COLORS.find(c => !units.some(u=>u.team==='player'&&u.color===c)) || pick(COLORS);
   return {name, color, skin:pick(SKINS), max:Math.round(rand(70,90)), atk:Math.round(rand(5,13)), def:Math.round(rand(5,13)),
-    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), lp:Math.round(rand(1,12)), weapon:pick([0,0,3,1])};
+    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), lp:Math.round(rand(1,12)), cons:Math.round(rand(1,12)), weapon:pick([0,0,3,1])};
 }
 const recruitUnit = (x,z,data) => makeUnit(Object.assign({x,z}, data || rollRecruit()));
 
@@ -2323,6 +2329,8 @@ const ITEMS = {
   couro:{name:'Couro', cat:'material', w:1, price:18, sell:12, stack:5, desc:'Pele curtida de bicho. Vende bem.'},
   racao:{name:'Ração de viagem', cat:'comida', w:1, price:20, food:55, stack:5},
   ensopado:{name:'Ensopado do Barnabé', cat:'comida', w:2, price:34, food:80, hp:12, stack:3},
+  saco:{name:'Saco de dormir', cat:'ferramenta', w:3, price:35, sell:14, stack:2, desc:'Para montar um abrigo simples fora das vilas (aba Construir). Cura menos que uma cama.'},
+  material:{name:'Material de construção', cat:'material', w:2, price:16, sell:8, stack:5, desc:'Tábuas, pregos e cordas. Vêm de desmontar construções.'},
   trapo:{name:'Pano limpo', cat:'cura', w:1, price:10, hp:14, stack:5},
   pomada:{name:'Pomada de ervas', cat:'cura', w:1, price:22, hp:25, stack:3},
   tonico:{name:'Tônico amargo', cat:'cura', w:1, price:26, hp:18, food:15, stack:3},
@@ -2380,10 +2388,10 @@ for (const id of Object.keys(ITEMS)){
 const STOCK = {
   armas:{w0:3,w3:3,w1:2,w4:2,w5:1,w7:1,w2:1,w6:1},
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1},
-  mochilas:{k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
+  mochilas:{saco:2,material:6,k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
   bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
   cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1},
-  cmercado:{k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
+  cmercado:{saco:2,material:6,k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
   cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
 };
 // cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja de Pedralva tem mais sorte)
@@ -2480,9 +2488,9 @@ function log(text, color){
   while ($('log').children.length > 4) $('log').firstChild.remove();
 }
 const BAD = '#ff9a85', GOOD = '#c4ea8f', GOLD = '#ffd27a';
-const gain = (u,skill,v) => { const old = u[skill]; u[skill] = Math.min(100, u[skill] + v*(1-u[skill]/110));
+const gain = (u,skill,v) => { if (u[skill] == null) u[skill] = 3; const old = u[skill]; u[skill] = Math.min(100, u[skill] + v*(1-u[skill]/110));
   if (u.team==='player' && Math.floor(u[skill]) > Math.floor(old) && Math.floor(u[skill])%5===0)
-    log(u.name+': '+({atk:'Ataque',def:'Defesa',tough:'Resistência',ath:'Atletismo',mine:'Mineração',med:'Medicina',lp:'Gazua'})[skill]+' chegou a '+Math.floor(u[skill]), GOLD); };
+    log(u.name+': '+({atk:'Ataque',def:'Defesa',tough:'Resistência',ath:'Atletismo',mine:'Mineração',med:'Medicina',lp:'Gazua',cons:'Construção'})[skill]+' chegou a '+Math.floor(u[skill]), GOLD); };
 
 function standUp(u){
   if (u.pose === 'sleep' && BEDS[u.bed]){ u.x = BEDS[u.bed].sx; u.z = BEDS[u.bed].sz; }
@@ -2501,7 +2509,7 @@ function order(u, o){ if (u.carry && (!o || (o.type!=='move' && o.type!=='tend')
 
 /* ---------- Camas e cadeiras ---------- */
 const isNight = () => G.time < .25 || G.time > .8;
-const bedBusy = (k,u) => !!k.guard || (!!k.staff && isNight()) || !!(k.npc && (k.npc.always || isNight())) || squad().some(o => o !== u && ((o.pose==='sleep' && o.bed===k.id) || (o.order && o.order.type==='sleep' && o.order.bed===k.id)));
+const bedBusy = (k,u) => !!k.gone || !!k.guard || (!!k.staff && isNight()) || !!(k.npc && (k.npc.always || isNight())) || squad().some(o => o !== u && ((o.pose==='sleep' && o.bed===k.id) || (o.order && o.order.type==='sleep' && o.order.bed===k.id)));
 const seatBusy = (k,u) => !!k.npc || squad().some(o => o !== u && ((o.pose==='sit' && o.seat===k.id) || (o.order && o.order.type==='sit' && o.order.seat===k.id)));
 // a diária vale até o meio-dia seguinte
 const nightId = () => Math.floor(G.day + G.time - .5);
@@ -3132,8 +3140,9 @@ function act(u,dt){
     if (!payBed(u,b)) return;
     const at = lieAt(k); u.pose = 'sleep'; u.bed = k.id; u.x = at.x; u.z = at.z; u.face = at.face; u.slept = 0; return;
   }
+  if (o.type === 'work') return workOrder(u,o,dt,finish);
   if (o.type === 'rest'){   // dormir num saco de dormir (acampamento)
-    const b = BUILT.find(k => k.id === o.id); if (!b || b.kind !== 'saco') return finish();
+    const b = BUILT.find(k => k.id === o.id); if (!b || b.kind !== 'saco' || b.site) return finish();
     const other = b.user && b.user !== u.id && byId(b.user); if (other && other.pose === 'sleep'){ log('Esse saco de dormir está ocupado.'); return finish(); }
     if (u.floor || dist(u,b) > .45){ walk(u,b,.35,dt); if (u.stuck) finish(); return; }
     u.order = null; u.path = []; u.pose = 'sleep'; u.bag = b.id; b.user = u.id; u.x = b.x; u.z = b.z; u.face = b.face; u.slept = 0; return;
@@ -3530,7 +3539,7 @@ function tick(dt){
 }
 
 /* ================= Salvamento ================= */
-const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','lay','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
+const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','cons','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','lay','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
 const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
 function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
@@ -3538,7 +3547,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, built:BUILT.map(b => ({kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id})), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, built:BUILT.map(b => ({kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3622,7 +3631,7 @@ function start(data, slot, draft){
     if (worldUsed || want !== WSEED) return REBOOT(want, {kind:'begin', slot, draft});
   }
   worldUsed = true;
-  units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = ''; cancelBuild(); clearBuilt();
+  units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = ''; cancelBuild(); clearBuilt(); BEDS.forEach(k => { k.gone = false; if (k.grp) k.grp.visible = true; });
   G.slot = slot || G.slot || 1;
   for (const k in FAC) FAC[k].rep = (k === 'bandidos' || k === 'feras') ? -100 : 0;
   Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, liveSaved:null, floorView:'auto', gait:'walk', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
@@ -3632,7 +3641,8 @@ function start(data, slot, draft){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
-    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) addBuilt(d.kind,d.x,d.z,d.face||0,d.id); });
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog); });
+    BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
     if (typeof data.batt === 'number') PW.batt = clamp(data.batt, 0, MT.bank.kwh);
@@ -3848,9 +3858,9 @@ function info(buttons){
 const btn = (a,label,ok=true,extra='') => `<button data-a="${a}" ${extra}${ok?'':' disabled'}>${label}</button>`;
 const nearPlace = k => squad().filter(u => standing(u) && !u.floor && dist(u,PLACES[k]) < 14);
 const hirePrice = () => 200 + Math.max(0, squad().length-2)*150;
-const SKILLS = [['atk','Ataque'],['def','Defesa'],['tough','Resistência'],['ath','Atletismo'],['mine','Mineração'],['med','Medicina'],['lp','Gazua']];
+const SKILLS = [['atk','Ataque'],['def','Defesa'],['tough','Resistência'],['ath','Atletismo'],['mine','Mineração'],['med','Medicina'],['lp','Gazua'],['cons','Construção']];
 const wsRow = u => { const v = (u.ws && u.ws[WCLS[u.weapon]]) || 0; return `<div class="skill"><span>${WCLS[u.weapon]}</span><span class="bar"><i style="width:${Math.min(100,v/WS_CAP*100)}%;background:var(--good)"></i></span><output>${Math.floor(v)}</output></div>`; };
-const skillRows = u => wsRow(u) + SKILLS.map(([k,n]) => `<div class="skill"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,u[k])}%;background:var(--rust)"></i></span><output>${Math.floor(u[k])}</output></div>`).join('');
+const skillRows = u => wsRow(u) + SKILLS.map(([k,n]) => `<div class="skill"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,u[k]||0)}%;background:var(--rust)"></i></span><output>${Math.floor(u[k]||0)}</output></div>`).join('');
 
 // prévia 3D do personagem na tela de criação (desenho próprio, só enquanto a tela está aberta)
 let PV = null;
@@ -3896,8 +3906,8 @@ function draw(){
   const old = $('card').scrollTop, view = ui.view, p = ui.place && PLACES[ui.place];
   $('modal').classList.toggle('low', view === 'talk');
   if (view === 'build'){
-    const cards = Object.entries(BUILD_DEFS).map(([k,d]) => `<div class="bcard"><div class="bic">${BUILD_SVG[k]}</div><div class="binfo"><b>${d.name}</b><small>${d.desc}</small><small>Custo: ${d.cost} moedas</small></div><button class="primary" data-a="build-${k}"${G.money < d.cost ? ' disabled' : ''}>Construir</button></div>`).join('');
-    showWin(mhead('Construir', 'Só fora das vilas e cidades, ou dentro da sua casa. Depois de escolher, toque no mapa para posicionar.', true) + cards + '<div class="mlist"><button class="wide" data-a="close">Fechar</button></div>', 'menu');
+    const cards = Object.entries(BUILD_DEFS).map(([k,d]) => `<div class="bcard"><div class="bic">${BUILD_SVG[k]}</div><div class="binfo"><b>${d.name}</b><small>${d.desc}</small><small>${d.need ? 'Precisa de: 1 Saco de dormir (mochila)' : 'Não precisa de nada'}</small></div><button class="primary" data-a="build-${k}"${d.need && !bagHolder() ? ' disabled' : ''}>Construir</button></div>`).join('');
+    showWin(mhead('Construir', 'Só fora das vilas e cidades, ou dentro da sua casa. Quanto maior a Construção, mais rápido. Segure na cama da sua casa para desmontar.', true) + cards + '<div class="mlist"><button class="wide" data-a="close">Fechar</button></div>', 'menu');
   } else if (view === 'rep'){
     const row = f => { const v = Math.round(f.rep), st = v <= -60 ? ['Inimigo','#e0654a'] : v < -15 ? ['Desconfiado','#e0a24a'] : v > 40 ? ['Amigável','#8fd16a'] : ['Neutro','#cbb98f'];
       return `<div class="facrow"><div class="facn"><b>${f.name}</b><span style="color:${st[1]}">${st[0]} · ${v}</span></div><div class="facbar"><i style="left:${(v+100)/2}%;background:${st[1]}"></i></div></div>`; };
@@ -4365,8 +4375,8 @@ $('card').addEventListener('click', e => { if (noClick){ e.stopPropagation(); e.
 
 /* ================= Construção (acampamento) ================= */
 const BUILD_DEFS = {
-  fogueira:{name:'Fogueira', cost:20, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa.'},
-  saco:{name:'Saco de dormir', cost:35, desc:'Uma pessoa dorme no chão. Cura bem menos que as camas da vila (cerca de 40%), um pouco mais perto de uma fogueira.'}
+  fogueira:{name:'Fogueira', t:7, need:'', desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa. Não precisa de nada.'},
+  saco:{name:'Saco de dormir', t:9, need:'saco', desc:'Uma pessoa dorme no chão. Cura bem menos que as camas da vila (cerca de 40%), um pouco mais perto de uma fogueira. Gasta 1 item Saco de dormir da mochila; ao desmontar, ele volta.'}
 };
 const BUILD_SVG = {
   fogueira:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c4 7 10 11 10 19a10 10 0 0 1-20 0c0-4 2-6 4-9 1 3 2 4 4 4-2-6 0-10 2-14z" fill="#e8892e" stroke="#ffd070" stroke-width="2"/><path d="M24 24c3 3 5 5 5 8a5 5 0 0 1-10 0c0-2 2-4 5-8z" fill="#ffd070"/><path d="M10 42l28-6M10 36l28 6" stroke="#7a5230" stroke-width="4" stroke-linecap="round"/></svg>',
@@ -4390,7 +4400,11 @@ function buildMesh(kind){
   }
   return g;
 }
-const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && Math.hypot(k.x-b.x,k.z-b.z) < r);
+const consOf = u => u.cons == null ? 3 : u.cons;
+const workTime = (u,base) => base / (.6 + consOf(u)*.04);   // nível alto = obra mais rápida
+const bagHolder = () => squad().find(o => count(o,'saco'));
+const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
+const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => 1.8 + (nearFire(b) ? .7 : 0);   // a cama da vila cura 4,5
 function whyNot(x,z){
   const home = bld('home'), inHome = G.owned && home && insideB(home,{x,z});
@@ -4403,9 +4417,18 @@ function whyNot(x,z){
   if (CAMPS.some(c => Math.hypot(c.x-x,c.z-z) < 14)) return 'Perigoso: tem um acampamento inimigo aqui.';
   return '';
 }
-function addBuilt(kind,x,z,face,id){
+function siteLook(b){   // obra em andamento: translúcida, sem chama
+  b.mesh.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .45; o.material.depthWrite = false; } });
+  if (b.mesh.userData.flame) b.mesh.userData.flame.visible = false; if (b.mesh.userData.glow) b.mesh.userData.glow.visible = false; b.flame = b.glow = null;
+}
+function finishSite(b){
+  scene.remove(b.mesh); b.mesh = buildMesh(b.kind); b.mesh.position.set(b.x,hAt(b.x,b.z),b.z); b.mesh.rotation.y = b.face; scene.add(b.mesh);
+  b.site = false; b.prog = 0; b.flame = b.mesh.userData.flame; b.glow = b.mesh.userData.glow;
+}
+function addBuilt(kind,x,z,face,id,site,prog){
   const mesh = buildMesh(kind); mesh.position.set(x,hAt(x,z),z); mesh.rotation.y = face; scene.add(mesh);
-  const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null}; nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
+  const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0};
+  if (b.site) siteLook(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
 }
 function removeBuilt(b){
   scene.remove(b.mesh); const i = BUILT.indexOf(b); if (i >= 0) BUILT.splice(i,1);
@@ -4415,10 +4438,10 @@ function clearBuilt(){ BUILT.slice().forEach(removeBuilt); nextBuildId = 1; }
 const buildBar = document.createElement('div'); buildBar.id = 'buildbar'; buildBar.className = 'panel'; buildBar.hidden = true; $('app').appendChild(buildBar);
 function paintBuildBar(){
   if (!BUILD){ buildBar.hidden = true; return; }
-  const d = BUILD_DEFS[BUILD.kind], why = BUILD.why || (G.money < d.cost ? 'Faltam moedas.' : '');
+  const d = BUILD_DEFS[BUILD.kind], why = BUILD.why || (d.need && !bagHolder() ? 'Você precisa de um Saco de dormir na mochila.' : '');
   buildBar.hidden = false;
   buildBar.innerHTML = `<b>${d.name}</b><small>${why || 'Toque no mapa para escolher o lugar.'}</small>`
-    + `<div>${BUILD.kind === 'saco' ? '<button data-b="rot">Girar</button>' : ''}<button class="primary" data-b="ok"${why ? ' disabled' : ''}>Construir · ${d.cost}</button><button data-b="no">Cancelar</button></div>`;
+    + `<div>${BUILD.kind === 'saco' ? '<button data-b="rot">Girar</button>' : ''}<button class="primary" data-b="ok"${why ? ' disabled' : ''}>Construir${d.need ? ' · 1 saco' : ''}</button><button data-b="no">Cancelar</button></div>`;
 }
 function ghostPaint(){
   const col = BUILD.why ? 0xe0503a : 0x6fd06a, m = new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.55, depthWrite:false});
@@ -4437,9 +4460,11 @@ function startBuild(kind){
 }
 function cancelBuild(){ if (!BUILD) return; scene.remove(BUILD.ghost); BUILD = null; paintBuildBar(); }
 function confirmBuild(){
-  if (!BUILD || BUILD.why) return; const d = BUILD_DEFS[BUILD.kind];
-  if (G.money < d.cost) return log('Faltam moedas para construir.', BAD);
-  G.money -= d.cost; addBuilt(BUILD.kind, BUILD.x, BUILD.z, BUILD.face); log(d.name+' construído.', GOOD); SFX.play('hit', BUILD.x, BUILD.z);
+  if (!BUILD || BUILD.why) return; const d = BUILD_DEFS[BUILD.kind], kind = BUILD.kind, x = BUILD.x, z = BUILD.z, face = BUILD.face;
+  if (d.need){ const h = bagHolder(); if (!h) return log('Você precisa de um Saco de dormir na mochila.', BAD); take(h,d.need,1); }
+  const site = addBuilt(kind, x, z, face, 0, true, 0);
+  const w = chosen().filter(standing)[0] || squad().filter(standing).sort((a,b) => dist(a,site)-dist(b,site))[0];
+  if (w){ order(w,{type:'work',w:'site',id:site.id}); log(w.name+' começa a montar: '+d.name+'.'); }
   cancelBuild(); hud(); save();
 }
 buildBar.addEventListener('click', e => { const b = e.target.closest('button[data-b]'); if (!b || !BUILD) return; const a = b.dataset.b;
@@ -4450,15 +4475,56 @@ function buildAnim(now){
   if (BUILD && BUILD.ghost.userData.flame) BUILD.ghost.userData.flame.scale.y = 1 + Math.sin(t*9)*.16;
 }
 function openCampMenu(b,x,y){
-  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = BUILD_DEFS[b.kind].name;
+  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = BUILD_DEFS[b.kind].name + (b.site ? ' (obra)' : '');
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
-  if (b.kind === 'saco' && who) add('Dormir aqui · '+who.name+' (cura '+Math.round(campHeal(b)/4.5*100)+'% da cama)', () => { order(who,{type:'rest',id:b.id}); log(who.name+' vai dormir no saco de dormir.'); });
-  add('Desmontar (+'+Math.floor(BUILD_DEFS[b.kind].cost/2)+' moedas)', () => { G.money += Math.floor(BUILD_DEFS[b.kind].cost/2); removeBuilt(b); log(BUILD_DEFS[b.kind].name+' desmontado.'); });
-  add('Cancelar', () => {});
+  if (who && b.site) add('Continuar a obra · '+who.name, () => order(who,{type:'work',w:'site',id:b.id}));
+  if (who && !b.site && b.kind === 'saco') add('Dormir aqui · '+who.name+' (cura '+Math.round(campHeal(b)/4.5*100)+'% da cama)', () => { order(who,{type:'rest',id:b.id}); log(who.name+' vai dormir no saco de dormir.'); });
+  if (who) add(b.site ? 'Cancelar obra' : 'Desmontar · '+Math.round(workTime(who,BUILD_DEFS[b.kind].t*.6))+' s', () => order(who,{type:'work',w:b.site?'cancel':'unbuild',id:b.id}));
+  add('Fechar', () => {});
   umenu.hidden = false;
   const w = umenu.offsetWidth, hh = umenu.offsetHeight;
   umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
+}
+function openBedMenu(k,x,y){
+  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = k.gone ? 'Cama desmontada' : 'Cama';
+  const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
+  const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
+  if (who && k.gone){ const ok = squad().reduce((n,o) => n+count(o,'material'),0) >= 3 && squad().reduce((n,o) => n+count(o,'trapo'),0) >= 2;
+    add('Montar de novo · '+Math.round(workTime(who,14))+' s (3 material + 2 pano)', () => order(who,{type:'work',w:'rebed',bed:k.id}), !ok); }
+  if (who && !k.gone) add('Desmontar · '+Math.round(workTime(who,9))+' s (dá material e pano)', () => order(who,{type:'work',w:'dismantle',bed:k.id}), bedBusy(k,who));
+  add('Fechar', () => {});
+  umenu.hidden = false;
+  const w = umenu.offsetWidth, hh = umenu.offsetHeight;
+  umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
+}
+// obra: construir, desmontar, tirar/colocar a cama da casa. O tempo cai com o nível de Construção.
+function workOrder(u,o,dt,finish){
+  const B = o.w === 'site' || o.w === 'unbuild' || o.w === 'cancel', b = B && BUILT.find(k => k.id === o.id), k = !B && BEDS[o.bed];
+  if (B && !b || !B && (!k || !G.owned)) return finish();
+  let t, base;
+  if (B){ t = {x:b.x, z:b.z}; base = BUILD_DEFS[b.kind].t * (o.w === 'site' ? 1 : .6); if (o.w === 'unbuild' && b.user && byId(b.user) && byId(b.user).pose === 'sleep'){ log('Alguém está dormindo ali.', BAD); return finish(); } }
+  else { t = {x:k.sx, z:k.sz, floor:1, b:k.b}; base = o.w === 'rebed' ? 14 : 9;
+    if (o.w === 'dismantle' && bedBusy(k,u)){ log('Essa cama está em uso.', BAD); return finish(); }
+    if (o.w === 'rebed' && !k.gone) return finish(); if (o.w === 'dismantle' && k.gone) return finish(); }
+  const near = B ? (!u.floor && dist(u,t) < 1.7) : (u.floor === 1 && u.b === k.b && dist(u,t) < .4);
+  if (!near){ walk(u,t,B ? 1.2 : .3,dt); if (u.stuck){ log(u.name+' não consegue chegar lá.', BAD); finish(); } return; }
+  u.path = []; u.face = Math.atan2((B ? b.x : k.x)-u.x, (B ? b.z : k.z)-u.z);
+  if (o.w === 'rebed' && !o.paid){
+    const have = id => squad().reduce((n,q) => n+count(q,id),0);
+    if (have('material') < 3 || have('trapo') < 2){ log('Faltam 3 material de construção e 2 pano limpo.', BAD); return finish(); }
+    for (const [id,n] of [['material',3],['trapo',2]]){ let left = n; for (const q of squad()){ left -= take(q,id,left); if (left <= 0) break; } } o.paid = 1;
+  }
+  u.act = 'construindo'; o.p = (o.p || 0) + dt; u.work = 0;
+  if (Math.floor(o.p*2) !== Math.floor((o.p-dt)*2)){ gain(u,'cons',.06); if (B && o.w === 'site') b.prog = Math.min(.99, o.p/workTime(u,base)); }
+  if (o.p < workTime(u,base)) return;
+  gain(u,'cons',1.2); u.act = null;
+  if (o.w === 'site'){ finishSite(b); log(u.name+' terminou: '+BUILD_DEFS[b.kind].name+'.', GOOD); SFX.play('hit', b.x, b.z); }
+  else if (o.w === 'cancel'){ if (BUILD_DEFS[b.kind].need) giveAny(u,BUILD_DEFS[b.kind].need,1); removeBuilt(b); log('Obra cancelada.'); }
+  else if (o.w === 'unbuild'){ removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else giveAny(u,'material',1); log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
+  else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'trapo',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
+  else if (o.w === 'rebed'){ k.gone = false; if (k.grp) k.grp.visible = true; log(u.name+' montou a cama de novo.', GOOD); }
+  finish(); u.act = null;
 }
 
 /* ================= Painel ================= */
@@ -4697,6 +4763,7 @@ function command(sx,sy,touch,additive){
       ui.tapEn = {id:t.id, t:now}; pop(t,'toque de novo para atacar','#ffd08a'); return;
     }
   }
+  if (hit && hit.type==='camp' && hit.obj.site){ order(list[0],{type:'work',w:'site',id:hit.obj.id}); return hud(); }
   if (hit && hit.type==='camp' && hit.obj.kind === 'saco'){ order(list[0],{type:'rest',id:hit.obj.id}); log(list[0].name+' vai dormir no saco de dormir.'); return hud(); }
   if (hit && hit.type==='ore'){ const i = ores.indexOf(hit.obj); list.forEach(u => order(u,{type:'mine',node:i})); log('Minerar: '+hit.obj.label.toLowerCase()+'.'); return hud(); }
   if (hit && hit.type==='crate'){
@@ -4814,6 +4881,7 @@ function holdFire(){
   if (!drag || drag.moved || ptr.size !== 1 || drag.button !== 0 || BUILD) return;
   const hit = under(drag.x,drag.y,drag.touch), t = hit && hit.type==='unit' && hit.obj;
   if (hit && hit.type === 'camp'){ drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} return openCampMenu(hit.obj,drag.x,drag.y); }
+  if (hit && hit.type === 'bed' && G.owned && hit.obj.b === 'home'){ drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} return openBedMenu(hit.obj,drag.x,drag.y); }
   if (hit && (hit.type === 'door' || hit.type === 'cell')){
     drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
     return openDoorMenu(hit,drag.x,drag.y);
