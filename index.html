@@ -154,7 +154,7 @@ button.danger{color:#ffb4a4;border-color:#7a3a30}
 .kdoll svg.doll{width:46px;height:92px}
 .capbar{height:5px;background:#0f0d0b;border:1px solid #3a342b;margin-bottom:6px}.capbar i{display:block;height:100%;background:var(--rust)}.capbar.hot i{background:#c9892f}
 .prot{display:block;margin-top:4px;color:var(--soft)}
-.slot{display:block;aspect-ratio:1;position:relative;background:#0f0d0b;border:1px solid #3d372d;border-radius:2px;padding:3px;min-width:0;min-height:0;box-sizing:border-box}
+.slot{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;display:block;aspect-ratio:1;position:relative;background:#0f0d0b;border:1px solid #3d372d;border-radius:2px;padding:3px;min-width:0;min-height:0;box-sizing:border-box}
 button.slot:hover{background:#2a241b}
 .slot.on{border-color:var(--rust);box-shadow:inset 0 0 0 2px var(--rust);background:#2a2316}
 .slot>svg{width:100%;height:100%;display:block}
@@ -3204,7 +3204,7 @@ function machParts(m){
   const hasInv = m.T.kind === 'make' || m.T.kind === 'vault'; if (!hasInv) return out;
   const near = out.near = machUnits(m), u = out.u = near.find(o => o.id === ui.who) || near[0] || null; if (u) ui.who = u.id;
   const pk = ui.pick && (ui.pick.side === 'mach' || ui.pick.side === 'me') ? ui.pick : null;
-  out.me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto da máquina.</small></p>';
+  out.me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6, null, u)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto da máquina.</small></p>';
   out.mach = `<h3><span>Depósito da máquina</span><span>${load(m)}/${m.cap} kg</span></h3>${grid('mach', stacks(m), null, 6)}`;
   let b = '';
   if (pk){
@@ -3221,7 +3221,7 @@ function npcParts(t){
   const near = squad().filter(o => standing(o) && !o.climb && o.floor === t.floor && dist(o,t) < 10), out = {near};
   const u = out.u = near.find(o => o.id === ui.who) || near[0] || null; if (u) ui.who = u.id;
   const pk = ui.pick && (ui.pick.side === 'mach' || ui.pick.side === 'me') ? ui.pick : null;
-  out.me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto.</small></p>';
+  out.me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6, null, u)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto.</small></p>';
   out.mach = `<h3><span>Inventário de ${t.name}</span><span>${load(t)}/${capOf(t)} kg</span></h3>${grid('mach', stacks(t), null, 6)}`;
   let b = '';
   if (pk){
@@ -3510,7 +3510,7 @@ function tick(dt){
 }
 
 /* ================= Salvamento ================= */
-const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
+const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','lay','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
 const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
 function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
@@ -3785,14 +3785,37 @@ const head = (name, sub, face) => `<div class="whead">${face}<div><h2>${name}</h
 const tabs = list => '<div class="tabs">' + list.map(u => `<button data-a="who" data-id="${u.id}"${u.id===ui.who?' class="on"':''}>${u.name}</button>`).join('') + '</div>';
 function stacks(u){
   const out = [];
-  for (const id in ITEMS){ let h = (u.hot && u.hot[id]) || 0; for (let n = count(u,id); n > 0; n -= ITEMS[id].stack){ const q = Math.min(n, ITEMS[id].stack); out.push({id, n:q, hot:h > 0}); h -= q; } }
+  for (const id in ITEMS){ let h = (u.hot && u.hot[id]) || 0, k = 0; for (let n = count(u,id); n > 0; n -= ITEMS[id].stack){ const q = Math.min(n, ITEMS[id].stack); out.push({id, n:q, hot:h > 0, key:id+'#'+(k++)}); h -= q; } }
   return out;
 }
-function grid(side, list, tag, cols=6, dim){
-  const area = list.reduce((t,o) => t + ITEMS[o.id].sz[0]*ITEMS[o.id].sz[1], 0), rows = Math.max(4, Math.ceil(area*1.3/cols)+1);
+// posição de cada pilha na mochila (como no Minecraft: o jogador arruma os itens onde quiser). Guardado por tamanho de grade.
+function layoutOf(u, list, cols){
+  const L = u.lay = u.lay || {}, pos = L[cols] = L[cols] || {}, keys = new Set(list.map(o => o.key));
+  for (const k in pos) if (!keys.has(k)) delete pos[k];
+  const taken = [], hit = (x,y,w,h) => taken.some(r => x < r.x+r.w && r.x < x+w && y < r.y+r.h && r.y < y+h), wait = [];
+  for (const o of list){ const [w,h] = ITEMS[o.id].sz, q = pos[o.key]; if (q && q[0] >= 0 && q[1] >= 0 && q[0]+w <= cols && !hit(q[0],q[1],w,h)) taken.push({x:q[0], y:q[1], w, h}); else wait.push(o); }
+  for (const o of wait){ const [w,h] = ITEMS[o.id].sz; let done = false;
+    for (let y = 0; !done && y < 200; y++) for (let x = 0; x+w <= cols; x++) if (!hit(x,y,w,h)){ pos[o.key] = [x,y]; taken.push({x,y,w,h}); done = true; break; } }
+  return {pos, rows:Math.max(4, taken.reduce((m,r) => Math.max(m, r.y+r.h), 0) + 1)};
+}
+function moveStack(u, key, cols, x, y){
+  const list = stacks(u), lay = layoutOf(u, list, cols), a = list.find(o => o.key === key); if (!a) return false;
+  const [w,h] = ITEMS[a.id].sz; x = clamp(x, 0, cols-w); y = Math.max(0, y);
+  const rect = o => ({x:lay.pos[o.key][0], y:lay.pos[o.key][1], w:ITEMS[o.id].sz[0], h:ITEMS[o.id].sz[1]});
+  const ov = (A,B) => A.x < B.x+B.w && B.x < A.x+A.w && A.y < B.y+B.h && B.y < A.y+A.h;
+  const na = {x,y,w,h}, others = list.filter(o => o !== a), hits = others.filter(o => ov(na, rect(o))), old = lay.pos[key];
+  if (!hits.length){ lay.pos[key] = [x,y]; return true; }
+  if (hits.length === 1){   // troca de lugar com o item que estava ali, se ele couber onde o seu estava
+    const b = hits[0], rb = rect(b), nb = {x:old[0], y:old[1], w:rb.w, h:rb.h};
+    if (nb.x+nb.w <= cols && !ov(nb,na) && !others.some(o => o !== b && ov(nb, rect(o)))){ lay.pos[b.key] = [nb.x,nb.y]; lay.pos[key] = [x,y]; return true; }
+  }
+  return false;
+}
+function grid(side, list, tag, cols=6, dim, owner){
+  const area = list.reduce((t,o) => t + ITEMS[o.id].sz[0]*ITEMS[o.id].sz[1], 0), lay = side === 'me' && owner ? layoutOf(owner, list, cols) : null, rows = lay ? lay.rows : Math.max(4, Math.ceil(area*1.3/cols)+1);
   const cells = list.map((o,i) => {
     const it = ITEMS[o.id], on = ui.pick && ui.pick.side === side && ui.pick.i === i && ui.pick.id === o.id;
-    return `<button class="slot${on?' on':''}${it.q ? ' q'+it.q : ''}${dim && dim(o.id)?' dim':''}${o.hot?' stolen':''}" style="grid-column:span ${it.sz[0]};grid-row:span ${it.sz[1]}" draggable="true" data-a="pick" data-side="${side}" data-i="${i}" data-id="${o.id}" title="${it.name}${o.hot?' (roubado)':''}" aria-label="${it.name}, ${o.n}${o.hot?', roubado':''}">${icon(o.id)}${tag?`<span class="tag">${tag(o.id)}</span>`:''}${o.n>1||side==='shop'?`<span class="qty">${o.n}</span>`:''}</button>`;
+    return `<button class="slot${on?' on':''}${it.q ? ' q'+it.q : ''}${dim && dim(o.id)?' dim':''}${o.hot?' stolen':''}" style="${lay ? 'grid-column:'+(lay.pos[o.key][0]+1)+' / span '+it.sz[0]+';grid-row:'+(lay.pos[o.key][1]+1)+' / span '+it.sz[1] : 'grid-column:span '+it.sz[0]+';grid-row:span '+it.sz[1]}" data-a="pick" data-side="${side}" data-i="${i}" data-key="${o.key}" data-id="${o.id}" title="${it.name}${o.hot?' (roubado)':''}" aria-label="${it.name}, ${o.n}${o.hot?', roubado':''}">${icon(o.id)}${tag?`<span class="tag">${tag(o.id)}</span>`:''}${o.n>1||side==='shop'?`<span class="qty">${o.n}</span>`:''}</button>`;
   });
   return `<div class="grid" style="--c:${cols};--rows:${rows}" data-drop="${side}">${cells.join('')}</div>`;
 }
@@ -3971,7 +3994,7 @@ function draw(){
         : btn('sell','Vender 1 por '+sellOf(ui.place,id), count(u,id)-hotN > 0, 'class="primary"') + (count(u,id)-hotN > 1 ? btn('sellall','Vender '+(count(u,id)-hotN)+' por '+(count(u,id)-hotN)*sellOf(ui.place,id)) : '') + (hotN ? '<small role="status">Roubado da vila: ninguém compra.</small>' : '');
     }
     showWin(head(SHOPNAME[ui.place], p.keeper+' · seu dinheiro: '+G.money+' moedas', portrait(p.look)) + tabs(list)
-      + `<div class="trade"><section><h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), id => '+'+sellOf(ui.place,id))}</section>`
+      + `<div class="trade"><section><h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), id => '+'+sellOf(ui.place,id), 6, null, u)}</section>`
       + `<section><h3><span>Mercadoria</span><span>preço</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => priceOf(ui.place,id))}</section></div>`
       + `<div class="foot">${info(buttons)}<div class="actions">${!['bar','cpousada'].includes(ui.place) ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
@@ -4002,7 +4025,7 @@ function draw(){
       const gear = pre => { const [slot,,title] = SLOTS[pre], n = u[slot], id = pre+n+(ql(u,slot) ? 'q'+ql(u,slot) : ''), cls = 'ks '+slot+(ql(u,slot) ? ' q'+ql(u,slot) : '');
         if (slot !== 'weapon' && !n) return `<span class="slot empty ${cls}" title="${title}: vazio">${icon(id)}<i>${title}</i></span>`;
         const on = ui.pick && ui.pick.side==='gear' && ui.pick.id===id;
-        return `<button class="slot ${cls}${on?' on':''}" draggable="true" data-a="pick" data-side="gear" data-id="${id}" data-i="-1" title="${title}: ${ITEMS[id].name}">${icon(id)}<i>${title}</i></button>`; };
+        return `<button class="slot ${cls}${on?' on':''}" data-a="pick" data-side="gear" data-id="${id}" data-i="-1" title="${title}: ${ITEMS[id].name}">${icon(id)}<i>${title}</i></button>`; };
       let buttons = '';
       if (ui.pick){
         const id = ui.pick.id, it = ITEMS[id];
@@ -4017,7 +4040,7 @@ function draw(){
       }
       const L = load(u), C = capOf(u);
       body = `<div class="kinv"><div class="kequip" data-drop="gear">${['h','k','w','a','p'].map(gear).join('')}<div class="kdoll">${dollSvg(u)}</div></div>`
-        + `<section><h3><span>Mochila</span><span>${L}/${C} kg</span></h3><div class="capbar${L>C*.85?' hot':''}"><i style="width:${Math.min(100,L/C*100)}%"></i></div>${grid('me', stacks(u), null, 8)}<small class="prot">Proteção ${Math.round(protection(u)*100)}%${PACKS[u.pack] ? ' · '+PACKS[u.pack].name : ' · sem mochila'}</small></section></div><div class="foot">${info(buttons)}</div>`;
+        + `<section><h3><span>Mochila</span><span>${L}/${C} kg</span></h3><div class="capbar${L>C*.85?' hot':''}"><i style="width:${Math.min(100,L/C*100)}%"></i></div>${grid('me', stacks(u), null, 8, null, u)}<small class="prot">Proteção ${Math.round(protection(u)*100)}%${PACKS[u.pack] ? ' · '+PACKS[u.pack].name : ' · sem mochila'}</small></section></div><div class="foot">${info(buttons)}</div>`;
     } else {
       body = skillRows(u) + (u.story ? `<h3><span>História · ${storyOf(u.story).name}</span></h3><p><small>${storyOf(u.story).text}</small></p>` : '') + (PARTS.every((n,i) => limb(u,i) > .99) && !(u.bleed > .05) ? '' : '<h3><span>Ferimentos</span></h3>' + (u.bleed > .05 ? `<p style="color:#ff9a85"><b>Sangrando</b> (${u.bleed.toFixed(1)} de vida por segundo). Trate com curativo ou fique em repouso.</p>` : '') + PARTS.map((n,i) => `<div class="skill"><span>${n}${u.scars && u.scars[i] > .01 ? ' <em>(sequela)</em>' : ''}</span><span class="bar"><i style="width:${limb(u,i)*100}%;background:${partColor(limb(u,i))}"></i></span><output>${Math.round(limb(u,i)*100)}%</output></div>`).join('')
         + '<p><small>Braço direito ferido reduz acerto e dano. Pernas feridas deixam a pessoa mais lenta; sem as duas, rasteja. Golpe forte na cabeça ou no peito nocauteia. Quem está caído e sangrando morre se ninguém tratar.</small></p>');
@@ -4272,17 +4295,48 @@ $('card').addEventListener('input', e => { if (e.target.id === 'cseed'){ ui.draf
   if (e.target.id === 'cname'){ const v = cleanName(e.target.value); if (v !== e.target.value) e.target.value = v; ui.draft.name = v; } });
 // desistir de um jogo novo: volta para o jogo em andamento ou para a tela inicial
 function leaveNew(){ if (G.running) return closeModal(); hideModal(); title(); }
-let dragged = null;
-$('card').addEventListener('dragstart', e => { const s = e.target.closest('[data-side]'); if (!s) return; dragged = {side:s.dataset.side, id:s.dataset.id}; e.dataTransfer.setData('text/plain', s.dataset.id); });
-$('card').addEventListener('dragover', e => { if (dragged && e.target.closest('[data-drop]')) e.preventDefault(); });
-$('card').addEventListener('drop', e => {
-  const t = e.target.closest('[data-drop]'); if (!t || !dragged) return; e.preventDefault();
-  const u = byId(ui.who), to = t.dataset.drop, {side,id} = dragged; dragged = null;
+// arrastar itens (dedo ou mouse): reorganiza a mochila, equipa, vende, guarda na máquina
+let pdrag = null, noClick = false;
+const dragGhostOff = () => { if (pdrag && pdrag.ghost) pdrag.ghost.remove(); if (pdrag && pdrag.s) pdrag.s.style.opacity = ''; };
+function dragStart(){
+  const d = pdrag; if (!d || d.on) return; d.on = true; clearTimeout(d.timer);
+  const r = d.s.getBoundingClientRect(), g = d.s.cloneNode(true); g.removeAttribute('data-a'); g.classList.add('ghost');
+  g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:60;pointer-events:none;opacity:.88;box-shadow:0 6px 18px #000a`;
+  document.body.appendChild(g); d.ghost = g; d.off = {x:d.x-r.left, y:d.y-r.top}; d.cw = r.width/(ITEMS[d.id] ? ITEMS[d.id].sz[0] : 1); d.s.style.opacity = '.3';
+  try { navigator.vibrate && navigator.vibrate(15); } catch(e){}
+}
+$('card').addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const s = e.target.closest('.slot[data-side]'); if (!s || !s.dataset.id || !ITEMS[s.dataset.id]) return;
+  pdrag = {s, side:s.dataset.side, id:s.dataset.id, key:s.dataset.key, x:e.clientX, y:e.clientY, on:false, touch:e.pointerType !== 'mouse'};
+  if (pdrag.touch){ const d = pdrag; d.timer = setTimeout(() => { if (pdrag === d) dragStart(); }, 230); }
+});
+document.addEventListener('pointermove', e => {
+  const d = pdrag; if (!d) return; const dx = e.clientX-d.x, dy = e.clientY-d.y;
+  if (!d.on){ if (Math.hypot(dx,dy) > (d.touch ? 12 : 5)){ if (d.touch){ clearTimeout(d.timer); pdrag = null; } else dragStart(); } return; }
+  d.ghost.style.left = (e.clientX-d.off.x)+'px'; d.ghost.style.top = (e.clientY-d.off.y)+'px';
+});
+document.addEventListener('touchmove', e => { if (pdrag && pdrag.on) e.preventDefault(); }, {passive:false});
+const dragEnd = (e, cancel) => {
+  const d = pdrag; if (!d) return; clearTimeout(d.timer); pdrag = null;
+  if (!d.on) return;
+  noClick = true; setTimeout(() => noClick = false, 50);
+  d.ghost.remove(); d.s.style.opacity = '';
+  if (cancel) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), t = el && el.closest('[data-drop]'); if (!t) return;
+  const u = byId(ui.who), to = t.dataset.drop, {side,id,key} = d; if (!u) return;
   if (ui.view === 'machine'){ const m = mtarget(); if (side==='mach' && to==='me') moveItem(m,u,id,ITEMS[id].stack); if (side==='me' && to==='mach') moveItem(u,m,id,ITEMS[id].stack); }
   else if (ui.view === 'trade'){ if (side==='shop' && to==='me') buy(u,id); if (side==='me' && to==='shop') sell(u,id,1); }
   else { if (side==='me' && to==='gear') equip(u,id); if (side==='gear' && to==='me') unequip(u,id); }
+  if (side === 'me' && to === 'me' && key){
+    const r = t.getBoundingClientRect(), tt = d.cw, cols = Number(getComputedStyle(t).getPropertyValue('--c')) || 6;
+    moveStack(u, key, cols, Math.round((e.clientX-d.off.x-r.left-1)/tt), Math.round((e.clientY-d.off.y-r.top-1)/tt));
+  }
   ui.pick = null; hud(); draw();
-});
+};
+document.addEventListener('pointerup', e => dragEnd(e, false));
+document.addEventListener('pointercancel', e => dragEnd(e, true));
+$('card').addEventListener('click', e => { if (noClick){ e.stopPropagation(); e.preventDefault(); } }, true);
 
 /* ================= Painel ================= */
 function status(u){
