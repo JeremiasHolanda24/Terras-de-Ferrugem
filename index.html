@@ -2510,6 +2510,8 @@ function order(u, o){ if (u.carry && (!o || (o.type!=='move' && o.type!=='tend')
 
 /* ---------- Camas e cadeiras ---------- */
 const isNight = () => G.time < .25 || G.time > .8;
+// cura por segundo: cada cama tem a sua qualidade (as pagas, mais caras, curam mais; a da casa é boa; as de graça são simples)
+const bedHeal = k => k.b === 'home' ? 1.2 : .8 + (bld(k.b).rent || 0)*.03;
 const bedBusy = (k,u) => !!k.gone || !!k.guard || (!!k.staff && isNight()) || !!(k.npc && (k.npc.always || isNight())) || squad().some(o => o !== u && ((o.pose==='sleep' && o.bed===k.id) || (o.order && o.order.type==='sleep' && o.order.bed===k.id)));
 const seatBusy = (k,u) => !!k.npc || squad().some(o => o !== u && ((o.pose==='sit' && o.seat===k.id) || (o.order && o.order.type==='sit' && o.order.seat===k.id)));
 // a diária vale até o meio-dia seguinte
@@ -3494,7 +3496,7 @@ function tick(dt){
         if (u.slept > 30 && u.hp >= u.max-.5){ standUp(u); log(u.name+' acordou descansado.', GOOD); }
         continue;
       }
-      u.slept += dt; if (!u.bleed) healBy(u, dt*4.5);
+      u.slept += dt; if (!u.bleed) healBy(u, dt*bedHeal(BEDS[u.bed]));
       if (u.slept > 30 && u.hp >= u.max-.5){ standUp(u); log(u.name+' acordou descansado.', GOOD); }
       else if (!payBed(u,bld(BEDS[u.bed].b))) standUp(u);
       continue;
@@ -4383,8 +4385,8 @@ $('card').addEventListener('click', e => { if (noClick){ e.stopPropagation(); e.
 /* ================= Construção (acampamento) ================= */
 const BUILD_DEFS = {
   fogueira:{name:'Fogueira', t:7, need:{}, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa. Não precisa de nada.'},
-  saco:{name:'Saco de dormir', t:9, need:{saco:1}, desc:'Uma pessoa dorme no chão. Cura bem menos que as camas da vila (cerca de 40%), um pouco mais perto de uma fogueira. Gasta 1 item Saco de dormir da mochila; ao desmontar, ele volta. Também vale no 2º andar da sua casa.'},
-  cama:{name:'Cama improvisada', t:14, need:{material:3, trapo:2}, desc:'Estrado de tábuas com colchão de pano. Cura mais que o saco de dormir, mas menos que a cama da vila. Gasta 3 material de construção e 2 pano limpo. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'}
+  saco:{name:'Saco de dormir', t:9, need:{saco:1}, desc:'Uma pessoa dorme no chão. Cura bem devagar (0,35 por segundo; as camas da vila curam de 0,8 a 1,5), um pouco mais perto de uma fogueira. Gasta 1 item Saco de dormir da mochila; ao desmontar, ele volta. Também vale no 2º andar da sua casa.'},
+  cama:{name:'Cama improvisada', t:14, need:{material:3, trapo:2}, desc:'Estrado de tábuas com colchão de pano. Cura 0,7 por segundo: mais que o saco de dormir, menos que a cama da vila. Gasta 3 material de construção e 2 pano limpo. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'}
 };
 const SLEEPERS = ['saco','cama'];
 const needTxt = k => Object.entries(BUILD_DEFS[k].need).map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(' + ');
@@ -4425,7 +4427,7 @@ const workTime = (u,base) => base / (.6 + consOf(u)*.04);   // nível alto = obr
 const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
-const campHeal = b => (b.kind === 'cama' ? 3.2 : 1.8) + (nearFire(b) ? .7 : 0);   // a cama da vila cura 4,5
+const campHeal = b => (b.kind === 'cama' ? .7 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
 function whyNot(x,z,floor,kind){
   if (floor){
     const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
@@ -4520,7 +4522,7 @@ function openCampMenu(b,x,y){
     if (its.length) add('Pegar da fogueira: '+inFire, () => { for (const [id,n] of its) giveAny(who,id,n); b.inv = {}; b.cook = 0; }, !who);
   }
   if (who && b.site) add('Continuar a obra · '+who.name, () => order(who,{type:'work',w:'site',id:b.id}));
-  if (who && !b.site && SLEEPERS.includes(b.kind)) add('Dormir aqui · '+who.name+' (cura '+Math.round(campHeal(b)/4.5*100)+'% da cama)', () => { order(who,{type:'rest',id:b.id}); log(who.name+' vai dormir no saco de dormir.'); });
+  if (who && !b.site && SLEEPERS.includes(b.kind)) add('Dormir aqui · '+who.name+' (cura '+campHeal(b).toFixed(2).replace('.',',')+' por s)', () => { order(who,{type:'rest',id:b.id}); log(who.name+' vai dormir no saco de dormir.'); });
   if (who) add(b.site ? 'Cancelar obra' : 'Desmontar · '+Math.round(workTime(who,BUILD_DEFS[b.kind].t*.6))+' s', () => order(who,{type:'work',w:b.site?'cancel':'unbuild',id:b.id}));
   add('Fechar', () => {});
   umenu.hidden = false;
@@ -4528,7 +4530,7 @@ function openCampMenu(b,x,y){
   umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
 }
 function openBedMenu(k,x,y){
-  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = k.gone ? 'Cama desmontada' : 'Cama';
+  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = k.gone ? 'Cama desmontada' : 'Cama · cura '+bedHeal(k).toFixed(1).replace('.',',')+' por s';
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
   if (who && k.gone){ const ok = squad().reduce((n,o) => n+count(o,'material'),0) >= 3 && squad().reduce((n,o) => n+count(o,'trapo'),0) >= 2;
@@ -4689,7 +4691,7 @@ function sleepNow(list, key){
     const cost = k => bld(k.b).rent*4 + dist(u,k)*.5;
     const k = options.sort((a,b) => cost(a)-cost(b))[0];
     if (!k){ log('Não há cama livre.', BAD); break; }
-    order(u,{type:'sleep',bed:k.id}); log(u.name+' vai dormir: '+bld(k.b).label+'.');
+    order(u,{type:'sleep',bed:k.id}); log(u.name+' vai dormir: '+bld(k.b).label+' (cura '+bedHeal(k).toFixed(1).replace('.',',')+' por s).');
   }
   hud();
 }
