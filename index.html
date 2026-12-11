@@ -3147,7 +3147,7 @@ function act(u,dt){
     const other = b.user && b.user !== u.id && byId(b.user); if (other && other.pose === 'sleep'){ log('Esse saco de dormir está ocupado.'); return finish(); }
     const tb = b.floor ? {x:b.x, z:b.z, floor:1, b:'home'} : b;
     if (b.floor ? (u.floor !== 1 || u.b !== 'home' || dist(u,b) > .45) : (u.floor || dist(u,b) > .45)){ walk(u,tb,.35,dt); if (u.stuck) finish(); return; }
-    u.order = null; u.path = []; u.pose = 'sleep'; u.bag = b.id; b.user = u.id; u.x = b.x; u.z = b.z; u.face = b.face + Math.PI;   // cabeça no travesseiro u.slept = 0; return;
+    u.order = null; u.path = []; u.pose = 'sleep'; u.bag = b.id; b.user = u.id; u.x = b.x - Math.sin(b.face)*.85; u.z = b.z - Math.cos(b.face)*.85; u.face = b.face + Math.PI;   // pés no fundo, cabeça no travesseiro (o corpo deitado sai dos pés) u.slept = 0; return;
   }
   if (o.type === 'bedto'){
     const k = BEDS[o.bed], t = {x:k.sx, z:k.sz, floor:1, b:k.b};
