@@ -77,3 +77,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - **Cura ao dormir mais lenta e por cama:** camas da vila curam de 0,8 a 1,5 hp/s conforme o aluguel (a da casa 1,2); saco 0,35 e cama improvisada 0,7, +0,2 perto de fogueira.
 - **Cama improvisada construível** agora é igual à cama da vila/casa (mesmo modelo, cura 1,2/s).
 - **Toldo e placa da entrada** das construções somem quando alguém entra (não tapam mais a vista de cima).
+- **Aba Móveis na construção:** mesa e cadeira (3 e 1 material); a mesa e as cadeiras da casa do jogador podem ser desmontadas (devolvem material); cadeira construída serve para sentar.
