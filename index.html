@@ -2330,6 +2330,7 @@ const ITEMS = {
   racao:{name:'Ração de viagem', cat:'comida', w:1, price:20, food:55, stack:5},
   ensopado:{name:'Ensopado do Barnabé', cat:'comida', w:2, price:34, food:80, hp:12, stack:3},
   saco:{name:'Saco de dormir', cat:'ferramenta', w:3, price:35, sell:14, stack:2, desc:'Para montar um abrigo simples fora das vilas (aba Construir). Cura menos que uma cama.'},
+  carneassada:{name:'Carne assada', cat:'comida', w:1, price:20, sell:12, food:60, stack:5, desc:'Assada na fogueira. Mais nutritiva que a crua.'},
   material:{name:'Material de construção', cat:'material', w:2, price:16, sell:8, stack:5, desc:'Tábuas, pregos e cordas. Vêm de desmontar construções.'},
   trapo:{name:'Pano limpo', cat:'cura', w:1, price:10, hp:14, stack:5},
   pomada:{name:'Pomada de ervas', cat:'cura', w:1, price:22, hp:25, stack:3},
@@ -3432,7 +3433,7 @@ function liveTick(dt){
   if ((L.chk -= dt) <= 0){ L.chk = .6; ruinStep(); }
 }
 function tick(dt){
-  powerTick(dt);
+  powerTick(dt); campTick(dt);
   G.time += dt/360; if (G.time >= 1){ G.time -= 1; G.day++; newDay(); log('Dia '+G.day+' nas Terras de Ferrugem.'); }
   // unidades fora do miolo e longe de qualquer personagem ou da câmera ficam adormecidas (não pensam nem andam)
   if ((G.farT -= dt) <= 0){
@@ -3547,7 +3548,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, built:BUILT.map(b => ({kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, built:BUILT.map(b => ({inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3641,7 +3642,7 @@ function start(data, slot, draft){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
-    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog); });
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog); if (d.inv) nb.inv = d.inv; } });
     BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
@@ -3907,7 +3908,7 @@ function draw(){
   $('modal').classList.toggle('low', view === 'talk');
   if (view === 'build'){
     const cards = Object.entries(BUILD_DEFS).map(([k,d]) => `<div class="bcard"><div class="bic">${BUILD_SVG[k]}</div><div class="binfo"><b>${d.name}</b><small>${d.desc}</small><small>${d.need ? 'Precisa de: 1 Saco de dormir (mochila)' : 'Não precisa de nada'}</small></div><button class="primary" data-a="build-${k}"${d.need && !bagHolder() ? ' disabled' : ''}>Construir</button></div>`).join('');
-    showWin(mhead('Construir', 'Só fora das vilas e cidades, ou dentro da sua casa. Quanto maior a Construção, mais rápido. Segure na cama da sua casa para desmontar.', true) + cards + '<div class="mlist"><button class="wide" data-a="close">Fechar</button></div>', 'menu');
+    showWin(mhead('Construir', 'Só fora das vilas e cidades, ou dentro da sua casa. Quanto maior a Construção, mais rápido. Na fogueira dá para assar carne crua. Segure na cama da sua casa para desmontar.', true) + cards + '<div class="mlist"><button class="wide" data-a="close">Fechar</button></div>', 'menu');
   } else if (view === 'rep'){
     const row = f => { const v = Math.round(f.rep), st = v <= -60 ? ['Inimigo','#e0654a'] : v < -15 ? ['Desconfiado','#e0a24a'] : v > 40 ? ['Amigável','#8fd16a'] : ['Neutro','#cbb98f'];
       return `<div class="facrow"><div class="facn"><b>${f.name}</b><span style="color:${st[1]}">${st[0]} · ${v}</span></div><div class="facbar"><i style="left:${(v+100)/2}%;background:${st[1]}"></i></div></div>`; };
@@ -4400,6 +4401,9 @@ function buildMesh(kind){
   }
   return g;
 }
+const campTick = dt => { for (const b of BUILT) if (b.kind === 'fogueira' && !b.site && b.inv && b.inv.carnecrua){
+  b.cook = (b.cook || 0) + dt; if (b.cook >= 25){ b.cook = 0; b.inv.carnecrua--; if (!b.inv.carnecrua) delete b.inv.carnecrua; b.inv.carneassada = (b.inv.carneassada || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Uma carne ficou assada na fogueira.', GOOD); } } };
+const fireItems = b => Object.entries(b.inv || {}).filter(([,n]) => n > 0);
 const consOf = u => u.cons == null ? 3 : u.cons;
 const workTime = (u,base) => base / (.6 + consOf(u)*.04);   // nível alto = obra mais rápida
 const bagHolder = () => squad().find(o => count(o,'saco'));
@@ -4478,6 +4482,11 @@ function openCampMenu(b,x,y){
   umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = BUILD_DEFS[b.kind].name + (b.site ? ' (obra)' : '');
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
+  if (who && !b.site && b.kind === 'fogueira'){
+    const raw = squad().reduce((n,o) => n+count(o,'carnecrua'),0), its = fireItems(b), inFire = its.map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(', ');
+    add('Assar carne crua (tem '+raw+')', () => { const o = squad().find(q => count(q,'carnecrua')); if (!o) return; take(o,'carnecrua',1); b.inv = b.inv || {}; b.inv.carnecrua = (b.inv.carnecrua || 0) + 1; log('Carne crua posta na fogueira (assa em ~25 s).'); }, !raw);
+    if (its.length) add('Pegar da fogueira: '+inFire, () => { for (const [id,n] of its) giveAny(who,id,n); b.inv = {}; b.cook = 0; }, !who);
+  }
   if (who && b.site) add('Continuar a obra · '+who.name, () => order(who,{type:'work',w:'site',id:b.id}));
   if (who && !b.site && b.kind === 'saco') add('Dormir aqui · '+who.name+' (cura '+Math.round(campHeal(b)/4.5*100)+'% da cama)', () => { order(who,{type:'rest',id:b.id}); log(who.name+' vai dormir no saco de dormir.'); });
   if (who) add(b.site ? 'Cancelar obra' : 'Desmontar · '+Math.round(workTime(who,BUILD_DEFS[b.kind].t*.6))+' s', () => order(who,{type:'work',w:b.site?'cancel':'unbuild',id:b.id}));
@@ -4521,7 +4530,7 @@ function workOrder(u,o,dt,finish){
   gain(u,'cons',1.2); u.act = null;
   if (o.w === 'site'){ finishSite(b); log(u.name+' terminou: '+BUILD_DEFS[b.kind].name+'.', GOOD); SFX.play('hit', b.x, b.z); }
   else if (o.w === 'cancel'){ if (BUILD_DEFS[b.kind].need) giveAny(u,BUILD_DEFS[b.kind].need,1); removeBuilt(b); log('Obra cancelada.'); }
-  else if (o.w === 'unbuild'){ removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else giveAny(u,'material',1); log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
+  else if (o.w === 'unbuild'){ removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else { for (const [id,n] of fireItems(b)) giveAny(u,id,n); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
   else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'trapo',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
   else if (o.w === 'rebed'){ k.gone = false; if (k.grp) k.grp.visible = true; log(u.name+' montou a cama de novo.', GOOD); }
   finish(); u.act = null;
