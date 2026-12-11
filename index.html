@@ -4386,7 +4386,7 @@ $('card').addEventListener('click', e => { if (noClick){ e.stopPropagation(); e.
 const BUILD_DEFS = {
   fogueira:{name:'Fogueira', t:7, need:{}, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa. Não precisa de nada.'},
   saco:{name:'Saco de dormir', t:9, need:{saco:1}, desc:'Uma pessoa dorme no chão. Cura bem devagar (0,35 por segundo; as camas da vila curam de 0,8 a 1,5), um pouco mais perto de uma fogueira. Gasta 1 item Saco de dormir da mochila; ao desmontar, ele volta. Também vale no 2º andar da sua casa.'},
-  cama:{name:'Cama improvisada', t:14, need:{material:3, trapo:2}, desc:'Estrado de tábuas com colchão de pano. Cura 0,7 por segundo: mais que o saco de dormir, menos que a cama da vila. Gasta 3 material de construção e 2 pano limpo. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'}
+  cama:{name:'Cama improvisada', t:14, need:{material:3, trapo:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano limpo. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'}
 };
 const SLEEPERS = ['saco','cama'];
 const needTxt = k => Object.entries(BUILD_DEFS[k].need).map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(' + ');
@@ -4412,8 +4412,8 @@ function buildMesh(kind){
     const gl = new THREE.Mesh(new THREE.CircleGeometry(3.2,24), new THREE.MeshBasicMaterial({color:0xff9a3c, transparent:true, opacity:.16, depthWrite:false, blending:THREE.AdditiveBlending}));
     gl.rotation.x = -Math.PI/2; gl.position.y = .06; g.add(gl); g.userData.glow = gl;
   } else if (kind === 'cama'){
-    box(1.0,.1,2.2,0x5a3d24,0,.38,0); box(.92,.14,2.1,0xb7a97e,0,.5,0); box(.7,.12,.42,0xece4cc,0,.62,.78);
-    for (const x of [-.45,.45]) for (const z of [-1,1]) box(.1,.34,.1,0x3d2a1a,x,.17,z);
+    const hb = bld('home');   // a mesma cama da vila e da casa
+    box(1.3,.36,2.3,0x4a301f,0,.18,0); box(1.12,.18,2.12,hb ? hb.cloth : 0x3d6f8a,0,.45,0); box(.8,.14,.45,0xe9e1cc,0,.6,.75);
   } else {
     box(.95,.1,2.1,0x7a6a4a,0,.06,0); box(.8,.12,1.6,0x5f6b4a,0,.13,-.15); box(.7,.12,.42,0xcbb98f,0,.17,.75); box(.96,.16,.18,0x4a3d2a,0,.08,-1.0);
   }
@@ -4427,7 +4427,7 @@ const workTime = (u,base) => base / (.6 + consOf(u)*.04);   // nível alto = obr
 const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
-const campHeal = b => (b.kind === 'cama' ? .7 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
+const campHeal = b => (b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
 function whyNot(x,z,floor,kind){
   if (floor){
     const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
@@ -5279,7 +5279,7 @@ function animate(dt){
     if (u.moving && G.speed && !paused) u.anim += dt*(sp || speedOf(u))*2.2*G.speed;
     const amp = mv ? clamp(.45 + (sp-3)*.14, .45, .95) : 0, sw = mv ? Math.sin(u.anim)*amp : 0;
     u.legs.forEach((l,i) => l.rotation.x = (i===0||i===3) ? sw : -sw);
-    setPose(u.body, u.legs, pose); if (pose === 'sleep' && u.bag != null) u.body.position.y = (BUILT.find(k => k.id === u.bag) || {}).kind === 'cama' ? .55 : .2;
+    setPose(u.body, u.legs, pose); if (pose === 'sleep' && u.bag != null) u.body.position.y = (BUILT.find(k => k.id === u.bag) || {}).kind === 'cama' ? .8 : .2;
     // queda e levantar suaves
     if (u.lk == null) u.lk = lying ? 1 : 0;
     u.lk += clamp((lying?1:0) - u.lk, -dt*3.2, dt*3.2);
