@@ -2912,7 +2912,7 @@ function arrestable(g){
   }
   return best && {t:best, c};
 }
-function freeCaptive(p, bailed){
+function freeCaptive(p, bailed, escaped){
   const c = CELLS[p.jailed]; p.jailed = null; if (c) c.occ = null;
   p.down = false; p.hp = Math.max(p.hp, p.max*.6); p.looted = false; p.wanted = false;
   if (c){ p.x = c.door.x; p.z = c.door.z; }
@@ -2921,6 +2921,7 @@ function freeCaptive(p, bailed){
     p.x = q.x; p.z = q.z; p.floor = 0; p.b = null; log('Os guardas soltaram '+p.name+' fora dos muros. Ele não é bem-vindo na vila.', GOLD);
     return order(p,{type:'move',x:h.x,z:h.z});
   }
+  if (escaped && p.team === 'player'){ p.wanted = true; p.wantedT = 45; p.pend = Math.max(1, p.pend || 1); log(p.name+' fugiu da cela! Os guardas vão atrás dele.', BAD); return; }
   log(p.name+(bailed ? ' foi solto depois de pagarem a fiança.' : ' cumpriu a pena e foi solto.'), GOLD); if (p.home) order(p,{type:'move',x:p.home.x,z:p.home.z});
 }
 const BEAST_LOOT = {jackal:{meat:'carnecrua',hide:1}, scorpion:{meat:'carnepodre',hide:1}, carniceiro:{meat:'carnepodre',hide:2}};
@@ -2960,17 +2961,18 @@ function act(u,dt){
     return;
   }
   if (o.type === 'pick'){   // arrombar a porta trancada de uma loja (à força ou com gazua)
-    const S = SHOPBY[o.key], b = S && S.b;
-    if (!S || !S.shut) return finish();
-    const f = doorOf(o.key);
+    const cell = o.cell !== undefined ? CELLS[o.cell] : null, pr = cell && cell.occ ? byId(cell.occ) : null, S = cell ? null : SHOPBY[o.key], b = S && S.b;
+    if (cell ? !(pr && pr.jailed === cell.i && pr.team === 'player') : (!S || !S.shut)) return finish();
+    const f = cell ? cell.door : doorOf(o.key), what = cell ? 'a cela de '+pr.name : 'a porta de '+b.label;
+    const open = (how) => { if (cell){ freeCaptive(pr, false, true); } else { S.picked = true; setDoor(S,false); } };
     if (u.floor || dist(u,f) > 1.3){ walk(u,f,1,dt); if (u.stuck) finish(); return; }
-    u.face = Math.atan2(b.x-u.x, b.z+b.s*b.d/2-u.z); u.path = [];
+    u.face = cell ? Math.atan2(cell.x-u.x, cell.z-u.z) : Math.atan2(b.x-u.x, b.z+b.s*b.d/2-u.z); u.path = [];
     u.work += dt; if (u.work < (o.mode === 'force' ? 3 : 2.5)) return; u.work = 0;
     if (o.mode === 'pick'){
       if (!count(u,'gazua')){ if (u.team === 'player') log(u.name+' não tem gazua.', BAD); return finish(); }
-      crime(u, 1, 'arrombamento');
+      crime(u, 1, cell ? 'fuga de preso' : 'arrombamento');
       if (Math.random() < clamp(.1 + u.lp*.009, .1, .92)){
-        S.picked = true; setDoor(S,false); gain(u,'lp',2.5); pop(u,'destrancou','#9acd6a'); log(u.name+' abriu a fechadura de '+b.label+' com a gazua.', GOOD); return finish();
+        open(); gain(u,'lp',2.5); pop(u,'destrancou','#9acd6a'); log(u.name+' abriu a fechadura d'+what+' com a gazua.', GOOD); return finish();
       }
       gain(u,'lp',.8);
       if (Math.random() < .3){ take(u,'gazua',1); log('A gazua de '+u.name+' quebrou.', BAD); pop(u,'quebrou','#ffb070'); if (!count(u,'gazua')) return finish(); }
@@ -2978,11 +2980,12 @@ function act(u,dt){
     } else {
       const force = (u.atk + u.tough)/2;
       if (Math.random() < clamp((force-22)/65, .02, .9)){
-        S.picked = true; setDoor(S,false); gain(u,'tough',.8); pop(u,'arrombou','#ff9a85'); log(u.name+' arrombou a porta de '+b.label+' com um estrondo!', BAD);
-        S.alert = true; S.alertT = 25; SFX.play('alarm', b.x, b.z); crime(u, 1, 'arrombamento', false); return finish();
+        open(); gain(u,'tough',.8); pop(u,'arrombou','#ff9a85'); log(u.name+' arrombou '+what+' com um estrondo!', BAD);
+        if (S){ S.alert = true; S.alertT = 25; SFX.play('alarm', b.x, b.z); } else SFX.play('alarm', cell.x, cell.z);
+        crime(u, 1, cell ? 'fuga de preso' : 'arrombamento', false); return finish();
       }
       gain(u,'tough',.3); pop(u,'bateu','#ffe9b0'); SFX.play('hit', b.x, b.z);
-      if (Math.random() < .5) crime(u, 1, 'arrombamento', false);
+      if (Math.random() < .5) crime(u, 1, cell ? 'fuga de preso' : 'arrombamento', false);
     }
     return;
   }
@@ -4459,6 +4462,7 @@ function under(sx,sy,touch){
       test(b.stairs[3],'stairs',FH+.2,1,.2); test(b.stairs[2],'stairs',FH-.4,1,.2);
     } else if (PLACES[b.key]) test({x:b.x, z:b.z, key:b.key},'place',FH+2.9,3,.35);
   }
+  for (const c of CELLS){ const pr = c.occ && byId(c.occ); if (pr && pr.jailed === c.i && pr.team === 'player') test({x:c.door.x, z:c.door.z, cell:c.i},'cell',1.2,2,-.05); }   // cela com um dos seus: segurar abre o menu de libertar
   for (const S of SHOPS) if (S.shut) test({x:S.b.x, z:S.b.z + S.b.s*S.b.d/2, key:S.key},'door',1.3,2,-.05);   // porta trancada: segurar abre o menu de arrombar
   MACH.forEach(m => { if (!m.b || bld(m.b).level === 0) test(m,'machine',m.ty,m.T.tl,.3); });
   for (const w of WALKS) if (w.stairs.length){ test(w.stairs[1],'stairs',1,1.2,.2); test(w.stairs[2],'stairs',FH+.4,1.2,.2); }
@@ -4575,14 +4579,16 @@ function openNpcMenu(t,x,y,fromStatic){
 // porta trancada de loja: arrombar à força ou com gazua
 const forceChance = u => clamp(((u.atk + u.tough)/2 - 22)/65, .02, .9), pickChance = u => clamp(.1 + u.lp*.009, .1, .92);
 function openDoorMenu(hit,x,y){
-  const S = SHOPBY[hit.obj.key]; if (!S || !S.shut) return;
-  const crew = chosen().filter(standing), pool = crew.length ? crew : squad().filter(standing); if (!pool.length) return;
+  const cell = hit.type === 'cell' ? CELLS[hit.obj.cell] : null, pr = cell && cell.occ && byId(cell.occ), S = cell ? null : SHOPBY[hit.obj.key];
+  if (cell ? !(pr && pr.jailed === cell.i) : (!S || !S.shut)) return;
+  const crew = chosen().filter(o => standing(o) && o.jailed == null), pool = crew.length ? crew : squad().filter(o => standing(o) && o.jailed == null); if (!pool.length) return;
+  const tgt = cell ? {cell:cell.i} : {key:S.key}, place = cell ? 'a cela de '+pr.name : S.b.label;
   const strong = pool.slice().sort((a,b) => forceChance(b) - forceChance(a))[0];
   const withPick = pool.filter(o => count(o,'gazua')).sort((a,b) => b.lp - a.lp)[0] || squad().filter(o => standing(o) && count(o,'gazua')).sort((a,b) => b.lp - a.lp)[0];
-  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = 'Porta trancada · '+S.b.label;
+  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = cell ? 'Cela · '+pr.name+' (preso)' : 'Porta trancada · '+S.b.label;
   const add = (text,fn,off) => { const b = document.createElement('button'); b.textContent = text; b.disabled = !!off; b.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(b); };
-  add('Arrombar à força · '+strong.name+' ('+Math.round(forceChance(strong)*100)+'%)', () => { order(strong,{type:'pick',key:S.key,mode:'force'}); log(strong.name+' vai arrombar a porta de '+S.b.label+'.', BAD); });
-  if (withPick) add('Usar gazua · '+withPick.name+' ('+Math.round(pickChance(withPick)*100)+'%)', () => { order(withPick,{type:'pick',key:S.key,mode:'pick'}); log(withPick.name+' vai abrir a fechadura de '+S.b.label+'.'); });
+  add((cell ? 'Arrombar a cela à força · ' : 'Arrombar à força · ')+strong.name+' ('+Math.round(forceChance(strong)*100)+'%)', () => { order(strong,{type:'pick',...tgt,mode:'force'}); log(strong.name+' vai arrombar '+(cell ? place : 'a porta de '+place)+'.', BAD); });
+  if (withPick) add('Usar gazua · '+withPick.name+' ('+Math.round(pickChance(withPick)*100)+'%)', () => { order(withPick,{type:'pick',...tgt,mode:'pick'}); log(withPick.name+' vai abrir a fechadura d'+(cell ? place : 'a porta de '+place)+'.'); });
   else add('Usar gazua (ninguém tem)', () => {}, true);
   add('Cancelar', () => {});
   umenu.hidden = false;
@@ -4609,7 +4615,7 @@ function openStaticMenu(hit,x,y){
 function holdFire(){
   if (!drag || drag.moved || ptr.size !== 1 || drag.button !== 0) return;
   const hit = under(drag.x,drag.y,drag.touch), t = hit && hit.type==='unit' && hit.obj;
-  if (hit && hit.type === 'door'){
+  if (hit && (hit.type === 'door' || hit.type === 'cell')){
     drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
     return openDoorMenu(hit,drag.x,drag.y);
   }
