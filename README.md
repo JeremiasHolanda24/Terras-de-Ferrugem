@@ -69,3 +69,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Botão de ícone para alternar o movimento: andar, correr em grupo (todos no ritmo do mais lento) e correr sozinho (velocidade máxima de cada um, cresce com o Atletismo). Tecla R.
 - Removido o botão Andar: auto / Térreo / 2º andar (a visão de andar é sempre automática).
 - Inventário estilo Minecraft: cada item tem posição própria na mochila; arraste (dedo, segurando um instante, ou mouse) para mover ou trocar de lugar com outro item; a arrumação é salva.
+- **Construção (tecla B / botão de martelo):** fogueira e saco de dormir, só fora de vilas/cidades ou dentro da sua casa; o saco de dormir cura bem menos que as camas (um pouco mais perto da fogueira).

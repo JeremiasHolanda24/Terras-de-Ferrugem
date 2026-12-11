@@ -284,6 +284,13 @@ button:disabled{opacity:.4}
 #tools button,#speed button{background-color:rgba(20,13,8,.9)}
 .gaitbtn svg{width:26px;height:26px;display:block;margin:0 auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .gaitbtn.on{color:var(--rust)}
+.gaitbtn svg[viewBox="0 0 32 32"] path{fill:none}
+#buildbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:center;padding:8px 12px;max-width:92vw;text-align:center}
+#buildbar[hidden]{display:none}
+#buildbar small{opacity:.85}#buildbar div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.bcard{display:flex;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid #fff2}
+.bcard .bic{width:44px;height:44px;flex:none}.bcard .bic svg{width:100%;height:100%}
+.bcard .binfo{flex:1;display:flex;flex-direction:column;gap:2px}.bcard small{opacity:.8}
 #res b{color:var(--gold);letter-spacing:.04em}
 .member{border:0;border-left:2px solid rgba(200,105,58,.45);border-radius:0}
 .member.on{background:linear-gradient(90deg,rgba(200,105,58,.38),rgba(15,10,6,.84));border-left-color:#ffd9a0;box-shadow:none}
@@ -319,7 +326,7 @@ button:disabled{opacity:.4}
       <button id="rl" aria-label="Girar para a esquerda">⟲</button><button id="rr" aria-label="Girar para a direita">⟳</button>
       <button id="tu" aria-label="Ver mais de cima" title="PageUp">⤒</button><button id="td" aria-label="Deitar a câmera" title="PageDown">⤓</button>
       <button id="all" title="Tecla G">Todos</button><button id="follow" title="Tecla F">Seguir</button>
-      <button id="gait" class="gaitbtn" title="Andar / correr em grupo / correr sozinho (tecla R)" aria-label="Modo de movimento"></button>
+      <button id="build" class="gaitbtn" title="Construir (tecla B)" aria-label="Construir"></button><button id="gait" class="gaitbtn" title="Andar / correr em grupo / correr sozinho (tecla R)" aria-label="Modo de movimento"></button>
     </div>
   </div>
   <div id="bottom">
@@ -2479,6 +2486,7 @@ const gain = (u,skill,v) => { const old = u[skill]; u[skill] = Math.min(100, u[s
 
 function standUp(u){
   if (u.pose === 'sleep' && BEDS[u.bed]){ u.x = BEDS[u.bed].sx; u.z = BEDS[u.bed].sz; }
+  if (u.bag != null){ const b = BUILT.find(k => k.id === u.bag); if (b && b.user === u.id) b.user = null; u.bag = null; }
   u.pose = null; u.bed = u.seat = null;
 }
 function dropCarry(u){
@@ -3124,6 +3132,12 @@ function act(u,dt){
     if (!payBed(u,b)) return;
     const at = lieAt(k); u.pose = 'sleep'; u.bed = k.id; u.x = at.x; u.z = at.z; u.face = at.face; u.slept = 0; return;
   }
+  if (o.type === 'rest'){   // dormir num saco de dormir (acampamento)
+    const b = BUILT.find(k => k.id === o.id); if (!b || b.kind !== 'saco') return finish();
+    const other = b.user && b.user !== u.id && byId(b.user); if (other && other.pose === 'sleep'){ log('Esse saco de dormir está ocupado.'); return finish(); }
+    if (u.floor || dist(u,b) > .45){ walk(u,b,.35,dt); if (u.stuck) finish(); return; }
+    u.order = null; u.path = []; u.pose = 'sleep'; u.bag = b.id; b.user = u.id; u.x = b.x; u.z = b.z; u.face = b.face; u.slept = 0; return;
+  }
   if (o.type === 'bedto'){
     const k = BEDS[o.bed], t = {x:k.sx, z:k.sz, floor:1, b:k.b};
     if (u.floor !== 1 || u.b !== k.b || dist(u,t) > .3){ walk(u,t,.25,dt); if (u.stuck) finish(); return; }
@@ -3463,6 +3477,12 @@ function tick(dt){
     }
     if (u.pose === 'sleep'){
       if (u.shop) continue;
+      if (u.bag != null){   // saco de dormir: cura menos que a cama
+        const b = BUILT.find(k => k.id === u.bag); if (!b){ standUp(u); continue; }
+        u.slept += dt; if (!u.bleed) healBy(u, dt*campHeal(b));
+        if (u.slept > 30 && u.hp >= u.max-.5){ standUp(u); log(u.name+' acordou descansado.', GOOD); }
+        continue;
+      }
       u.slept += dt; if (!u.bleed) healBy(u, dt*4.5);
       if (u.slept > 30 && u.hp >= u.max-.5){ standUp(u); log(u.name+' acordou descansado.', GOOD); }
       else if (!payBed(u,bld(BEDS[u.bed].b))) standUp(u);
@@ -3518,7 +3538,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, built:BUILT.map(b => ({kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id})), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3602,7 +3622,7 @@ function start(data, slot, draft){
     if (worldUsed || want !== WSEED) return REBOOT(want, {kind:'begin', slot, draft});
   }
   worldUsed = true;
-  units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
+  units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = ''; cancelBuild(); clearBuilt();
   G.slot = slot || G.slot || 1;
   for (const k in FAC) FAC[k].rep = (k === 'bandidos' || k === 'feras') ? -100 : 0;
   Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, liveSaved:null, floorView:'auto', gait:'walk', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
@@ -3612,6 +3632,7 @@ function start(data, slot, draft){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) addBuilt(d.kind,d.x,d.z,d.face||0,d.id); });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
     if (typeof data.batt === 'number') PW.batt = clamp(data.batt, 0, MT.bank.kwh);
@@ -3874,7 +3895,10 @@ const row = (name, hint, control) => `<div class="opt"><span><b>${name}</b>${hin
 function draw(){
   const old = $('card').scrollTop, view = ui.view, p = ui.place && PLACES[ui.place];
   $('modal').classList.toggle('low', view === 'talk');
-  if (view === 'rep'){
+  if (view === 'build'){
+    const cards = Object.entries(BUILD_DEFS).map(([k,d]) => `<div class="bcard"><div class="bic">${BUILD_SVG[k]}</div><div class="binfo"><b>${d.name}</b><small>${d.desc}</small><small>Custo: ${d.cost} moedas</small></div><button class="primary" data-a="build-${k}"${G.money < d.cost ? ' disabled' : ''}>Construir</button></div>`).join('');
+    showWin(mhead('Construir', 'Só fora das vilas e cidades, ou dentro da sua casa. Depois de escolher, toque no mapa para posicionar.', true) + cards + '<div class="mlist"><button class="wide" data-a="close">Fechar</button></div>', 'menu');
+  } else if (view === 'rep'){
     const row = f => { const v = Math.round(f.rep), st = v <= -60 ? ['Inimigo','#e0654a'] : v < -15 ? ['Desconfiado','#e0a24a'] : v > 40 ? ['Amigável','#8fd16a'] : ['Neutro','#cbb98f'];
       return `<div class="facrow"><div class="facn"><b>${f.name}</b><span style="color:${st[1]}">${st[0]} · ${v}</span></div><div class="facbar"><i style="left:${(v+100)/2}%;background:${st[1]}"></i></div></div>`; };
     showWin(mhead('Reputação', 'Como cada facção vê o seu grupo. Agredir neutros derruba a reputação; abaixo de −60 viram inimigos.', true)
@@ -4210,6 +4234,7 @@ const onAct = e=>{
   if (a === 'delask'){ ui.delAsk = sl; return draw(); }
   if (a === 'delno'){ ui.delAsk = 0; return draw(); }
   if (a === 'delyes'){ try { localStorage.removeItem(slotKey(sl)); } catch(e){} ui.delAsk = 0; if (G.running && (G.slot||1) === sl) save(); return draw(); }
+  if (a.startsWith('build-') && BUILD_DEFS[a.slice(6)]) return startBuild(a.slice(6));
   if (a === 'help') return help();
   if (a === 'title') return title();
   if (a === 'close') return ['story','creator','seed','ready'].includes(ui.view) || (!G.running && !introOn) ? leaveNew() : closeModal();
@@ -4337,6 +4362,104 @@ const dragEnd = (e, cancel) => {
 document.addEventListener('pointerup', e => dragEnd(e, false));
 document.addEventListener('pointercancel', e => dragEnd(e, true));
 $('card').addEventListener('click', e => { if (noClick){ e.stopPropagation(); e.preventDefault(); } }, true);
+
+/* ================= Construção (acampamento) ================= */
+const BUILD_DEFS = {
+  fogueira:{name:'Fogueira', cost:20, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa.'},
+  saco:{name:'Saco de dormir', cost:35, desc:'Uma pessoa dorme no chão. Cura bem menos que as camas da vila (cerca de 40%), um pouco mais perto de uma fogueira.'}
+};
+const BUILD_SVG = {
+  fogueira:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c4 7 10 11 10 19a10 10 0 0 1-20 0c0-4 2-6 4-9 1 3 2 4 4 4-2-6 0-10 2-14z" fill="#e8892e" stroke="#ffd070" stroke-width="2"/><path d="M24 24c3 3 5 5 5 8a5 5 0 0 1-10 0c0-2 2-4 5-8z" fill="#ffd070"/><path d="M10 42l28-6M10 36l28 6" stroke="#7a5230" stroke-width="4" stroke-linecap="round"/></svg>',
+  saco:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="17" width="38" height="16" rx="8" fill="#8a7a56" stroke="#d9c79a" stroke-width="2"/><rect x="7" y="20" width="10" height="10" rx="5" fill="#d9c79a"/><path d="M22 18v14M30 18v14" stroke="#5a4a32" stroke-width="2"/></svg>',
+  martelo:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 27L17 16"/><path d="M13 9l6-5 9 9-6 5z"/></svg>'
+};
+const BUILT = []; let BUILD = null, nextBuildId = 1;
+const campMat = {};
+const cm = (k,c,b) => campMat[k] || (campMat[k] = b ? new THREE.MeshBasicMaterial({color:c}) : new THREE.MeshLambertMaterial({color:c}));
+function buildMesh(kind){
+  const g = new THREE.Group(), box = (w,h,d,col,x,y,z,ry=0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), cm(col,col)); m.position.set(x,y,z); m.rotation.y = ry; g.add(m); return m; };
+  if (kind === 'fogueira'){
+    for (let i=0;i<8;i++){ const a = i/8*Math.PI*2; box(.34,.22,.26,i%2?0x7a746a:0x6a655d,Math.cos(a)*.62,.11,Math.sin(a)*.62,-a); }
+    for (let i=0;i<3;i++){ const m = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.9,6), cm(0x4a3220)); m.rotation.z = Math.PI/2; m.rotation.y = i*1.05; m.position.y = .14; g.add(m); }
+    const fl = new THREE.Group(), c1 = new THREE.Mesh(new THREE.ConeGeometry(.34,.9,7), cm(0xff8a24,0xff8a24,1)), c2 = new THREE.Mesh(new THREE.ConeGeometry(.18,.6,7), cm(0xffe070,0xffe070,1));
+    c1.position.y = .6; c2.position.y = .5; fl.add(c1,c2); g.add(fl); g.userData.flame = fl;
+    const gl = new THREE.Mesh(new THREE.CircleGeometry(3.2,24), new THREE.MeshBasicMaterial({color:0xff9a3c, transparent:true, opacity:.16, depthWrite:false, blending:THREE.AdditiveBlending}));
+    gl.rotation.x = -Math.PI/2; gl.position.y = .06; g.add(gl); g.userData.glow = gl;
+  } else {
+    box(.95,.1,2.1,0x7a6a4a,0,.06,0); box(.8,.12,1.6,0x5f6b4a,0,.13,-.15); box(.7,.12,.42,0xcbb98f,0,.17,.75); box(.96,.16,.18,0x4a3d2a,0,.08,-1.0);
+  }
+  return g;
+}
+const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && Math.hypot(k.x-b.x,k.z-b.z) < r);
+const campHeal = b => 1.8 + (nearFire(b) ? .7 : 0);   // a cama da vila cura 4,5
+function whyNot(x,z){
+  const home = bld('home'), inHome = G.owned && home && insideB(home,{x,z});
+  const inVillage = Math.abs(x) < WR+3 && Math.abs(z) < WR+3, inCity = !!CITY && Math.abs(x-CITY.x) < CITY.R+3 && Math.abs(z-CITY.z) < CITY.R+3;
+  if ((inVillage || inCity) && !inHome) return 'Só fora das vilas e cidades, ou dentro da sua casa.';
+  if (Math.abs(x) > H-3 || Math.abs(z) > H-3) return 'Fora do mapa.';
+  if (!free(x,z) || !room1(x,z)) return 'Tem algo no caminho.';
+  if (ores.some(o => Math.hypot(o.x-x,o.z-z) < 3.2)) return 'Perto demais de um veio.';
+  if (BUILT.some(b => Math.hypot(b.x-x,b.z-z) < 1.7)) return 'Perto demais de outra construção.';
+  if (CAMPS.some(c => Math.hypot(c.x-x,c.z-z) < 14)) return 'Perigoso: tem um acampamento inimigo aqui.';
+  return '';
+}
+function addBuilt(kind,x,z,face,id){
+  const mesh = buildMesh(kind); mesh.position.set(x,hAt(x,z),z); mesh.rotation.y = face; scene.add(mesh);
+  const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null}; nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
+}
+function removeBuilt(b){
+  scene.remove(b.mesh); const i = BUILT.indexOf(b); if (i >= 0) BUILT.splice(i,1);
+  for (const u of units) if (u.bag === b.id) standUp(u);
+}
+function clearBuilt(){ BUILT.slice().forEach(removeBuilt); nextBuildId = 1; }
+const buildBar = document.createElement('div'); buildBar.id = 'buildbar'; buildBar.className = 'panel'; buildBar.hidden = true; $('app').appendChild(buildBar);
+function paintBuildBar(){
+  if (!BUILD){ buildBar.hidden = true; return; }
+  const d = BUILD_DEFS[BUILD.kind], why = BUILD.why || (G.money < d.cost ? 'Faltam moedas.' : '');
+  buildBar.hidden = false;
+  buildBar.innerHTML = `<b>${d.name}</b><small>${why || 'Toque no mapa para escolher o lugar.'}</small>`
+    + `<div>${BUILD.kind === 'saco' ? '<button data-b="rot">Girar</button>' : ''}<button class="primary" data-b="ok"${why ? ' disabled' : ''}>Construir · ${d.cost}</button><button data-b="no">Cancelar</button></div>`;
+}
+function ghostPaint(){
+  const col = BUILD.why ? 0xe0503a : 0x6fd06a, m = new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.55, depthWrite:false});
+  BUILD.ghost.traverse(o => { if (o.isMesh) o.material = m; });
+}
+function moveGhost(x,z){
+  if (!BUILD) return; BUILD.x = x; BUILD.z = z; BUILD.ghost.position.set(x,hAt(x,z)+.02,z); BUILD.ghost.rotation.y = BUILD.face;
+  const w = whyNot(x,z); if (w !== BUILD.why || !BUILD.painted){ BUILD.why = w; BUILD.painted = 1; ghostPaint(); }
+  paintBuildBar();
+}
+function startBuild(kind){
+  cancelBuild(); hideModal();
+  BUILD = {kind, ghost:buildMesh(kind), x:cam.tx, z:cam.tz, face:0, why:'', painted:0}; scene.add(BUILD.ghost);
+  const u = chosen()[0]; if (u){ const a = u.face || 0; BUILD.x = u.x + Math.sin(a)*3; BUILD.z = u.z + Math.cos(a)*3; }
+  moveGhost(BUILD.x, BUILD.z);
+}
+function cancelBuild(){ if (!BUILD) return; scene.remove(BUILD.ghost); BUILD = null; paintBuildBar(); }
+function confirmBuild(){
+  if (!BUILD || BUILD.why) return; const d = BUILD_DEFS[BUILD.kind];
+  if (G.money < d.cost) return log('Faltam moedas para construir.', BAD);
+  G.money -= d.cost; addBuilt(BUILD.kind, BUILD.x, BUILD.z, BUILD.face); log(d.name+' construído.', GOOD); SFX.play('hit', BUILD.x, BUILD.z);
+  cancelBuild(); hud(); save();
+}
+buildBar.addEventListener('click', e => { const b = e.target.closest('button[data-b]'); if (!b || !BUILD) return; const a = b.dataset.b;
+  if (a === 'ok') confirmBuild(); else if (a === 'no') cancelBuild(); else if (a === 'rot'){ BUILD.face += Math.PI/2; moveGhost(BUILD.x, BUILD.z); } });
+function buildAnim(now){
+  const t = now/1000;
+  for (const b of BUILT) if (b.flame){ const k = 1 + Math.sin(t*9+b.id)*.16 + Math.sin(t*14+b.id*2)*.1; b.flame.scale.set(1/k*.95+.05, k, 1/k*.95+.05); if (b.glow) b.glow.material.opacity = (isNight() ? .26 : .1) + Math.sin(t*7+b.id)*.03; }
+  if (BUILD && BUILD.ghost.userData.flame) BUILD.ghost.userData.flame.scale.y = 1 + Math.sin(t*9)*.16;
+}
+function openCampMenu(b,x,y){
+  umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = BUILD_DEFS[b.kind].name;
+  const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
+  const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
+  if (b.kind === 'saco' && who) add('Dormir aqui · '+who.name+' (cura '+Math.round(campHeal(b)/4.5*100)+'% da cama)', () => { order(who,{type:'rest',id:b.id}); log(who.name+' vai dormir no saco de dormir.'); });
+  add('Desmontar (+'+Math.floor(BUILD_DEFS[b.kind].cost/2)+' moedas)', () => { G.money += Math.floor(BUILD_DEFS[b.kind].cost/2); removeBuilt(b); log(BUILD_DEFS[b.kind].name+' desmontado.'); });
+  add('Cancelar', () => {});
+  umenu.hidden = false;
+  const w = umenu.offsetWidth, hh = umenu.offsetHeight;
+  umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
+}
 
 /* ================= Painel ================= */
 function status(u){
@@ -4538,6 +4661,7 @@ function under(sx,sy,touch){
   for (const S of SHOPS) if (S.shut) test({x:S.b.x, z:S.b.z + S.b.s*S.b.d/2, key:S.key},'door',1.3,2,-.05);   // porta trancada: segurar abre o menu de arrombar
   MACH.forEach(m => { if (!m.b || bld(m.b).level === 0) test(m,'machine',m.ty,m.T.tl,.3); });
   for (const w of WALKS) if (w.stairs.length){ test(w.stairs[1],'stairs',1,1.2,.2); test(w.stairs[2],'stairs',FH+.4,1.2,.2); }
+  BUILT.forEach(b => test(b,'camp',.5,1.4,.1));
   ores.forEach(o => test(o,'ore',1.2,2.2,.2));
   crates.forEach(o => { if (o.mesh.visible) test(o,'crate',.6,1.3,.2); });
   return best;
@@ -4551,6 +4675,7 @@ function floorTarget(sx,sy){
   const g = groundAt(sx,sy); return g && {...g, floor:0};
 }
 function command(sx,sy,touch,additive){
+  if (BUILD){ const g = groundAt(sx,sy); if (g) moveGhost(g.x,g.z); return; }
   const hit = under(sx,sy,touch);
   if (hit && hit.type==='unit' && hit.obj.team==='player' && !hit.obj.dead){
     const id = hit.obj.id;
@@ -4572,6 +4697,7 @@ function command(sx,sy,touch,additive){
       ui.tapEn = {id:t.id, t:now}; pop(t,'toque de novo para atacar','#ffd08a'); return;
     }
   }
+  if (hit && hit.type==='camp' && hit.obj.kind === 'saco'){ order(list[0],{type:'rest',id:hit.obj.id}); log(list[0].name+' vai dormir no saco de dormir.'); return hud(); }
   if (hit && hit.type==='ore'){ const i = ores.indexOf(hit.obj); list.forEach(u => order(u,{type:'mine',node:i})); log('Minerar: '+hit.obj.label.toLowerCase()+'.'); return hud(); }
   if (hit && hit.type==='crate'){
     if (hit.obj.open > 0) log('Esta caixa está vazia por enquanto.'); else order(list[0],{type:'loot',crate:crates.indexOf(hit.obj)});
@@ -4685,8 +4811,9 @@ function openStaticMenu(hit,x,y){
   umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
 }
 function holdFire(){
-  if (!drag || drag.moved || ptr.size !== 1 || drag.button !== 0) return;
+  if (!drag || drag.moved || ptr.size !== 1 || drag.button !== 0 || BUILD) return;
   const hit = under(drag.x,drag.y,drag.touch), t = hit && hit.type==='unit' && hit.obj;
+  if (hit && hit.type === 'camp'){ drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} return openCampMenu(hit.obj,drag.x,drag.y); }
   if (hit && (hit.type === 'door' || hit.type === 'cell')){
     drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
     return openDoorMenu(hit,drag.x,drag.y);
@@ -4770,7 +4897,10 @@ addEventListener('keydown', e=>{
   if (e.code === 'Digit3') setSpeed(4);
   if (e.code === 'KeyG') selectAll();
   if (e.code === 'KeyF') toggleFollow();
-  if (e.code === 'KeyR' && G.running) cycleGait();
+  if (e.code === 'KeyR' && G.running && !BUILD) cycleGait();
+  if (e.code === 'KeyB' && G.running && !BUILD) openWin('build');
+  if (BUILD && e.code === 'Escape') cancelBuild();
+  if (BUILD && e.code === 'Enter') confirmBuild();
   if (e.code === 'KeyH') heal();
 });
 addEventListener('keyup', e => keys[e.code] = false);
@@ -4790,6 +4920,7 @@ function paintGait(){
   b.title = GAIT_TXT[g]+' (tecla R)'; b.setAttribute('aria-label', GAIT_TXT[g]); b.classList.toggle('on', g !== 'walk');
 }
 function cycleGait(){ G.gait = GAITS[(GAITS.indexOf(G.gait || 'walk') + 1) % 3]; paintGait(); log('Movimento: '+GAIT_TXT[G.gait]+'.'); }
+over.addEventListener('pointermove', e => { if (BUILD && e.pointerType === 'mouse' && !e.buttons){ const r = over.getBoundingClientRect(), g = groundAt(e.clientX-r.left, e.clientY-r.top); if (g) moveGhost(g.x,g.z); } });
 const click = (id,fn) => $(id).addEventListener('click', e => { fn(); e.currentTarget.blur(); });
 click('zin', ()=>zoom(.75)); click('zout', ()=>zoom(1.33));
 click('rl', ()=>cam.tyaw += .5); click('rr', ()=>cam.tyaw -= .5);
@@ -4802,7 +4933,7 @@ const toggleFull = async () => { try {
 click('full', toggleFull); click('ifull', toggleFull);
 const fsSync = () => { for (const id of ['ifull','full']) $(id).classList.toggle('on', !!FD.fullscreenElement); };
 FD.addEventListener('fullscreenchange', fsSync); fsSync();
-click('gait', cycleGait); click('all', selectAll); click('follow', toggleFollow); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
+$('build').innerHTML = BUILD_SVG.martelo; click('build', () => { if (G.running) openWin('build'); }); click('gait', cycleGait); click('all', selectAll); click('follow', toggleFollow); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
 
 const mapEl = $('map'), mc = mapEl.getContext('2d');
 function mapJump(e){ const r = mapEl.getBoundingClientRect(); cam.follow = false; cam.tx = ((e.clientX-r.left)/r.width*2-1)*H; cam.tz = ((e.clientY-r.top)/r.height*2-1)*H; }
@@ -5036,7 +5167,7 @@ function animate(dt){
     if (u.moving && G.speed && !paused) u.anim += dt*(sp || speedOf(u))*2.2*G.speed;
     const amp = mv ? clamp(.45 + (sp-3)*.14, .45, .95) : 0, sw = mv ? Math.sin(u.anim)*amp : 0;
     u.legs.forEach((l,i) => l.rotation.x = (i===0||i===3) ? sw : -sw);
-    setPose(u.body, u.legs, pose);
+    setPose(u.body, u.legs, pose); if (pose === 'sleep' && u.bag != null) u.body.position.y = .2;
     // queda e levantar suaves
     if (u.lk == null) u.lk = lying ? 1 : 0;
     u.lk += clamp((lying?1:0) - u.lk, -dt*3.2, dt*3.2);
@@ -5109,7 +5240,7 @@ function frame(now){
   if (cap){ const gap = 1000/cap; if (now < nextT - 2){ requestAnimationFrame(frame); return; } nextT = Math.max(nextT + gap, now - gap*.5); }
   // com um menu aberto, 10 quadros por segundo bastam (poupa bateria)
   if (!$('modal').hidden && now - lastDraw < 100){ requestAnimationFrame(frame); return; }
-  const raw = (now-last)/1000, dt = clamp(raw, 0, .05); last = lastDraw = now;
+  const raw = (now-last)/1000, dt = clamp(raw, 0, .05); last = lastDraw = now; buildAnim(now);
   measure(raw);
   if (G.running && !paused && $('modal').hidden){
     let left = dt*G.speed;
