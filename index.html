@@ -4399,6 +4399,7 @@ const BUILD_DEFS = {
   cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'}
 };
 const SLEEPERS = ['saco','cama'];
+const BHIT = {mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis']];
 const needTxt = k => Object.entries(BUILD_DEFS[k].need).map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(' + ');
 const have = id => squad().reduce((n,o) => n+count(o,id),0);
@@ -4815,7 +4816,7 @@ function under(sx,sy,touch){
   for (const S of SHOPS) if (S.shut) test({x:S.b.x, z:S.b.z + S.b.s*S.b.d/2, key:S.key},'door',1.3,2,-.05);   // porta trancada: segurar abre o menu de arrombar
   MACH.forEach(m => { if (!m.b || bld(m.b).level === 0) test(m,'machine',m.ty,m.T.tl,.3); });
   for (const w of WALKS) if (w.stairs.length){ test(w.stairs[1],'stairs',1,1.2,.2); test(w.stairs[2],'stairs',FH+.4,1.2,.2); }
-  { const hl = bld('home').level; BUILT.forEach(b => { if (b.floor && hl !== 1) return; test(b,'camp',(b.floor ? FH : 0)+.5,1.4,.1); }); }
+  { const hl = bld('home').level; BUILT.forEach(b => { if (b.floor && hl !== 1) return; const hb = BHIT[b.kind] || BHIT.saco; test(b,'camp',(b.floor ? FH : 0)+hb[0],hb[1],hb[2]); }); }
   ores.forEach(o => test(o,'ore',1.2,2.2,.2));
   crates.forEach(o => { if (o.mesh.visible) test(o,'crate',.6,1.3,.2); });
   return best;

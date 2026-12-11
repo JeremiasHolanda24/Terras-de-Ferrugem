@@ -78,3 +78,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - **Cama improvisada construível** agora é igual à cama da vila/casa (mesmo modelo, cura 1,2/s).
 - **Toldo e placa da entrada** das construções somem quando alguém entra (não tapam mais a vista de cima).
 - **Aba Móveis na construção:** mesa e cadeira (3 e 1 material); a mesa e as cadeiras da casa do jogador podem ser desmontadas (devolvem material); cadeira construída serve para sentar.
+- **Toque nos móveis:** área de toque própria por tipo (mesa, cadeira, fogueira, cama) para não confundir mesa com as cadeiras ao lado.
