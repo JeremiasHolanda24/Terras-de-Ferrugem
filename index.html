@@ -282,6 +282,8 @@ button:disabled{opacity:.4}
 #tools button{text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;padding:6px 4px}
 @media (max-width:700px){#tools button{font-size:10px;letter-spacing:.03em;padding:4px 1px}}
 #tools button,#speed button{background-color:rgba(20,13,8,.9)}
+.gaitbtn svg{width:26px;height:26px;display:block;margin:0 auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.gaitbtn.on{color:var(--rust)}
 #res b{color:var(--gold);letter-spacing:.04em}
 .member{border:0;border-left:2px solid rgba(200,105,58,.45);border-radius:0}
 .member.on{background:linear-gradient(90deg,rgba(200,105,58,.38),rgba(15,10,6,.84));border-left-color:#ffd9a0;box-shadow:none}
@@ -317,7 +319,7 @@ button:disabled{opacity:.4}
       <button id="rl" aria-label="Girar para a esquerda">⟲</button><button id="rr" aria-label="Girar para a direita">⟳</button>
       <button id="tu" aria-label="Ver mais de cima" title="PageUp">⤒</button><button id="td" aria-label="Deitar a câmera" title="PageDown">⤓</button>
       <button id="all" title="Tecla G">Todos</button><button id="follow" title="Tecla F">Seguir</button>
-      <button id="floor" title="Tecla V">Andar</button>
+      <button id="floor" title="Tecla V">Andar</button><button id="gait" class="gaitbtn" title="Andar / correr em grupo / correr sozinho (tecla R)" aria-label="Modo de movimento"></button>
     </div>
   </div>
   <div id="bottom">
@@ -2462,7 +2464,7 @@ function healBy(u,amount){
 
 /* ================= Estado do jogo ================= */
 const SAVE = 'ferrugem-save-v1';
-const G = {farT:0, alertT:0, money:150, time:.3, day:1, speed:1, running:false, boss:false, hudT:0, saveT:0, stock:freshStock(), cash:{...CASH}, candidates:[null,null,null], owned:false, cityKnown:false, floorView:'auto'};
+const G = {farT:0, alertT:0, money:150, time:.3, day:1, speed:1, running:false, boss:false, hudT:0, saveT:0, stock:freshStock(), cash:{...CASH}, candidates:[null,null,null], owned:false, cityKnown:false, floorView:'auto', gait:'walk', pace:0};
 const selected = new Set();
 
 function log(text, color){
@@ -2503,16 +2505,30 @@ function payBed(u,b){
 }
 
 /* ---------- Movimento ---------- */
-function speedOf(u){
+// andar, correr em grupo (todos no ritmo do mais lento) ou correr sozinho (cada um na sua velocidade máxima, que cresce com o Atletismo)
+const runMul = u => 1.35 + u.ath*.006;
+const runs = u => u.team === 'player' && G.gait && G.gait !== 'walk' && !u.carry && u.hunger > 0 && u.order && u.order.type !== 'attack' && u.jailed == null;
+function baseSpeed(u){
   let v = (3.6 + u.ath*.05) * (1 - heaviness(u)); if (u.carry) v *= .62;
   if (u.team==='player'){ if (u.hunger <= 0) v *= .7; if (u.hp < u.max*.35) v *= .75; if (load(u) > capOf(u)*.85) v *= .85; }
   const lg = limb(u,5)+limb(u,6); v *= .6 + .2*lg; if (lg < .3) v *= .5; // sem as pernas só rasteja
   return v;
 }
+function speedOf(u){
+  const v = baseSpeed(u);
+  if (!runs(u)) return v;
+  const r = v*runMul(u);
+  return G.gait === 'group' ? Math.min(r, G.pace || r) : r;
+}
+// ritmo do grupo: o corredor mais lento entre quem está andando para algum lugar
+function paceTick(){
+  let m = 1e9; for (const u of units) if (u.team === 'player' && runs(u) && standing(u)) m = Math.min(m, baseSpeed(u)*runMul(u));
+  G.pace = m < 1e9 ? m : 0;
+}
 const unitY = u => { const c = u.carriedBy && byId(u.carriedBy); return c ? unitY(c) + .85 : u.climb || u.fly ? u.cy : u.floor*FH + hAt(u.x,u.z); };
 // andar de cima é uma sala aberta: vai em linha reta
 function glide(u,t,dt){
-  const d = dist(u,t), step = speedOf(u)*dt; u.moving = true;
+  const d = dist(u,t), step = speedOf(u)*dt; u.moving = true; u.run = runs(u);
   if (d <= Math.max(step,.05)){ u.x = t.x; u.z = t.z; return true; }
   u.x += (t.x-u.x)/d*step; u.z += (t.z-u.z)/d*step; u.face = Math.atan2(t.x-u.x, t.z-u.z); return false;
 }
@@ -2569,7 +2585,7 @@ function groundWalk(u, target, stop, dt){
     if (d <= step){ u.x = w.x; u.z = w.z; step -= d; u.path.shift(); }
     else { u.x += (w.x-u.x)/d*step; u.z += (w.z-u.z)/d*step; u.face = Math.atan2(w.x-u.x, w.z-u.z); step = 0; }
   }
-  u.moving = true;
+  u.moving = true; u.run = runs(u);
   if (u.team==='player') gain(u,'ath',dt*(ore(u)>10?.09:.05));
   // blocos como minérios ficam bloqueados: aceita chegar perto
   return dist(u,target) <= stop || (!u.path.length && stop > .5 && stop < 1.8 && dist(u,target) < 1.8);
@@ -3400,7 +3416,10 @@ function tick(dt){
     G.farT = .5; const fp = squad(); fp.push({x:cam.x, z:cam.z});
     for (const u of units) u.far = u.team !== 'player' && !u.dead && !u.cv && (Math.abs(u.x) > 112 || Math.abs(u.z) > 112) && fp.every(q => Math.hypot(q.x-u.x, q.z-u.z) > 135);
   }
+  if (G.gait === 'group') paceTick();
   for (const u of units.slice()){
+    if (u.team === 'player' && u.moving && u.run) { u.hunger = Math.max(0, u.hunger - dt*.12); gain(u,'ath',dt*.03); }
+    u.run = false;
     u.moving = false; u.cd -= dt; u.swing = Math.max(0, u.swing - dt*3.5); if (u.combatT > 0) u.combatT -= dt;
     if (u.dead){ if (u.team!=='player' && (u.deadT += dt) > 150) removeUnit(u); continue; }
     if (u.far) continue;
@@ -3499,7 +3518,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3586,13 +3605,13 @@ function start(data, slot, draft){
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = '';
   G.slot = slot || G.slot || 1;
   for (const k in FAC) FAC[k].rep = (k === 'bandidos' || k === 'feras') ? -100 : 0;
-  Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, liveSaved:null, floorView:'auto', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
+  Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, liveSaved:null, floorView:'auto', gait:'walk', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
   PW.batt = 30; MACH.forEach(m => { m.inv = {}; m.prog = 0; m.n = 0; m.own = {}; if (m.T.kind === 'vault') stockVault(m); });
   crates.forEach(k => { k.open = 0; k.mesh.scale.set(1,1,1); });
   if (data){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
-    G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null;
+    G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
     if (typeof data.batt === 'number') PW.batt = clamp(data.batt, 0, MT.bank.kwh);
@@ -4326,6 +4345,7 @@ function renderSquad(){
 const lifeColor = u => u.hp < u.max*.35 ? 'var(--bad)' : 'var(--good)';
 function hud(){
   if (!G.running) return;
+  paintGait();
   const hour = Math.floor(G.time*24);
   const chip = (id,n,label) => `<span class="chip" title="${label}">${icon(id)}<b>${n}</b></span>`;
   const res = chip('moeda',G.money,'Moedas')
@@ -4698,11 +4718,27 @@ addEventListener('keydown', e=>{
   if (e.code === 'Digit3') setSpeed(4);
   if (e.code === 'KeyG') selectAll();
   if (e.code === 'KeyF') toggleFollow();
+  if (e.code === 'KeyR' && G.running) cycleGait();
   if (e.code === 'KeyH') heal();
   if (e.code === 'KeyV') cycleFloor();
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+// modo de movimento: ícone único que alterna entre andar, correr em grupo e correr sozinho
+const GAITS = ['walk','group','solo'];
+const RUNNER = '<circle cx="18" cy="6" r="3"/><path d="M17 10L14 19M16 12L22 15L25 12M16 12L11 15L8 13M14 19L19 24L14 29M14 19L9 22L7 28"/>';
+const GAIT_SVG = {
+  walk: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="6" r="3"/><path d="M16 10V19M16 12L11 17M16 12L21 16M16 19L12 29M16 19L20 29"/></svg>',
+  group: '<svg viewBox="0 0 32 32" aria-hidden="true" style="stroke-width:5.2"><g transform="translate(-2 6) scale(.55)">'+RUNNER+'</g><g transform="translate(6 6) scale(.55)">'+RUNNER+'</g><g transform="translate(14 6) scale(.55)">'+RUNNER+'</g></svg>',
+  solo: '<svg viewBox="0 0 32 32" aria-hidden="true">'+RUNNER+'<path d="M2 9H7M1 16H6M3 23H8"/></svg>'
+};
+const GAIT_TXT = {walk:'Andar', group:'Correr em grupo (todos no ritmo do mais lento)', solo:'Correr sozinho (cada um na sua velocidade máxima)'};
+function paintGait(){
+  const g = G.gait || 'walk', b = $('gait'); if (!b) return;
+  if (b.dataset.g !== g){ b.dataset.g = g; b.innerHTML = GAIT_SVG[g]; }
+  b.title = GAIT_TXT[g]+' (tecla R)'; b.setAttribute('aria-label', GAIT_TXT[g]); b.classList.toggle('on', g !== 'walk');
+}
+function cycleGait(){ G.gait = GAITS[(GAITS.indexOf(G.gait || 'walk') + 1) % 3]; paintGait(); log('Movimento: '+GAIT_TXT[G.gait]+'.'); }
 const click = (id,fn) => $(id).addEventListener('click', e => { fn(); e.currentTarget.blur(); });
 click('zin', ()=>zoom(.75)); click('zout', ()=>zoom(1.33));
 click('rl', ()=>cam.tyaw += .5); click('rr', ()=>cam.tyaw -= .5);
@@ -4715,7 +4751,7 @@ const toggleFull = async () => { try {
 click('full', toggleFull); click('ifull', toggleFull);
 const fsSync = () => { for (const id of ['ifull','full']) $(id).classList.toggle('on', !!FD.fullscreenElement); };
 FD.addEventListener('fullscreenchange', fsSync); fsSync();
-click('all', selectAll); click('follow', toggleFollow); click('floor', cycleFloor); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
+click('gait', cycleGait); click('all', selectAll); click('follow', toggleFollow); click('floor', cycleFloor); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
 
 const mapEl = $('map'), mc = mapEl.getContext('2d');
 function mapJump(e){ const r = mapEl.getBoundingClientRect(); cam.follow = false; cam.tx = ((e.clientX-r.left)/r.width*2-1)*H; cam.tz = ((e.clientY-r.top)/r.height*2-1)*H; }
