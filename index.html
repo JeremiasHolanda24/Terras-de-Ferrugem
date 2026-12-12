@@ -2094,13 +2094,24 @@ function haul(u){
   if (!src){ u.pause = 5; if (dist(u,u.home) > 2) order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
   u.hsrc = src; u.hs = 1; u.hr = 0; u.hpt = nearestFree(src.x + 1.8, src.z + 1.4); order(u,{type:'move',x:u.hpt.x,z:u.hpt.z});
 }
+// à noite cada morador entra em casa, sobe e deita numa cama livre (e acorda de manhã)
+function civBed(u){
+  const r = ROUT[u.name]; if (!r) return null;
+  const mine = u.cbed != null && BEDS[u.cbed]; if (mine && (!mine.civ || mine.civ === u.id)){ mine.civ = u.id; return mine; }
+  // a casa tem cama de menos (hóspedes dormem lá): quem não achar vaga em casa dorme na pousada ou nas outras casas
+  for (const h of [r.home,'inn','casa2','house']){
+    const k = BEDS.find(k => k.b === h && !k.npc && !k.staff && !k.gone && k.civ == null && !squad().some(o => o.pose === 'sleep' && o.bed === k.id));
+    if (k){ k.civ = u.id; u.cbed = k.id; return k; }
+  }
+  return null;
+}
 const doorOf = k => { const b = bld(k); return {x:b.x, z:b.z + b.s*(b.d/2+1.7)}; };
 const ROUT = {
   'Dona Marta':{work:()=>doorOf('mochilas'), job:'ajudando na loja de mochilas', home:'casa2', night:'praça'},
   'Seu Zé':{work:()=>({x:4.5,z:38}), job:'cuidando da estufa', home:'house', night:'praça'},
-  'Tia Cora':{work:()=>doorOf('bar'), job:'servindo no bar', home:'house', night:'bar'},
+  'Tia Cora':{work:()=>doorOf('bar'), job:'servindo no bar', home:'inn', night:'bar'},
   'Dito':{work:()=>({x:-9.5,z:38.6}), job:'ajudando na perfuratriz', home:'casa2', night:'bar'},
-  'Velha Ana':{work:()=>({x:-3.2,z:2.6}), job:'sentada na praça', home:'house', night:'praça'},
+  'Velha Ana':{work:()=>({x:-3.2,z:2.6}), job:'sentada na praça', home:'inn', night:'praça'},
   'Tito carroceiro':{work:()=>({x:-11.7,z:32.6}), job:'consertando a carroça', home:'inn', night:'bar'}
 };
 // agenda do dia: quando acorda, trabalha, almoça, se diverte e volta para casa
@@ -2359,9 +2370,9 @@ const ITEMS = {
   livro:{name:'Livro comum', cat:'livro', w:1, price:30, sell:12, stack:6, desc:'Histórias e anotações de quem passou por aqui. Servem de base para pesquisas na estante de pesquisa.'},
   pgcul:{name:'Página de culinária', cat:'pagina', w:.1, price:120, sell:50, stack:1, desc:'Esquema de um fogão a energia. Necessária para pesquisar o Fogão.'},
   pgtre:{name:'Página de treino', cat:'pagina', w:.1, price:90, sell:40, stack:1, desc:'Esboço de um boneco de treino. Necessária para pesquisar o Boneco de treinamento improvisado.'},
-  pano:{name:'Pano', cat:'material', w:.3, price:6, sell:3, stack:10, desc:'Retalho de tecido grosso. Serve para montar camas e bonecos de treino. Não estanca sangue: para isso, use pano limpo.'},
+  pano:{name:'Pano', cat:'material', w:.3, price:6, sell:3, stack:10, desc:'Retalho de tecido grosso. Serve para montar camas e bonecos de treino. Não estanca sangue: para isso, use curativo improvisado.'},
   material:{name:'Material de construção', cat:'material', w:2, price:16, sell:8, stack:5, desc:'Tábuas, pregos e cordas. Vêm de desmontar construções.'},
-  trapo:{name:'Pano limpo', cat:'cura', w:1, price:10, hp:14, stack:5},
+  trapo:{name:'Curativo improvisado', cat:'cura', w:1, price:10, hp:14, stack:5},
   pomada:{name:'Pomada de ervas', cat:'cura', w:1, price:22, hp:25, stack:3},
   tonico:{name:'Tônico amargo', cat:'cura', w:1, price:26, hp:18, food:15, stack:3},
   gazua:{name:'Gazua', cat:'ferramenta', w:1, price:35, sell:14, stack:5, desc:'Ferramenta fina para abrir fechaduras sem barulho. Pode quebrar.'},
@@ -2542,7 +2553,7 @@ function order(u, o){ if (u.carry && (!o || (o.type!=='move' && o.type!=='tend')
 const isNight = () => G.time < .25 || G.time > .8;
 // cura por segundo: cada cama tem a sua qualidade (as pagas, mais caras, curam mais; a da casa é boa; as de graça são simples)
 const bedHeal = k => k.b === 'home' ? 1.2 : .8 + (bld(k.b).rent || 0)*.03;
-const bedBusy = (k,u) => !!k.gone || !!k.guard || (!!k.staff && isNight()) || !!(k.npc && (k.npc.always || isNight())) || squad().some(o => o !== u && ((o.pose==='sleep' && o.bed===k.id) || (o.order && o.order.type==='sleep' && o.order.bed===k.id)));
+const bedBusy = (k,u) => !!k.gone || (k.civ != null && !!(byId(k.civ) && byId(k.civ).pose === 'sleep')) || !!k.guard || (!!k.staff && isNight()) || !!(k.npc && (k.npc.always || isNight())) || squad().some(o => o !== u && ((o.pose==='sleep' && o.bed===k.id) || (o.order && o.order.type==='sleep' && o.order.bed===k.id)));
 const seatBusy = (k,u) => !!k.gone || !!k.npc || squad().some(o => o !== u && ((o.pose==='sit' && o.seat===k.id) || (o.order && o.order.type==='sit' && o.order.seat===k.id)));
 // a diária vale até o meio-dia seguinte
 const nightId = () => Math.floor(G.day + G.time - .5);
@@ -2892,7 +2903,8 @@ function think(u){
     }
     if (u.order) return;
     if (u.stay){ if (dist(u,u.home) > .8) order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
-    if (isNight() && !(u.hauler && u.hs)){ const g = civilGoal(u); u.act = g ? 'indo dormir' : null; const t = g ? g.p : u.home; if (dist(u,t) > 3) order(u,{type:'move',x:t.x,z:t.z}); return; }
+    if (isNight() && !(u.hauler && u.hs)){ const bd = civBed(u); if (bd){ u.act = 'indo dormir'; order(u,{type:'bedto',bed:bd.id}); return; }
+      const g = civilGoal(u); u.act = g ? 'indo dormir' : null; const t = g ? g.p : u.home; if (dist(u,t) > 3) order(u,{type:'move',x:t.x,z:t.z}); return; }
     if (u.hauler){ u.act = u.hs ? 'levando itens para o depósito' : 'esperando carga'; return haul(u); }
     const g = civilGoal(u);
     if (g){
@@ -3559,6 +3571,7 @@ function tick(dt){
     }
     if (u.pose === 'sleep'){
       if (u.shop) continue;
+      if (u.team === 'civil'){ if (!isNight()){ const k = BEDS[u.cbed]; if (k && k.civ === u.id) k.civ = null; u.cbed = null; standUp(u); } continue; }
       if (u.bag != null){   // saco de dormir: cura menos que a cama
         const b = BUILT.find(k => k.id === u.bag); if (!b){ standUp(u); continue; }
         u.slept += dt; if (!u.bleed) healBy(u, dt*campHeal(b));
