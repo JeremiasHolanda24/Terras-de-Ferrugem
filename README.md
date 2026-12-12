@@ -86,3 +86,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - **Biblioteca (vila) e Ciência:** nova Biblioteca com a bibliotecária Dona Lívia (livros comuns e páginas de pesquisa); aba Ciência na construção com a estante de pesquisa improvisada (livros + página liberam projetos); Fogão (assa mais rápido, gasta energia da rede da vila) e Boneco de treinamento improvisado (treina Ataque até o nível 15).
 - Biblioteca redonda com cúpula de cobre no lugar do curral (não sobrepõe mais outro prédio); loja avisa o peso que falta na mochila; removido o texto solto "preço"; velocidade mostra "anda / corre" do personagem.
 - Estante de pesquisa com modelo novo (livros visíveis) e novas sub-abas de construção: Ciência, Cozinha (fogão) e Treino (boneco), no estilo do Kenshi.
+- Pesquisa só com livros (fogão 6, boneco 4), escolhida na estante de pesquisa; a biblioteca vende só livros.

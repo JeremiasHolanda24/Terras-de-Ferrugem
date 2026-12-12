@@ -2415,7 +2415,7 @@ const STOCK = {
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1},
   mochilas:{saco:2,material:6,k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
   bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
-  biblioteca:{livro:8,pgcul:1,pgtre:1},
+  biblioteca:{livro:14},
   cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1},
   cmercado:{saco:2,material:6,k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
   cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
@@ -2428,7 +2428,7 @@ function freshStock(){
   return st;
 }
 // como no Kenshi: cada comerciante só compra o que vende e tem um caixa limitado
-const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida','ferramenta'], bar:['comida','cura'], biblioteca:['livro','pagina']};
+const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida','ferramenta'], bar:['comida','cura'], biblioteca:['livro']};
 const CASH = {biblioteca:400, armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmercado:800, cpousada:300};
 // Pedralva tem preços próprios: paga bem pelo minério e pelas armas que ele mesmo forja, mas comida e curativo vêm de longe
 const PRICEX = {cforja:{arma:.85, armadura:.9, 'minério':1.4}, cmercado:{comida:1.5, cura:1.35, mochila:.88}, cpousada:{comida:1.25, cura:1.25}};
@@ -4067,7 +4067,7 @@ function draw(){
     const list = nearPlace(ui.place); let u = list.find(o => o.id === ui.who) || list[0]; if (!u) return closeModal(); ui.who = u.id;
     const stock = G.stock[ui.place];
     const goods = Object.keys(ITEMS).filter(id => stock[id] > 0 && (ui.cat === 'tudo' || ITEMS[id].cat === ui.cat)).map(id => ({id, n:stock[id]}));
-    const cats = ui.place === 'cforja' ? [['tudo','Tudo'],['arma','Armas'],['armadura','Armaduras']] : ui.place === 'mochilas' || ui.place === 'cmercado' ? [['tudo','Tudo'],['mochila','Mochilas'],['cura','Cura'],['comida','Comida']] : ui.place === 'biblioteca' ? [['tudo','Tudo'],['livro','Livros'],['pagina','Páginas']] : ui.place === 'bar' || ui.place === 'cpousada' ? [['tudo','Tudo'],['comida','Comida'],['cura','Cura']] : [];
+    const cats = ui.place === 'cforja' ? [['tudo','Tudo'],['arma','Armas'],['armadura','Armaduras']] : ui.place === 'mochilas' || ui.place === 'cmercado' ? [['tudo','Tudo'],['mochila','Mochilas'],['cura','Cura'],['comida','Comida']] : ui.place === 'biblioteca' ? [] : ui.place === 'bar' || ui.place === 'cpousada' ? [['tudo','Tudo'],['comida','Comida'],['cura','Cura']] : [];
     const oreValue = list.reduce((s,o) => s + count(o,'ferro')*sellOf(ui.place,'ferro') + count(o,'cobre')*sellOf(ui.place,'cobre'), 0);
     let buttons = '';
     if (ui.pick){
@@ -4135,12 +4135,12 @@ function draw(){
 }
 
 const SHOPNAME = {armas:'Loja de armas', armaduras:'Loja de armaduras', mochilas:'Loja de mochilas', bar:'Cozinha do bar', biblioteca:'Biblioteca'};
-const TALKBUY = {armas:'Quero ver as armas.', armaduras:'Quero ver as armaduras.', mochilas:'Quero ver mochilas e suprimentos.', bar:'Quero comprar comida.', biblioteca:'Quero ver os livros e as páginas de pesquisa.'};
+const TALKBUY = {armas:'Quero ver as armas.', armaduras:'Quero ver as armaduras.', mochilas:'Quero ver mochilas e suprimentos.', bar:'Quero comprar comida.', biblioteca:'Quero comprar livros.'};
 const GREET = {posto:['Aqui a lei é simples: não mexa no que é da vila.','Veio pagar fiança ou só passar o tempo?','Os guardas têm olhos em toda a vila.'], armas:['Aço bom não é barato. O que vai ser?','Se vai brigar, brigue com uma arma decente.','Minério eu compro. Reclamação eu não aceito.'],
   armaduras:['Um couro bem curtido salva mais gente que qualquer espada.','Pesada demais cansa. Leve demais não protege.','Prove o que quiser, mas não rasgue.'],
   mochilas:['Quem carrega pouco anda longe. Quem carrega demais não anda.','Mochila boa é metade da viagem.','Curativo, ração e bolsa: é tudo comigo.'],
   bar:['Senta. Aqui ninguém pergunta de onde você veio.','Tem gente sem rumo no canto. Talvez sirva para você.','Se for brigar, brigue lá fora.']};
-GREET.biblioteca = ['Silêncio, por favor. Aqui se compra conhecimento.','Livros comuns servem de base para qualquer pesquisa. As páginas guardadas nos armários liberam coisas novas.','Quem sabe construir sobrevive no deserto.'];
+GREET.biblioteca = ['Silêncio, por favor. Aqui se compra conhecimento.','Livros comuns servem de base para qualquer pesquisa. Guarde-os numa estante de pesquisa e escolha o que estudar.','Quem sabe construir sobrevive no deserto.'];
 Object.assign(SHOPNAME, {cforja:'Forja de Pedralva', cmercado:'Empório de Pedralva', cpousada:'Cozinha da pousada'});
 Object.assign(TALKBUY, {cforja:'Quero ver armas e armaduras.', cmercado:'Quero mochilas e suprimentos.', cpousada:'Quero comprar comida.'});
 Object.assign(GREET, {
@@ -4432,17 +4432,17 @@ const BUILD_DEFS = {
   cama:{tab:'camp', name:'Cama improvisada', t:14, need:{material:3, trapo:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano limpo. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'},
   mesa:{tab:'furn', name:'Mesa', t:8, need:{material:3}, drop:{material:3}, desc:'Mesa de madeira para a sua casa ou o acampamento. Ao desmontar, volta o material. Dá para desmontar também a mesa que já vem na sua casa.'},
   cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'},
-  estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma página de pesquisa (da biblioteca) e alguns livros. Segure nela para usar.'},
-  fogao:{tab:'cook', name:'Fogão', t:12, need:{material:5}, drop:{material:3}, lock:'fogao', desc:'Assa carne bem mais rápido que a fogueira, mas gasta energia da rede da vila (só funciona dentro dela, como na sua casa). Precisa ser pesquisado.'},
-  boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, trapo:2}, drop:{material:2, trapo:1}, lock:'boneco', desc:'Boneco para treinar o Ataque até o nível 15 (acima disso não ensina mais). Precisa ser pesquisado.'}
+  estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma quantidade de livros comuns (compre na biblioteca) e algum tempo. Segure nela para usar.'},
+  fogao:{tab:'cook', name:'Fogão', t:12, need:{material:5}, drop:{material:3}, lock:'fogao', desc:'Assa carne bem mais rápido que a fogueira, mas gasta energia da rede da vila (só funciona dentro dela, como na sua casa). Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, trapo:2}, drop:{material:2, trapo:1}, lock:'boneco', desc:'Boneco para treinar o Ataque até o nível 15 (acima disso não ensina mais). Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama'];
 const BHIT = {estante:[1.0,.9,.05], fogao:[.6,.7,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
 const GROUND_ONLY = ['fogueira','fogao'];
 const RESEARCH = {
-  fogao:{name:'Fogão', books:4, page:'pgcul', t:60},
-  boneco:{name:'Boneco de treinamento', books:3, page:'pgtre', t:45}
+  fogao:{name:'Fogão', books:6, t:60},
+  boneco:{name:'Boneco de treinamento', books:4, t:45}
 };
 const PRACTICE_CAP = 15;   // o boneco improvisado só ensina até esse nível de Ataque
 const isLocked = k => !!BUILD_DEFS[k].lock && !(G.unlocked || {})[BUILD_DEFS[k].lock];
@@ -4597,7 +4597,7 @@ function paintBuildBar(){
   const mats = ['material','trapo','saco'].map(id => ITEMS[id].name.split(' ')[0]+' '+have(id)).join(' · ');
   buildBar.hidden = false;
   buildBar.innerHTML = `<div class="bh">${TABS.map(([id,n]) => `<button class="btab${id === BP.tab ? ' on' : ''}" data-b="tab-${id}">${n}</button>`).join('')}<span class="sp"></span><small>${mats}</small><button data-b="x" aria-label="Fechar">✕</button></div>`
-    + `<div class="tiles">${Object.entries(BUILD_DEFS).filter(([k,d]) => d.tab === BP.tab).map(([k,d]) => `<button class="tile${sel === k ? ' on' : ''}${needOk(k) && !isLocked(k) ? '' : ' no'}" data-b="pick-${k}" title="${d.name}">${BUILD_SVG[k]}<b>${d.short || d.name}</b><small>${isLocked(k) ? '🔒 pesquisar' : Object.entries(d.need).map(([id,n]) => n+' '+ITEMS[id].name.split(' ')[0].toLowerCase()).join(' + ') || 'grátis'}</small></button>`).join('')}</div>`
+    + `<div class="tiles">${Object.entries(BUILD_DEFS).filter(([k,d]) => d.tab === BP.tab).map(([k,d]) => `<button class="tile${sel === k ? ' on' : ''}${needOk(k) && !isLocked(k) ? '' : ' no'}" data-b="pick-${k}" title="${d.name}">${BUILD_SVG[k]}<b>${d.short || d.name}</b><small>${isLocked(k) ? '🔒 '+RESEARCH[d.lock].books+' livros' : Object.entries(d.need).map(([id,n]) => n+' '+ITEMS[id].name.split(' ')[0].toLowerCase()).join(' + ') || 'grátis'}</small></button>`).join('')}</div>`
     + `<div class="bf"><small>${BUILD ? (why || 'Toque no mapa para posicionar. Q/E ou Girar gira; botão direito ou Esc cancela.') : info ? info.desc : 'Escolha um item para posicionar no mapa.'}</small>${BUILD ? `${BUILD.kind !== 'fogueira' ? '<button data-b="rot">Girar</button>' : ''}<button class="primary" data-b="ok"${why ? ' disabled' : ''}>Construir</button><button data-b="no">Cancelar</button>` : ''}</div>`;
 }
 const openBuildPanel = on => { BP.open = on === undefined ? !BP.open : on; if (!BP.open) cancelBuild(); paintBuildBar(); };
@@ -4643,9 +4643,9 @@ function buildAnim(now){
   if (BUILD && BUILD.ghost.userData.flame) BUILD.ghost.userData.flame.scale.y = 1 + Math.sin(t*9)*.16;
 }
 function startResearch(b,id){
-  const R = RESEARCH[id], o = squad().find(q => count(q,R.page));
-  if ((b.books||0) < R.books || !o) return log('Faltam livros na estante ou a página de pesquisa.', BAD);
-  take(o,R.page,1); b.books -= R.books; b.res = {id, t:0}; log('Pesquisa iniciada: '+R.name+' ('+R.t+' s).');
+  const R = RESEARCH[id];
+  if ((b.books||0) < R.books) return log('Faltam livros na estante: '+R.name+' pede '+R.books+'.', BAD);
+  b.books -= R.books; b.res = {id, t:0}; log('Pesquisa iniciada: '+R.name+' ('+R.t+' s).');
 }
 function openCampMenu(b,x,y){
   umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = BUILD_DEFS[b.kind].name + (b.site ? ' (obra)' : '');
@@ -4656,7 +4656,7 @@ function openCampMenu(b,x,y){
     add('Livros na estante: '+(b.books||0)+(r ? ' · pesquisando '+RESEARCH[r.id].name+' '+Math.round(r.t/RESEARCH[r.id].t*100)+'%' : ''), () => {}, true);
     add('Colocar livros (tem '+have_+')', () => { let n = 0; for (const o of squad()){ const c = count(o,'livro'); if (c){ take(o,'livro',c); n += c; } } b.books = (b.books||0)+n; log(n+' livros guardados na estante.'); }, !have_);
     if ((b.books||0) > 0 && !r) add('Retirar livros', () => { giveAny(who,'livro',b.books); b.books = 0; });
-    if (!r) for (const [id,R] of Object.entries(RESEARCH)) if (!G.unlocked[id]) add('Pesquisar: '+R.name+' ('+R.books+' livros + '+ITEMS[R.page].name.toLowerCase()+')', () => startResearch(b,id), (b.books||0) < R.books || !squad().some(o => count(o,R.page)));
+    if (!r) for (const [id,R] of Object.entries(RESEARCH)) if (!G.unlocked[id]) add('Pesquisar: '+R.name+' ('+R.books+' livros, '+R.t+' s)', () => startResearch(b,id), (b.books||0) < R.books);
   }
   if (who && !b.site && b.kind === 'boneco') add(who.atk >= PRACTICE_CAP ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Ataque · '+who.name, () => order(who,{type:'practice',id:b.id}), who.atk >= PRACTICE_CAP);
   if (who && !b.site && (b.kind === 'fogueira' || b.kind === 'fogao')){
