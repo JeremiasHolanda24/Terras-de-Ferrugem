@@ -4433,12 +4433,12 @@ const BUILD_DEFS = {
   mesa:{tab:'furn', name:'Mesa', t:8, need:{material:3}, drop:{material:3}, desc:'Mesa de madeira para a sua casa ou o acampamento. Ao desmontar, volta o material. Dá para desmontar também a mesa que já vem na sua casa.'},
   cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'},
   estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma página de pesquisa (da biblioteca) e alguns livros. Segure nela para usar.'},
-  fogao:{tab:'sci', name:'Fogão', t:12, need:{material:5}, drop:{material:3}, lock:'fogao', desc:'Assa carne bem mais rápido que a fogueira, mas gasta energia da rede da vila (só funciona dentro dela, como na sua casa). Precisa ser pesquisado.'},
-  boneco:{tab:'sci', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, trapo:2}, drop:{material:2, trapo:1}, lock:'boneco', desc:'Boneco para treinar o Ataque até o nível 15 (acima disso não ensina mais). Precisa ser pesquisado.'}
+  fogao:{tab:'cook', name:'Fogão', t:12, need:{material:5}, drop:{material:3}, lock:'fogao', desc:'Assa carne bem mais rápido que a fogueira, mas gasta energia da rede da vila (só funciona dentro dela, como na sua casa). Precisa ser pesquisado.'},
+  boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, trapo:2}, drop:{material:2, trapo:1}, lock:'boneco', desc:'Boneco para treinar o Ataque até o nível 15 (acima disso não ensina mais). Precisa ser pesquisado.'}
 };
 const SLEEPERS = ['saco','cama'];
 const BHIT = {estante:[1.0,.9,.05], fogao:[.6,.7,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
-const TABS = [['camp','Acampamento'],['furn','Móveis'],['sci','Ciência']];
+const TABS = [['camp','Acampamento'],['furn','Móveis'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
 const GROUND_ONLY = ['fogueira','fogao'];
 const RESEARCH = {
   fogao:{name:'Fogão', books:4, page:'pgcul', t:60},
@@ -4475,7 +4475,10 @@ function buildMesh(kind){
     const gl = new THREE.Mesh(new THREE.CircleGeometry(3.2,24), new THREE.MeshBasicMaterial({color:0xff9a3c, transparent:true, opacity:.16, depthWrite:false, blending:THREE.AdditiveBlending}));
     gl.rotation.x = -Math.PI/2; gl.position.y = .06; g.add(gl); g.userData.glow = gl;
   } else if (kind === 'estante'){
-    box(.5,2.0,1.9,0x4a301f,0,1.0,0); for (let r=0;r<3;r++) for (let i=0;i<6;i++) box(.34,.45,.2,BOOKC[(i+r*2)%5],.04,.5+r*.62,-.85+i*.3);
+    // estante aberta pela frente (+x): fundo, laterais, tábuas e livros de alturas diferentes
+    const W = 0x4a301f; box(.08,2.0,1.9,0x35241a,-.21,1.0,0); for (const e of [-1,1]) box(.5,2.0,.08,W,0,1.0,e*.91);
+    for (const y of [.03,.68,1.33,1.97]) box(.5,.07,1.9,W,0,y,0);
+    for (let r=0;r<3;r++){ let z = -.8; for (let i=0;z<.78;i++){ const w = .13+((i*7+r*3)%4)*.03, h = .38+((i*5+r*2)%4)*.07; box(.28,h,w,BOOKC[(i+r*2)%5],-.04,.07+r*.65+h/2,z+w/2); z += w+.02; if ((i+r)%6===5) z += .14; } }
   } else if (kind === 'fogao'){
     box(1.0,.9,1.0,0x5a6168,0,.45,0); box(.9,.06,.9,0x2c2f33,0,.93,0); box(.22,.04,.22,0x111315,-.22,.97,-.2); box(.22,.04,.22,0x111315,.22,.97,.2); box(.6,.5,.04,0x2c2f33,0,.45,.51); box(.25,.9,.25,0x3a3f44,-.3,1.4,-.35);
     const fl = new THREE.Group(), c1 = new THREE.Mesh(new THREE.ConeGeometry(.16,.4,6), cm(0xff8a24,0xff8a24,1)); c1.position.y = 1.15; c1.position.x = -.22; c1.position.z = -.2; fl.add(c1); g.add(fl); g.userData.flame = fl;
@@ -4733,7 +4736,7 @@ function buildSheet(u){
   const el = $('sheet'); el.hidden = !u; sheet = null; if (!u) return;
   const order_ = (a,label,key) => `<button data-o="${a}" title="${label}${key?' ('+key+')':''}" aria-label="${label}">${icon(a)}<span>${label}</span></button>`;
   el.innerHTML = `<div class="face">${portrait(u)}<b>${u.name}</b><small></small></div>`
-    + `<div class="vitals"><span>Carga</span>${meter('load')}<span>Anda / corre</span><span></span><output></output></div>`
+    + `<div class="vitals"><span>Carga</span>${meter('load')}<span>Anda/corre</span><span></span><output></output></div>`
     + `<div class="dollbox doll"></div><div class="gear">${['w','h','a','p'].map(p => { const [slot,,name] = SLOTS[p]; return `<button data-o="inv" title="${name}" aria-label="${name}">${icon(p+u[slot])}</button>`; }).join('')}</div>`
     + `<div class="orders">${order_('inv','Mochila','I')}${order_('hold','Posição')}${order_('passive','Passivo')}</div>`;
   const q = s => el.querySelectorAll(s);
