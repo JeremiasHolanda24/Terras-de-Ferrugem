@@ -83,3 +83,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - **Painel de construção estilo Kenshi:** painel fixo embaixo (abas, ícones com custo, descrição), o jogo não pausa; escolhe o item, posiciona no mapa e segue com o mesmo item na mão; Q/E/R gira, botão direito ou Esc cancela.
 - **Velocidade do personagem** aparece embaixo da Carga na ficha (m/s, muda com peso, fome, ferimentos e com andar/correr).
 - **Velocidade do personagem:** agora só o número (m/s) embaixo do peso, sem barra.
+- **Biblioteca (vila) e Ciência:** nova Biblioteca com a bibliotecária Dona Lívia (livros comuns e páginas de pesquisa); aba Ciência na construção com a estante de pesquisa improvisada (livros + página liberam projetos); Fogão (assa mais rápido, gasta energia da rede da vila) e Boneco de treinamento improvisado (treina Ataque até o nível 15).

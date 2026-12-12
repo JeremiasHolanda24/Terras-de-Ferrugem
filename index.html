@@ -822,6 +822,7 @@ const BUILDINGS = [
   {key:'house', label:'Casa dos moradores', x:12, z:12, w:9, d:8, s:-1, wall:0xb89268, roofColor:0x82452f, cloth:0xa6563a, beds:3, rent:0, resident:true, style:'hip', chim:[[-2.5,1.5,1.9]]},
   {key:'posto', label:'Posto da Guarda', x:-26.5, z:24, w:11, d:9, s:-1, wall:0x80858c, roofColor:0x38495a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, dummies:[[-3.2,1.7],[-.6,1.7]]},
   {key:'baterias', label:'Banco de Baterias', x:13, z:28, w:10, d:8, s:-1, wall:0x8c9096, roofColor:0x4a525a, cloth:0x5aa06a, beds:0, rent:0, style:'saw', vents:true},
+  {key:'biblioteca', label:'Biblioteca', x:13, z:-26, w:12, d:8, s:1, wall:0x8f6f55, roofColor:0x4a3a58, cloth:0x7a5aa0, beds:0, rent:0, style:'gable', chim:[[3,-1,1.8]]},
   {key:'deposito', label:'Depósito da Vila', x:-12, z:-26, w:10, d:7, s:1, wall:0x6f6962, roofColor:0x3d3a38, cloth:0xc9a34a, beds:0, rent:0, style:'fort'},
   {key:'inn', label:'Pousada', x:27, z:12, w:14, d:9, s:-1, wall:0xa88a64, roofColor:0x4a3a52, cloth:0x6a5aa0, beds:5, rent:18, style:'gable', chim:[[4,-1.5,2]]}
 ];
@@ -1009,7 +1010,7 @@ function houseKit(emit, o){
     for (let i=0;i<3;i++) emit(box(.12,1.7,.3,i%2?WOOD:0x7a5636, hw+.34, .8, -hd+1+i*.36, 0,0,.18));
   }
 }
-const LOOKS_OF = {mochilas:'barraco', armaduras:'barro', armas:'barro', bar:'cupula', casa2:'barraco', home:'barro', house:'cupula', posto:'torre', baterias:'industrial', deposito:'cupula', inn:'barro'};
+const LOOKS_OF = {mochilas:'barraco', armaduras:'barro', armas:'barro', bar:'cupula', casa2:'barraco', home:'barro', house:'cupula', posto:'torre', baterias:'industrial', deposito:'cupula', inn:'barro', biblioteca:'barro'};
 const FOGMAT = new THREE.MeshBasicMaterial({map:(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0,0,0,64); gr.addColorStop(0,'#1a130e'); gr.addColorStop(.5,'#2a1f17'); gr.addColorStop(1,'#120d09'); g.fillStyle = gr; g.fillRect(0,0,64,64);
   for (let i=0;i<70;i++){ g.fillStyle = 'rgba(70,55,42,'+(Math.random()*.16)+')'; g.beginPath(); g.arc(Math.random()*64,Math.random()*64,3+Math.random()*9,0,6.283); g.fill(); }
@@ -1086,14 +1087,15 @@ const place = (key,lx,keeper,role,color,skin) => {
   return {key, x:at.x, z:at.z, face:b.s>0?Math.PI:0, keeper, role, npc:{...bw(b,lx,-b.d/2+1.15), key, face:b.s>0?0:Math.PI}, look:{name:keeper,color,skin,armor:0,helm:0,team:'npc'}};
 };
 for (const k of ['armas','armaduras','mochilas']) counter(bld(k),-1.5,5);
-counter(bld('bar'),-1.5,4);
+counter(bld('bar'),-1.5,4); counter(bld('biblioteca'),-1.5,4);
 counter(bld('posto'),-3,3);
 const PLACES = {
   armas: place('armas',-1.5,'Mestre Ferraz','Armeiro',0xb4492f,0x8a5a3c),
   armaduras: place('armaduras',-1.5,'Dona Cida','Armeira',0x7a8a96,0xb87a52),
   mochilas: place('mochilas',-1.5,'Tia Nena','Mochileira',0x4f8a5a,0xe0ac82),
   bar: place('bar',-1.5,'Seu Barnabé','Taverneiro',0x4f6b52,0xe0ac82),
-  posto: place('posto',-3,'Sargento Brás','Sargento da Guarda',0x3f566a,0xb87a52)
+  posto: place('posto',-3,'Sargento Brás','Sargento da Guarda',0x3f566a,0xb87a52),
+  biblioteca: place('biblioteca',-1.5,'Dona Lívia','Bibliotecária',0x6a4a8a,0xe0ac82)
 };
 table(bld('bar'),-3.7,1.3); table(bld('bar'),2,1.3); table(bld('bar'),2.1,-2.4);
 table(bld('home'),-2.4,.2); table(bld('house'),-2.4,.2); table(bld('casa2'),-2.4,.2);
@@ -1117,7 +1119,11 @@ const decor = {
     blockRect(p.x,p.z,1.7,1.0,0);
   }
 };
+const BOOKC = [0x8a3b2e,0x3d6f8f,0x4f6f45,0xc9a24a,0x6a4a8a];
+decor.shelf = p => { put(cube(.5,2.3,1.9,0x4a301f,p.x,1.15,p.z)); for (let r=0;r<3;r++) for (let i=0;i<6;i++) put(cube(.34,.5,.2,BOOKC[(i+r*2)%5],p.x+.04,.6+r*.7,p.z-.85+i*.3)); blockRect(p.x,p.z,.7,2.1,0); };
+decor.cabinet = p => { put(cube(1.2,1.6,.7,0x5a3b22,p.x,.8,p.z)); put(cube(1.25,.1,.75,0x35241a,p.x,1.65,p.z)); for (const q of [-.28,.28]) for (const z of [-.37,.37]) put(cube(.5,.5,.04,0xe9dfc6,p.x+q,1.0,p.z+z)); blockRect(p.x,p.z,1.3,.8,0); };
 const SHOP_DECOR = {
+  biblioteca:[['shelf',-5.4,.4],['shelf',-5.4,2.4],['shelf',5.4,.4],['shelf',5.4,2.4],['cabinet',3.0,-3.1],['cabinet',4.4,-3.1],['cabinet',-4.8,-3.1]],
   armas:[['rack',-5.2,-1.2],['rack',-5.2,2.3],['crate',2.8,-.4]],
   armaduras:[['dummy',-4.9,1.2],['dummy',-4.9,3.1],['dummy',2.9,-.2]],
   mochilas:[['bags',-4.7,1.4],['bags',-4.7,3.2],['bags',3.0,-.2]],
@@ -1428,7 +1434,7 @@ const poolMesh = new THREE.Mesh(poolGeo(LIGHT.pools), poolMat); poolMesh.renderO
 const SIGN_DEF = {
   armas:['Armas','espadas'], armaduras:['Armaduras','elmo'], mochilas:['Mochilas','mochila'], bar:['Bar','caneca'],
   posto:['Posto da Guarda','escudo'], deposito:['Depósito','moedas'], baterias:['Baterias','bateria'], inn:['Pousada','cama'],
-  cforja:['Forja','espadas'], cmercado:['Empório','mochila'], cposto:['Guarda','escudo'], cpousada:['Pousada','cama']
+  biblioteca:['Biblioteca','livro'], cforja:['Forja','espadas'], cmercado:['Empório','mochila'], cposto:['Guarda','escudo'], cpousada:['Pousada','cama']
 };
 const SIGNED = new Set(Object.keys(SIGN_DEF));
 function signIcon(g,kind,cx,cy,r){
@@ -1446,6 +1452,9 @@ function signIcon(g,kind,cx,cy,r){
     g.fillStyle = '#3d6f47'; g.beginPath(); g.roundRect ? g.roundRect(-r*.7,-r*.7,r*1.4,r*.7,16) : g.rect(-r*.7,-r*.7,r*1.4,r*.7); g.fill(); g.stroke();
     g.fillStyle = '#c9a24a'; g.fillRect(-7,-r*.1,14,16); g.strokeRect(-7,-r*.1,14,16);
     g.fillStyle = '#6b4a2c'; g.fillRect(-r*.55,r*.2,r*.4,r*.5); g.strokeRect(-r*.55,r*.2,r*.4,r*.5); g.fillRect(r*.15,r*.2,r*.4,r*.5); g.strokeRect(r*.15,r*.2,r*.4,r*.5);
+  } else if (kind === 'livro'){
+    poly([[-r*.8,-r*.7],[0,-r*.55],[0,r*.8],[-r*.8,r*.95]],'#8a3b2e'); poly([[0,-r*.55],[r*.8,-r*.7],[r*.8,r*.95],[0,r*.8]],'#b4552f');
+    g.strokeStyle = '#f0e6c8'; g.lineWidth = 4; for (let i=0;i<3;i++){ g.beginPath(); g.moveTo(-r*.55,-r*.25+i*r*.35); g.lineTo(-r*.15,-r*.12+i*r*.35); g.stroke(); }
   } else if (kind === 'caneca'){
     poly([[-r*.6,-r*.55],[r*.4,-r*.55],[r*.34,r*.85],[-r*.54,r*.85]],'#d9a441'); g.fillStyle = '#f4efe0';
     for (const [x,y,w] of [[-r*.45,-r*.7,r*.5],[-r*.05,-r*.82,r*.5],[r*.2,-r*.64,r*.4]]){ g.beginPath(); g.ellipse(x,y,w*.6,r*.26,0,0,6.283); g.fill(); g.stroke(); }
@@ -2341,6 +2350,9 @@ const ITEMS = {
   ensopado:{name:'Ensopado do Barnabé', cat:'comida', w:2, price:34, food:80, hp:12, stack:3},
   saco:{name:'Saco de dormir', cat:'ferramenta', w:3, price:35, sell:14, stack:2, desc:'Para montar um abrigo simples fora das vilas (aba Construir). Cura menos que uma cama.'},
   carneassada:{name:'Carne assada', cat:'comida', w:1, price:20, sell:12, food:60, stack:5, desc:'Assada na fogueira. Mais nutritiva que a crua.'},
+  livro:{name:'Livro comum', cat:'livro', w:1, price:30, sell:12, stack:6, desc:'Histórias e anotações de quem passou por aqui. Servem de base para pesquisas na estante de pesquisa.'},
+  pgcul:{name:'Página de culinária', cat:'pagina', w:.1, price:120, sell:50, stack:1, desc:'Esquema de um fogão a energia. Necessária para pesquisar o Fogão.'},
+  pgtre:{name:'Página de treino', cat:'pagina', w:.1, price:90, sell:40, stack:1, desc:'Esboço de um boneco de treino. Necessária para pesquisar o Boneco de treinamento improvisado.'},
   material:{name:'Material de construção', cat:'material', w:2, price:16, sell:8, stack:5, desc:'Tábuas, pregos e cordas. Vêm de desmontar construções.'},
   trapo:{name:'Pano limpo', cat:'cura', w:1, price:10, hp:14, stack:5},
   pomada:{name:'Pomada de ervas', cat:'cura', w:1, price:22, hp:25, stack:3},
@@ -2401,6 +2413,7 @@ const STOCK = {
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1},
   mochilas:{saco:2,material:6,k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
   bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
+  biblioteca:{livro:8,pgcul:1,pgtre:1},
   cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1},
   cmercado:{saco:2,material:6,k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
   cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
@@ -2413,8 +2426,8 @@ function freshStock(){
   return st;
 }
 // como no Kenshi: cada comerciante só compra o que vende e tem um caixa limitado
-const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida','ferramenta'], bar:['comida','cura']};
-const CASH = {armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmercado:800, cpousada:300};
+const BUYS = {armas:['arma','minério'], armaduras:['armadura','minério'], mochilas:['mochila','cura','comida','ferramenta'], bar:['comida','cura'], biblioteca:['livro','pagina']};
+const CASH = {biblioteca:400, armas:700, armaduras:700, mochilas:500, bar:250, cforja:1100, cmercado:800, cpousada:300};
 // Pedralva tem preços próprios: paga bem pelo minério e pelas armas que ele mesmo forja, mas comida e curativo vêm de longe
 const PRICEX = {cforja:{arma:.85, armadura:.9, 'minério':1.4}, cmercado:{comida:1.5, cura:1.35, mochila:.88}, cpousada:{comida:1.25, cura:1.25}};
 const mulOf = (place,id) => (PRICEX[place] && PRICEX[place][ITEMS[id].cat]) || 1;
@@ -2490,7 +2503,7 @@ function healBy(u,amount){
 
 /* ================= Estado do jogo ================= */
 const SAVE = 'ferrugem-save-v1';
-const G = {farT:0, alertT:0, money:150, time:.3, day:1, speed:1, running:false, boss:false, hudT:0, saveT:0, stock:freshStock(), cash:{...CASH}, candidates:[null,null,null], owned:false, cityKnown:false, floorView:'auto', gait:'walk', pace:0};
+const G = {unlocked:{}, farT:0, alertT:0, money:150, time:.3, day:1, speed:1, running:false, boss:false, hudT:0, saveT:0, stock:freshStock(), cash:{...CASH}, candidates:[null,null,null], owned:false, cityKnown:false, floorView:'auto', gait:'walk', pace:0};
 const selected = new Set();
 
 function log(text, color){
@@ -3155,6 +3168,16 @@ function act(u,dt){
     const at = lieAt(k); u.pose = 'sleep'; u.bed = k.id; u.x = at.x; u.z = at.z; u.face = at.face; u.slept = 0; return;
   }
   if (o.type === 'work') return workOrder(u,o,dt,finish);
+  if (o.type === 'practice'){   // boneco improvisado: treina Ataque até o nível limite
+    const b = BUILT.find(k => k.id === o.id); if (!b || b.kind !== 'boneco' || b.site) return finish();
+    if ((u.atk || 0) >= PRACTICE_CAP){ log(u.name+' já aprendeu tudo que esse boneco ensina.'); return finish(); }
+    const t = b.floor ? {x:b.x, z:b.z, floor:1, b:'home'} : b;
+    const here = b.floor ? (u.floor === 1 && u.b === 'home') : !u.floor;
+    if (!here || dist(u,b) > 1.7){ walk(u,t,1.3,dt); if (u.stuck){ log(u.name+' não consegue chegar ao boneco.', BAD); finish(); } return; }
+    u.path = []; u.face = Math.atan2(b.x-u.x, b.z-u.z); u.act = 'treinando';
+    if (u.cd <= 0){ u.cd = 1.2*WEAPONS[u.weapon].cd; u.swing = 1; gain(u,'atk',.12); SFX.play('hit', b.x, b.z); }
+    return;
+  }
   if (o.type === 'rest'){   // dormir num saco de dormir (acampamento)
     const b = BUILT.find(k => k.id === o.id); if (!b || !SLEEPERS.includes(b.kind) || b.site) return finish();
     const other = b.user && b.user !== u.id && byId(b.user); if (other && other.pose === 'sleep'){ log('Esse saco de dormir está ocupado.'); return finish(); }
@@ -3194,7 +3217,7 @@ function powerTick(dt){
   PW.t += dt;
   PW.wind = clamp(.55 + .3*Math.sin(PW.t/48+PW.ph) + .15*Math.sin(PW.t/13+PW.ph*2.3), .05, 1);
   LIGHT.want = clamp((.62-daylight())/.4, 0, 1);
-  const w = Math.pow(PW.wind,1.5); let prod = 0, need = LIGHT.count*.09*LIGHT.want, bank = null; const mk = [];
+  const w = Math.pow(PW.wind,1.5); let prod = 0, need = LIGHT.count*.09*LIGHT.want + (typeof BUILT === 'undefined' ? 0 : stoveLoad()), bank = null; const mk = [];
   for (const m of MACH){
     const k = m.T.kind;
     if (k === 'gen'){ m.out = m.T.kw*w; prod += m.out; }
@@ -3562,7 +3585,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({books:b.books||0,res:b.res||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3649,17 +3672,18 @@ function start(data, slot, draft){
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = ''; BP.open = false; cancelBuild(); paintBuildBar(); clearBuilt(); G.furnGone = data && Array.isArray(data.furnGone) ? data.furnGone.slice() : []; spawnOrigFurn(); BEDS.forEach(k => { k.gone = false; if (k.grp) k.grp.visible = true; });
   G.slot = slot || G.slot || 1;
   for (const k in FAC) FAC[k].rep = (k === 'bandidos' || k === 'feras') ? -100 : 0;
-  Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, liveSaved:null, floorView:'auto', gait:'walk', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
+  Object.assign(G, {unlocked:{}, money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, liveSaved:null, floorView:'auto', gait:'walk', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
   PW.batt = 30; MACH.forEach(m => { m.inv = {}; m.prog = 0; m.n = 0; m.own = {}; if (m.T.kind === 'vault') stockVault(m); });
   crates.forEach(k => { k.open = 0; k.mesh.scale.set(1,1,1); });
   if (data){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
-    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor); if (d.inv) nb.inv = d.inv; } });
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor); if (d.inv) nb.inv = d.inv; if (d.books) nb.books = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; } });
     BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
+    G.unlocked = data.unlocked && typeof data.unlocked === 'object' ? data.unlocked : {};
     if (typeof data.batt === 'number') PW.batt = clamp(data.batt, 0, MT.bank.kwh);
     const oldMach = Array.isArray(data.mach) && data.mach.length < MACH.length;
     if (Array.isArray(data.mach)) data.mach.forEach((d,i) => { const m = MACH[i]; if (m && d){ m.inv = d.inv || {}; m.prog = d.prog || 0; m.n = d.n || 0; m.own = d.own || {}; if (typeof d.money === 'number') m.money = d.money; } });
@@ -3732,6 +3756,9 @@ Object.assign(ICON, {
   queijo: `<path d="M6 30L36 10l7 14v12L8 40z" fill="#e8c455" ${S}/><path d="M6 30l37-6" stroke="#14100c" stroke-width="2"/><circle cx="18" cy="34" r="3" fill="#a8842c"/><circle cx="32" cy="31" r="2.4" fill="#a8842c"/><circle cx="29" cy="20" r="2" fill="#a8842c"/>`,
   carne: `<path d="M9 31C5 21 15 9 27 10s17 10 12 18-12 3-16 9-11 4-14-6z" fill="#8a3b2e" ${S}/><path d="M16 24c5-7 12-8 18-5M17 31c4-5 9-3 13-8" fill="none" stroke="#d98d72" stroke-width="2.5"/>`,
   ensopado: `<path d="M6 24h36c0 11-8 18-18 18S6 35 6 24z" fill="#7b5436" ${S}/><ellipse cx="24" cy="24" rx="18" ry="5" fill="#c9682f" ${S}/><circle cx="19" cy="24" r="2.4" fill="#e8c455"/><circle cx="29" cy="25" r="2.4" fill="#6f9a46"/><path d="M18 16c-4-4 3-6 0-10M30 16c-4-4 3-6 0-10" fill="none" stroke="#cfc8b8" stroke-width="2.5"/>`,
+  livro: `<path d="M6 12l18 4v26L6 38z" fill="#8a3b2e" ${S}/><path d="M42 12l-18 4v26l18-4z" fill="#b4552f" ${S}/><path d="M11 20l9 2M11 26l9 2M29 22l9-2M29 28l9-2" stroke="#f0e6c8" stroke-width="2"/>`,
+  pgcul: `<path d="M10 6h22l8 8v28H10z" fill="#e9dfc6" ${S}/><path d="M32 6v8h8" fill="none" ${S}/><circle cx="25" cy="28" r="7" fill="#e8892e"/><path d="M16 38h18" stroke="#5a4a32" stroke-width="3"/>`,
+  pgtre: `<path d="M10 6h22l8 8v28H10z" fill="#e9dfc6" ${S}/><path d="M32 6v8h8" fill="none" ${S}/><path d="M18 36V20M18 22h12M24 16a4 4 0 1 0 .1 0" stroke="#5a4a32" stroke-width="3" fill="none"/>`,
   gazua: `<path d="M8 38L30 16" stroke="#9aa3aa" stroke-width="4" stroke-linecap="round"/><path d="M30 16l6-6 4 4-6 6z" fill="#c9d0d5" ${S}/><path d="M12 40l6-10M8 36l10-6" stroke="#6b737a" stroke-width="3" stroke-linecap="round"/>`,
   saco: `<rect x="5" y="17" width="38" height="16" rx="8" fill="#8a7a56" ${S}/><rect x="7" y="20" width="10" height="10" rx="5" fill="#d9c79a"/><path d="M22 18v14M30 18v14" stroke="#5a4a32" stroke-width="2"/>`,
   material: `<path d="M6 30l20-8 16 6-20 9z" fill="#a8763f" ${S}/><path d="M8 22l20-8 14 5-20 8z" fill="#c08a4c" ${S}/><path d="M12 36l-4-6M40 28l2 6" stroke="#5a4a32" stroke-width="3"/><path d="M14 18l22 10" stroke="#d8d2c0" stroke-width="2"/>`,
@@ -4020,7 +4047,7 @@ function draw(){
       + `<p class="speech">${ui.say}</p><div class="replies">`
       + (isPost(ui.place) ? squad().filter(o => o.jailed != null && !!(CELLS[o.jailed]||{}).city === (ui.place === 'cposto')).map(o => btn('bail-'+o.id,'Pagar a fiança de '+o.name+' ('+bailOf(o)+' moedas; solto no dia '+o.jailUntil+').', G.money >= bailOf(o))).join('') + btn('law', ui.place === 'cposto' ? 'Quais são as regras de Pedralva?' : 'Quais são as regras da vila?') : btn('go-trade', TALKBUY[ui.place]))
       + (ui.place==='bar' ? btn('go-recruit','Quem está procurando trabalho?') : '')
-      + (isPost(ui.place) ? '' : btn('rentbed','Quero uma cama no andar de cima ('+b.rent+' moedas).')) + btn('rumor','Ouviu alguma novidade?')
+      + (isPost(ui.place) || !b.beds ? '' : btn('rentbed','Quero uma cama no andar de cima ('+b.rent+' moedas).')) + btn('rumor','Ouviu alguma novidade?')
       + (isPost(ui.place) ? '' : btn('hit','Agredir '+p.keeper, true, 'class="danger"')) + btn('close','Até mais.') + '</div>');
   } else if (view === 'uchat'){
     const t = byId(ui.cu); if (!t || t.dead) return closeModal();
@@ -4038,7 +4065,7 @@ function draw(){
     const list = nearPlace(ui.place); let u = list.find(o => o.id === ui.who) || list[0]; if (!u) return closeModal(); ui.who = u.id;
     const stock = G.stock[ui.place];
     const goods = Object.keys(ITEMS).filter(id => stock[id] > 0 && (ui.cat === 'tudo' || ITEMS[id].cat === ui.cat)).map(id => ({id, n:stock[id]}));
-    const cats = ui.place === 'cforja' ? [['tudo','Tudo'],['arma','Armas'],['armadura','Armaduras']] : ui.place === 'mochilas' || ui.place === 'cmercado' ? [['tudo','Tudo'],['mochila','Mochilas'],['cura','Cura'],['comida','Comida']] : ui.place === 'bar' || ui.place === 'cpousada' ? [['tudo','Tudo'],['comida','Comida'],['cura','Cura']] : [];
+    const cats = ui.place === 'cforja' ? [['tudo','Tudo'],['arma','Armas'],['armadura','Armaduras']] : ui.place === 'mochilas' || ui.place === 'cmercado' ? [['tudo','Tudo'],['mochila','Mochilas'],['cura','Cura'],['comida','Comida']] : ui.place === 'biblioteca' ? [['tudo','Tudo'],['livro','Livros'],['pagina','Páginas']] : ui.place === 'bar' || ui.place === 'cpousada' ? [['tudo','Tudo'],['comida','Comida'],['cura','Cura']] : [];
     const oreValue = list.reduce((s,o) => s + count(o,'ferro')*sellOf(ui.place,'ferro') + count(o,'cobre')*sellOf(ui.place,'cobre'), 0);
     let buttons = '';
     if (ui.pick){
@@ -4051,7 +4078,7 @@ function draw(){
     showWin(head(SHOPNAME[ui.place], p.keeper+' · seu dinheiro: '+G.money+' moedas', portrait(p.look)) + tabs(list)
       + `<div class="trade"><section><h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), id => '+'+sellOf(ui.place,id), 6, null, u)}</section>`
       + `<section><h3><span>Mercadoria</span><span>preço</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => priceOf(ui.place,id))}</section></div>`
-      + `<div class="foot">${info(buttons)}<div class="actions">${!['bar','cpousada'].includes(ui.place) ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
+      + `<div class="foot">${info(buttons)}<div class="actions">${!['bar','cpousada','biblioteca'].includes(ui.place) ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
     const t = byId(ui.npc); if (!t || t.dead) return closeModal();
     const P = npcParts(t);
@@ -4105,12 +4132,13 @@ function draw(){
   $('card').scrollTop = old;
 }
 
-const SHOPNAME = {armas:'Loja de armas', armaduras:'Loja de armaduras', mochilas:'Loja de mochilas', bar:'Cozinha do bar'};
-const TALKBUY = {armas:'Quero ver as armas.', armaduras:'Quero ver as armaduras.', mochilas:'Quero ver mochilas e suprimentos.', bar:'Quero comprar comida.'};
+const SHOPNAME = {armas:'Loja de armas', armaduras:'Loja de armaduras', mochilas:'Loja de mochilas', bar:'Cozinha do bar', biblioteca:'Biblioteca'};
+const TALKBUY = {armas:'Quero ver as armas.', armaduras:'Quero ver as armaduras.', mochilas:'Quero ver mochilas e suprimentos.', bar:'Quero comprar comida.', biblioteca:'Quero ver os livros e as páginas de pesquisa.'};
 const GREET = {posto:['Aqui a lei é simples: não mexa no que é da vila.','Veio pagar fiança ou só passar o tempo?','Os guardas têm olhos em toda a vila.'], armas:['Aço bom não é barato. O que vai ser?','Se vai brigar, brigue com uma arma decente.','Minério eu compro. Reclamação eu não aceito.'],
   armaduras:['Um couro bem curtido salva mais gente que qualquer espada.','Pesada demais cansa. Leve demais não protege.','Prove o que quiser, mas não rasgue.'],
   mochilas:['Quem carrega pouco anda longe. Quem carrega demais não anda.','Mochila boa é metade da viagem.','Curativo, ração e bolsa: é tudo comigo.'],
   bar:['Senta. Aqui ninguém pergunta de onde você veio.','Tem gente sem rumo no canto. Talvez sirva para você.','Se for brigar, brigue lá fora.']};
+GREET.biblioteca = ['Silêncio, por favor. Aqui se compra conhecimento.','Livros comuns servem de base para qualquer pesquisa. As páginas guardadas nos armários liberam coisas novas.','Quem sabe construir sobrevive no deserto.'];
 Object.assign(SHOPNAME, {cforja:'Forja de Pedralva', cmercado:'Empório de Pedralva', cpousada:'Cozinha da pousada'});
 Object.assign(TALKBUY, {cforja:'Quero ver armas e armaduras.', cmercado:'Quero mochilas e suprimentos.', cpousada:'Quero comprar comida.'});
 Object.assign(GREET, {
@@ -4401,16 +4429,30 @@ const BUILD_DEFS = {
   saco:{tab:'camp', name:'Saco de dormir', t:9, need:{saco:1}, desc:'Uma pessoa dorme no chão. Cura bem devagar (0,35 por segundo; as camas da vila curam de 0,8 a 1,5), um pouco mais perto de uma fogueira. Gasta 1 item Saco de dormir da mochila; ao desmontar, ele volta. Também vale no 2º andar da sua casa.'},
   cama:{tab:'camp', name:'Cama improvisada', t:14, need:{material:3, trapo:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano limpo. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'},
   mesa:{tab:'furn', name:'Mesa', t:8, need:{material:3}, drop:{material:3}, desc:'Mesa de madeira para a sua casa ou o acampamento. Ao desmontar, volta o material. Dá para desmontar também a mesa que já vem na sua casa.'},
-  cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'}
+  cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'},
+  estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma página de pesquisa (da biblioteca) e alguns livros. Segure nela para usar.'},
+  fogao:{tab:'sci', name:'Fogão', t:12, need:{material:5}, drop:{material:3}, lock:'fogao', desc:'Assa carne bem mais rápido que a fogueira, mas gasta energia da rede da vila (só funciona dentro dela, como na sua casa). Precisa ser pesquisado.'},
+  boneco:{tab:'sci', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, trapo:2}, drop:{material:2, trapo:1}, lock:'boneco', desc:'Boneco para treinar o Ataque até o nível 15 (acima disso não ensina mais). Precisa ser pesquisado.'}
 };
 const SLEEPERS = ['saco','cama'];
-const BHIT = {mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
-const TABS = [['camp','Acampamento'],['furn','Móveis']];
+const BHIT = {estante:[1.0,.9,.05], fogao:[.6,.7,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const TABS = [['camp','Acampamento'],['furn','Móveis'],['sci','Ciência']];
+const GROUND_ONLY = ['fogueira','fogao'];
+const RESEARCH = {
+  fogao:{name:'Fogão', books:4, page:'pgcul', t:60},
+  boneco:{name:'Boneco de treinamento', books:3, page:'pgtre', t:45}
+};
+const PRACTICE_CAP = 15;   // o boneco improvisado só ensina até esse nível de Ataque
+const isLocked = k => !!BUILD_DEFS[k].lock && !(G.unlocked || {})[BUILD_DEFS[k].lock];
 const needTxt = k => Object.entries(BUILD_DEFS[k].need).map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(' + ');
 const have = id => squad().reduce((n,o) => n+count(o,id),0);
 const needOk = k => Object.entries(BUILD_DEFS[k].need).every(([id,n]) => have(id) >= n);
 const needTake = k => { for (const [id,n] of Object.entries(BUILD_DEFS[k].need)){ let l = n; for (const o of squad()){ l -= take(o,id,l); if (l <= 0) break; } } };
+const BOOKC2 = null;
 const BUILD_SVG = {
+  estante:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" fill="#6a4a2c"/><path d="M8 18h32M8 30h32" stroke="#35241a" stroke-width="3"/><path d="M12 8v8M17 9v7M22 8v8M27 10v6M12 20v8M18 21v7M24 20v8M13 32v8M19 33v7M26 32v8" stroke="#d9c79a" stroke-width="3"/></svg>',
+  fogao:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="26" rx="2" fill="#5a6168"/><circle cx="18" cy="21" r="4" fill="#2c2f33"/><circle cx="30" cy="21" r="4" fill="#2c2f33"/><rect x="14" y="28" width="20" height="9" rx="1" fill="#2c2f33"/><path d="M12 10h8M28 10h8" stroke="#9aa3aa" stroke-width="3"/></svg>',
+  boneco:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="22" y="14" width="4" height="26" fill="#35241a"/><rect x="12" y="18" width="24" height="12" fill="#8a97a0"/><rect x="17" y="6" width="14" height="11" fill="#b4bec6"/><rect x="12" y="38" width="24" height="4" fill="#4a301f"/></svg>',
   mesa:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="16" width="36" height="7" rx="1" fill="#8a5f38"/><path d="M10 23v17M38 23v17" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/></svg>',
   cadeira:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="6" width="6" height="20" fill="#6a4a2c"/><rect x="13" y="24" width="24" height="6" fill="#8a5f38"/><path d="M15 30v12M35 30v12" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/></svg>',
   cama:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="22" width="38" height="12" rx="2" fill="#6a4a2c"/><rect x="8" y="16" width="32" height="10" rx="3" fill="#cdbf94"/><rect x="8" y="14" width="11" height="8" rx="3" fill="#f0e8d0"/><path d="M7 34v8M41 34v8" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/></svg>',
@@ -4430,6 +4472,13 @@ function buildMesh(kind){
     c1.position.y = .6; c2.position.y = .5; fl.add(c1,c2); g.add(fl); g.userData.flame = fl;
     const gl = new THREE.Mesh(new THREE.CircleGeometry(3.2,24), new THREE.MeshBasicMaterial({color:0xff9a3c, transparent:true, opacity:.16, depthWrite:false, blending:THREE.AdditiveBlending}));
     gl.rotation.x = -Math.PI/2; gl.position.y = .06; g.add(gl); g.userData.glow = gl;
+  } else if (kind === 'estante'){
+    box(.5,2.0,1.9,0x4a301f,0,1.0,0); for (let r=0;r<3;r++) for (let i=0;i<6;i++) box(.34,.45,.2,BOOKC[(i+r*2)%5],.04,.5+r*.62,-.85+i*.3);
+  } else if (kind === 'fogao'){
+    box(1.0,.9,1.0,0x5a6168,0,.45,0); box(.9,.06,.9,0x2c2f33,0,.93,0); box(.22,.04,.22,0x111315,-.22,.97,-.2); box(.22,.04,.22,0x111315,.22,.97,.2); box(.6,.5,.04,0x2c2f33,0,.45,.51); box(.25,.9,.25,0x3a3f44,-.3,1.4,-.35);
+    const fl = new THREE.Group(), c1 = new THREE.Mesh(new THREE.ConeGeometry(.16,.4,6), cm(0xff8a24,0xff8a24,1)); c1.position.y = 1.15; c1.position.x = -.22; c1.position.z = -.2; fl.add(c1); g.add(fl); g.userData.flame = fl;
+  } else if (kind === 'boneco'){
+    box(.2,1.5,.2,0x35241a,0,.75,0); box(.8,.7,.5,0x6b747a,0,1.5,0); box(.45,.42,.42,0x8a97a0,0,2.0,0); box(.9,.12,.9,0x4a301f,0,.06,0);
   } else if (kind === 'mesa'){
     box(1.3,.12,1.3,0x6b4a2c,0,.95,0); box(.25,.9,.25,0x35241a,0,.45,0); box(.2,.28,.2,0xc9a45a,.3,1.15,-.15); box(.45,.06,.45,0xd9ceb4,-.2,1.04,.2);
   } else if (kind === 'cadeira'){
@@ -4442,8 +4491,16 @@ function buildMesh(kind){
   }
   return g;
 }
-const campTick = dt => { for (const b of BUILT) if (b.kind === 'fogueira' && !b.site && b.inv && b.inv.carnecrua){
-  b.cook = (b.cook || 0) + dt; if (b.cook >= 25){ b.cook = 0; b.inv.carnecrua--; if (!b.inv.carnecrua) delete b.inv.carnecrua; b.inv.carneassada = (b.inv.carneassada || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Uma carne ficou assada na fogueira.', GOOD); } } };
+const COOK = {fogueira:25, fogao:8};   // segundos por carne
+const stoveOn = b => Math.abs(b.x) < WR+3 && Math.abs(b.z) < WR+3;   // dentro da rede de energia da vila
+const stoveLoad = () => BUILT.reduce((n,b) => n + (b.kind === 'fogao' && !b.site && b.inv && b.inv.carnecrua && stoveOn(b) ? .5 : 0), 0);
+const campTick = dt => { for (const b of BUILT){ if (b.site) continue;
+  if (COOK[b.kind] && b.inv && b.inv.carnecrua){
+    b.cook = (b.cook || 0) + dt*(b.kind === 'fogao' ? (stoveOn(b) ? PW.sat : 0) : 1);
+    if (b.cook >= COOK[b.kind]){ b.cook = 0; b.inv.carnecrua--; if (!b.inv.carnecrua) delete b.inv.carnecrua; b.inv.carneassada = (b.inv.carneassada || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Uma carne ficou assada no '+BUILD_DEFS[b.kind].name.toLowerCase()+'.', GOOD); }
+  }
+  if (b.kind === 'estante' && b.res){ b.res.t += dt; const R = RESEARCH[b.res.id];
+    if (b.res.t >= R.t){ G.unlocked[b.res.id] = 1; b.res = null; log('Pesquisa concluída: '+R.name+' liberado na aba Ciência.', GOOD); SFX.play('hit', b.x, b.z); } } } };
 const fireItems = b => Object.entries(b.inv || {}).filter(([,n]) => n > 0);
 const consOf = u => u.cons == null ? 3 : u.cons;
 const workTime = (u,base) => base / (.6 + consOf(u)*.04);   // nível alto = obra mais rápida
@@ -4455,7 +4512,7 @@ const gapOf = (a,b) => a === 'cadeira' || b === 'cadeira' ? (a === 'mesa' || b =
 function whyNot(x,z,floor,kind){
   if (floor){
     const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
-    if (kind === 'fogueira') return 'Fogueira só no térreo.';
+    if (GROUND_ONLY.includes(kind)) return 'Só no térreo.';
     if (BUILT.some(b => b.floor && Math.hypot(b.x-x,b.z-z) < gapOf(kind,b.kind)+(kind === 'cadeira' || b.kind === 'cadeira' ? 0 : .2))) return 'Perto demais de outra construção.';
     if (Math.abs(x-home.x) > home.w/2-.9 || Math.abs(z-home.z) > home.d/2-.9) return 'Perto demais da parede.';
     if (home.stairs.some(q => Math.hypot(q.x-x,q.z-z) < 2.2)) return 'Perto demais da escada.';
@@ -4468,7 +4525,7 @@ function whyNot(x,z,floor,kind){
   if (Math.abs(x) > H-3 || Math.abs(z) > H-3) return 'Fora do mapa.';
   let clear;
   if (kind === 'cadeira'){   // a cadeira pode encostar na mesa: testa sem o bloqueio das mesas
-    const ms = BUILT.filter(b => b.blk); ms.forEach(b => unblockTracked(b.blk)); clear = free(x,z) && room1(x,z); ms.forEach(b => { b.blk = blockTracked(b.x,b.z,1.3,1.3,.05); });
+    const ms = BUILT.filter(b => b.blk); ms.forEach(b => unblockTracked(b.blk)); clear = free(x,z) && room1(x,z); ms.forEach(b => { b.blk = blockFor(b); });
   } else clear = free(x,z) && room1(x,z);
   if (!clear) return 'Tem algo no caminho.';
   if (ores.some(o => Math.hypot(o.x-x,o.z-z) < 3.2)) return 'Perto demais de um veio.';
@@ -4486,8 +4543,10 @@ function blockTracked(x,z,w,d,pad){
   return {r, cs, cb};
 }
 function unblockTracked(t){ for (const k of t.cs){ const l = solids[k], i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) blocked[k] = 0; }
+const BLOCK = {mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9]};
+function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
-  if (b.kind === 'mesa' && !b.floor) b.blk = blockTracked(b.x,b.z,1.3,1.3,.05);
+  if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
   if (b.kind === 'cadeira'){ const home = bld('home'), inH = !!home && insideB(home,{x:b.x,z:b.z});
     b.seat = {id:SEATS.length, b:inH ? 'home' : null, x:b.x, z:b.z, face:b.face, npc:null, built:b.id, floor:b.floor, gone:false}; SEATS.push(b.seat); }
 }
@@ -4533,7 +4592,7 @@ function paintBuildBar(){
   const mats = ['material','trapo','saco'].map(id => ITEMS[id].name.split(' ')[0]+' '+have(id)).join(' · ');
   buildBar.hidden = false;
   buildBar.innerHTML = `<div class="bh">${TABS.map(([id,n]) => `<button class="btab${id === BP.tab ? ' on' : ''}" data-b="tab-${id}">${n}</button>`).join('')}<span class="sp"></span><small>${mats}</small><button data-b="x" aria-label="Fechar">✕</button></div>`
-    + `<div class="tiles">${Object.entries(BUILD_DEFS).filter(([k,d]) => d.tab === BP.tab).map(([k,d]) => `<button class="tile${sel === k ? ' on' : ''}${needOk(k) ? '' : ' no'}" data-b="pick-${k}" title="${d.name}">${BUILD_SVG[k]}<b>${d.name}</b><small>${Object.entries(d.need).map(([id,n]) => n+' '+ITEMS[id].name.split(' ')[0].toLowerCase()).join(' + ') || 'grátis'}</small></button>`).join('')}</div>`
+    + `<div class="tiles">${Object.entries(BUILD_DEFS).filter(([k,d]) => d.tab === BP.tab).map(([k,d]) => `<button class="tile${sel === k ? ' on' : ''}${needOk(k) && !isLocked(k) ? '' : ' no'}" data-b="pick-${k}" title="${d.name}">${BUILD_SVG[k]}<b>${d.short || d.name}</b><small>${isLocked(k) ? '🔒 pesquisar' : Object.entries(d.need).map(([id,n]) => n+' '+ITEMS[id].name.split(' ')[0].toLowerCase()).join(' + ') || 'grátis'}</small></button>`).join('')}</div>`
     + `<div class="bf"><small>${BUILD ? (why || 'Toque no mapa para posicionar. Q/E ou Girar gira; botão direito ou Esc cancela.') : info ? info.desc : 'Escolha um item para posicionar no mapa.'}</small>${BUILD ? `${BUILD.kind !== 'fogueira' ? '<button data-b="rot">Girar</button>' : ''}<button class="primary" data-b="ok"${why ? ' disabled' : ''}>Construir</button><button data-b="no">Cancelar</button>` : ''}</div>`;
 }
 const openBuildPanel = on => { BP.open = on === undefined ? !BP.open : on; if (!BP.open) cancelBuild(); paintBuildBar(); };
@@ -4549,7 +4608,7 @@ function moveGhost(x,z,floor){
 function startBuild(kind){
   cancelBuild();
   BUILD = {kind, ghost:buildMesh(kind), x:cam.tx, z:cam.tz, face:0, why:'', painted:0, floor:0}; scene.add(BUILD.ghost);
-  const u = chosen()[0]; if (u){ const a = u.face || 0; BUILD.x = u.x + Math.sin(a)*3; BUILD.z = u.z + Math.cos(a)*3; if (u.floor === 1 && u.b === 'home' && kind !== 'fogueira'){ BUILD.x = u.x; BUILD.z = u.z; BUILD.floor = 1; } }
+  const u = chosen()[0]; if (u){ const a = u.face || 0; BUILD.x = u.x + Math.sin(a)*3; BUILD.z = u.z + Math.cos(a)*3; if (u.floor === 1 && u.b === 'home' && !GROUND_ONLY.includes(kind)){ BUILD.x = u.x; BUILD.z = u.z; BUILD.floor = 1; } }
   moveGhost(BUILD.x, BUILD.z, BUILD.floor);
 }
 function cancelBuild(){ if (!BUILD) return; scene.remove(BUILD.ghost); BUILD = null; BP.hover = null; paintBuildBar(); }
@@ -4560,12 +4619,12 @@ function confirmBuild(){
   const w = chosen().filter(standing)[0] || squad().filter(standing).sort((a,b) => dist(a,site)-dist(b,site))[0];
   if (w){ order(w,{type:'work',w:'site',id:site.id}); log(w.name+' começa a montar: '+d.name+'.'); }
   const sx = x, sz = z, sf = BUILD.floor; cancelBuild(); hud(); save();
-  if (needOk(kind) && kind !== 'fogueira'){ startBuild(kind); BUILD.face = face; moveGhost(sx, sz, sf); }   // segue com o mesmo item na mão
+  if (needOk(kind) && kind !== 'fogueira' && !isLocked(kind)){ startBuild(kind); BUILD.face = face; moveGhost(sx, sz, sf); }   // segue com o mesmo item na mão
 }
 buildBar.addEventListener('click', e => { const b = e.target.closest('button[data-b]'); if (!b) return; const a = b.dataset.b;
   if (a === 'x') return openBuildPanel(false);
   if (a.startsWith('tab-')){ BP.tab = a.slice(4); return paintBuildBar(); }
-  if (a.startsWith('pick-')){ const k = a.slice(5); if (BUILD && BUILD.kind === k) return cancelBuild(); BP.hover = k; return startBuild(k); }
+  if (a.startsWith('pick-')){ const k = a.slice(5); if (BUILD && BUILD.kind === k) return cancelBuild(); BP.hover = k; if (isLocked(k)){ cancelBuild(); log(BUILD_DEFS[k].name+': pesquise na estante de pesquisa (aba Ciência).', BAD); return paintBuildBar(); } return startBuild(k); }
   if (!BUILD) return;
   if (a === 'ok') confirmBuild(); else if (a === 'no') cancelBuild(); else if (a === 'rot') rotateBuild(); });
 buildBar.addEventListener('pointerover', e => { const t = e.target.closest('.tile'); if (t && e.pointerType === 'mouse' && !BUILD){ BP.hover = t.dataset.b.slice(5); const f = buildBar.querySelector('.bf small'); if (f) f.textContent = BUILD_DEFS[BP.hover].desc; } });
@@ -4573,18 +4632,33 @@ function rotateBuild(){ if (BUILD && BUILD.kind !== 'fogueira'){ BUILD.face += M
 function buildAnim(now){
   const t = now/1000, hl = bld('home').level;
   for (const b of BUILT) if (b.floor) b.mesh.visible = hl === 1;
+  for (const b of BUILT) if (b.kind === 'fogao' && b.flame) b.flame.visible = !!(b.inv && b.inv.carnecrua && stoveOn(b) && PW.sat > .05);
   if (BUILD && BUILD.floor) BUILD.ghost.visible = hl === 1;
   for (const b of BUILT) if (b.flame){ const k = 1 + Math.sin(t*9+b.id)*.16 + Math.sin(t*14+b.id*2)*.1; b.flame.scale.set(1/k*.95+.05, k, 1/k*.95+.05); if (b.glow) b.glow.material.opacity = (isNight() ? .26 : .1) + Math.sin(t*7+b.id)*.03; }
   if (BUILD && BUILD.ghost.userData.flame) BUILD.ghost.userData.flame.scale.y = 1 + Math.sin(t*9)*.16;
+}
+function startResearch(b,id){
+  const R = RESEARCH[id], o = squad().find(q => count(q,R.page));
+  if ((b.books||0) < R.books || !o) return log('Faltam livros na estante ou a página de pesquisa.', BAD);
+  take(o,R.page,1); b.books -= R.books; b.res = {id, t:0}; log('Pesquisa iniciada: '+R.name+' ('+R.t+' s).');
 }
 function openCampMenu(b,x,y){
   umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = BUILD_DEFS[b.kind].name + (b.site ? ' (obra)' : '');
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
-  if (who && !b.site && b.kind === 'fogueira'){
+  if (who && !b.site && b.kind === 'estante'){
+    const have_ = squad().reduce((n,o) => n+count(o,'livro'),0), r = b.res;
+    add('Livros na estante: '+(b.books||0)+(r ? ' · pesquisando '+RESEARCH[r.id].name+' '+Math.round(r.t/RESEARCH[r.id].t*100)+'%' : ''), () => {}, true);
+    add('Colocar livros (tem '+have_+')', () => { let n = 0; for (const o of squad()){ const c = count(o,'livro'); if (c){ take(o,'livro',c); n += c; } } b.books = (b.books||0)+n; log(n+' livros guardados na estante.'); }, !have_);
+    if ((b.books||0) > 0 && !r) add('Retirar livros', () => { giveAny(who,'livro',b.books); b.books = 0; });
+    if (!r) for (const [id,R] of Object.entries(RESEARCH)) if (!G.unlocked[id]) add('Pesquisar: '+R.name+' ('+R.books+' livros + '+ITEMS[R.page].name.toLowerCase()+')', () => startResearch(b,id), (b.books||0) < R.books || !squad().some(o => count(o,R.page)));
+  }
+  if (who && !b.site && b.kind === 'boneco') add(who.atk >= PRACTICE_CAP ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Ataque · '+who.name, () => order(who,{type:'practice',id:b.id}), who.atk >= PRACTICE_CAP);
+  if (who && !b.site && (b.kind === 'fogueira' || b.kind === 'fogao')){
     const raw = squad().reduce((n,o) => n+count(o,'carnecrua'),0), its = fireItems(b), inFire = its.map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(', ');
-    add('Assar carne crua (tem '+raw+')', () => { const o = squad().find(q => count(q,'carnecrua')); if (!o) return; take(o,'carnecrua',1); b.inv = b.inv || {}; b.inv.carnecrua = (b.inv.carnecrua || 0) + 1; log('Carne crua posta na fogueira (assa em ~25 s).'); }, !raw);
-    if (its.length) add('Pegar da fogueira: '+inFire, () => { for (const [id,n] of its) giveAny(who,id,n); b.inv = {}; b.cook = 0; }, !who);
+    add('Assar carne crua (tem '+raw+')', () => { const o = squad().find(q => count(q,'carnecrua')); if (!o) return; take(o,'carnecrua',1); b.inv = b.inv || {}; b.inv.carnecrua = (b.inv.carnecrua || 0) + 1; log('Carne crua posta no '+BUILD_DEFS[b.kind].name.toLowerCase()+' (assa em ~'+COOK[b.kind]+' s).'); }, !raw || (b.kind === 'fogao' && !stoveOn(b)));
+    if (b.kind === 'fogao' && !stoveOn(b)) add('Sem energia: só funciona na rede da vila', () => {}, true);
+    if (its.length) add('Pegar daqui: '+inFire, () => { for (const [id,n] of its) giveAny(who,id,n); b.inv = {}; b.cook = 0; }, !who);
   }
   if (who && !b.site && b.kind === 'cadeira' && b.seat) add('Sentar · '+who.name, () => order(who,{type:'sit',seat:b.seat.id}));
   if (who && b.site) add('Continuar a obra · '+who.name, () => order(who,{type:'work',w:'site',id:b.id}));
@@ -4632,7 +4706,7 @@ function workOrder(u,o,dt,finish){
   gain(u,'cons',1.2); u.act = null;
   if (o.w === 'site'){ finishSite(b); log(u.name+' terminou: '+BUILD_DEFS[b.kind].name+'.', GOOD); SFX.play('hit', b.x, b.z); }
   else if (o.w === 'cancel'){ for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].need)) giveAny(u,id,n); removeBuilt(b); log('Obra cancelada.'); }
-  else if (o.w === 'unbuild'){ if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'trapo',1); } else if (BUILD_DEFS[b.kind].drop){ for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop)) giveAny(u,id,n); } else { for (const [id,n] of fireItems(b)) giveAny(u,id,n); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
+  else if (o.w === 'unbuild'){ if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'trapo',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.books) giveAny(u,'livro',b.books); if (b.res){ giveAny(u,RESEARCH[b.res.id].page,1); giveAny(u,'livro',RESEARCH[b.res.id].books); } } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
   else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'trapo',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
   else if (o.w === 'rebed'){ k.gone = false; if (k.grp) k.grp.visible = true; log(u.name+' montou a cama de novo.', GOOD); }
   finish(); u.act = null;
@@ -4647,7 +4721,7 @@ function status(u){
   if (u.climb) return 'Na escada';
   if (u.pose) return u.pose === 'sleep' ? 'Dormindo' : 'Sentado';
   const o = u.order; if (!o) return u.hunger <= 0 ? 'Faminto' : u.sick > 0 ? 'Com febre' : u.hold ? 'Em posição' : u.passive ? 'Passivo' : 'Parado';
-  return {move:'Andando',attack:'Lutando',mine:'Minerando',loot:'Saqueando',visit:'Indo conversar',sit:'Indo sentar',sleep:'Indo dormir',train:'Treinando',jail:'Prendendo'}[o.type] || 'Ocupado';
+  return {move:'Andando',attack:'Lutando',mine:'Minerando',loot:'Saqueando',visit:'Indo conversar',sit:'Indo sentar',sleep:'Indo dormir',train:'Treinando',practice:'Treinando',jail:'Prendendo'}[o.type] || 'Ocupado';
 }
 const setText = (el,t) => { if (el.textContent !== t) el.textContent = t; };
 const setHtml = (el,t) => { if (el._html !== t){ el._html = t; el.innerHTML = t; } };
@@ -4877,6 +4951,7 @@ function command(sx,sy,touch,additive){
     }
   }
   if (hit && hit.type==='camp' && hit.obj.kind === 'cadeira' && !hit.obj.site && hit.obj.seat){ order(list[0],{type:'sit',seat:hit.obj.seat.id}); return hud(); }
+  if (hit && hit.type==='camp' && hit.obj.kind === 'boneco' && !hit.obj.site){ order(list[0],{type:'practice',id:hit.obj.id}); return hud(); }
   if (hit && hit.type==='camp' && hit.obj.site){ order(list[0],{type:'work',w:'site',id:hit.obj.id}); return hud(); }
   if (hit && hit.type==='camp' && SLEEPERS.includes(hit.obj.kind)){ order(list[0],{type:'rest',id:hit.obj.id}); log(list[0].name+' vai dormir no saco de dormir.'); return hud(); }
   if (hit && hit.type==='ore'){ const i = ores.indexOf(hit.obj); list.forEach(u => order(u,{type:'mine',node:i})); log('Minerar: '+hit.obj.label.toLowerCase()+'.'); return hud(); }
