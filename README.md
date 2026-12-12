@@ -93,3 +93,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Habilidades só com número (sem barra); velocidade mostra o valor do momento (parado 0, andando, correndo).
 - Números das habilidades colados ao nome, em destaque (estilo Kenshi).
 - Novo item Pano (retalho de tecido, não estanca sangue): usado na cama improvisada e no boneco de treino, vendido nas lojas de mochilas e no empório; dá para obter desmontando camas.
+- Itens de cura ocupam espaço conforme a cura: estojo cirúrgico 2x2, pomada e kit 1x2, os mais fracos 1x1.
