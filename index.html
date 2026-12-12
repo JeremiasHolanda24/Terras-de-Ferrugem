@@ -4657,7 +4657,7 @@ function buildSheet(u){
   const el = $('sheet'); el.hidden = !u; sheet = null; if (!u) return;
   const order_ = (a,label,key) => `<button data-o="${a}" title="${label}${key?' ('+key+')':''}" aria-label="${label}">${icon(a)}<span>${label}</span></button>`;
   el.innerHTML = `<div class="face">${portrait(u)}<b>${u.name}</b><small></small></div>`
-    + `<div class="vitals"><span>Carga</span>${meter('load')}</div>`
+    + `<div class="vitals"><span>Carga</span>${meter('load')}<span>Veloc.</span>${meter('spd')}</div>`
     + `<div class="dollbox doll"></div><div class="gear">${['w','h','a','p'].map(p => { const [slot,,name] = SLOTS[p]; return `<button data-o="inv" title="${name}" aria-label="${name}">${icon(p+u[slot])}</button>`; }).join('')}</div>`
     + `<div class="orders">${order_('inv','Mochila','I')}${order_('hold','Posição')}${order_('passive','Passivo')}</div>`;
   const q = s => el.querySelectorAll(s);
@@ -4716,8 +4716,10 @@ function hud(){
   if (sheet){
     const u = sheet.u, more = chosen().length-1;
     setText(sheet.status, status(u) + (more > 0 ? ', +'+more : '')); sheet.status.classList.toggle('crim', u.jailed != null || !!u.wanted);
-    const vals = [[load(u)/capOf(u), load(u)+' kg']];
+    const v0 = baseSpeed(u), r0 = v0*runMul(u), sp = G.gait === 'solo' ? r0 : G.gait === 'group' ? Math.min(r0, G.pace || r0) : v0;
+    const vals = [[load(u)/capOf(u), load(u)+' kg'], [sp/14, (Math.round(sp*10)/10).toString().replace('.',',')+' m/s']];
     vals.forEach(([v,t],i) => { sheet.bars[i].style.width = Math.round(clamp(v,0,1)*100)+'%'; setText(sheet.out[i], t); });
+    sheet.bars[1].parentElement.title = 'Velocidade ao andar: '+v0.toFixed(1)+' m/s · correndo: '+r0.toFixed(1)+' m/s (cai com o peso, a fome e ferimentos)';
     setHtml(sheet.doll, dollSvg(u).replace('class="doll"','width="100%" height="100%"'));
     sheet.hold.classList.toggle('on', u.hold); sheet.passive.classList.toggle('on', u.passive);
   }

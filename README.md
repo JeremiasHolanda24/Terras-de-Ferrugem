@@ -81,3 +81,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - **Toque nos móveis:** área de toque própria por tipo (mesa, cadeira, fogueira, cama) para não confundir mesa com as cadeiras ao lado.
 - **Cadeira junto da mesa:** agora dá para posicionar a cadeira encostada na mesa (antes dava 'Tem algo no caminho').
 - **Painel de construção estilo Kenshi:** painel fixo embaixo (abas, ícones com custo, descrição), o jogo não pausa; escolhe o item, posiciona no mapa e segue com o mesmo item na mão; Q/E/R gira, botão direito ou Esc cancela.
+- **Velocidade do personagem** aparece embaixo da Carga na ficha (m/s, muda com peso, fome, ferimentos e com andar/correr).
