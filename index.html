@@ -3972,7 +3972,7 @@ function mountPreview(){
       const g = new THREE.Group(); sc.add(g);
       PV = {r, sc, cm, g, ang:.3, held:false, drag:null, on:false, last:0};
       const el = r.domElement; el.className = 'pvc'; el.setAttribute('aria-label','Prévia do personagem. Arraste para girar');
-      el.addEventListener('pointerdown', e => { PV.held = true; PV.drag = e.clientX; el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointerdown', e => { PV.held = true; PV.drag = e.clientX; try { el.setPointerCapture(e.pointerId); } catch(_){} });
       el.addEventListener('pointermove', e => { if (PV.drag === null) return; PV.ang += (e.clientX-PV.drag)*.02; PV.drag = e.clientX; });
       el.addEventListener('pointerup', () => PV.drag = null); el.addEventListener('pointercancel', () => PV.drag = null);
     } catch(e){ box.innerHTML = portrait(u); return; }
@@ -5159,7 +5159,7 @@ function pair(){ const [a,b] = [...ptr.values()]; return {d:Math.hypot(b.x-a.x,b
 const PITCH_MIN = .3, PITCH_MAX = 1.54, tilt = dv => cam.tpitch = clamp(cam.tpitch + dv, PITCH_MIN, PITCH_MAX);
 over.addEventListener('pointerdown', e=>{
   if (!G.running) return;
-  e.preventDefault(); over.setPointerCapture(e.pointerId); closeUmenu();
+  e.preventDefault(); try { over.setPointerCapture(e.pointerId); } catch(_){} closeUmenu();
   const p = pos(e); ptr.set(e.pointerId, p);
   if (ptr.size === 2){ two = pair(); drag = null; boxSel = null; }
   else if (ptr.size === 1) drag = {id:e.pointerId, x:p.x, y:p.y, lx:p.x, ly:p.y, button:e.button, moved:false, held:false, touch:e.pointerType!=='mouse'};
@@ -5262,7 +5262,7 @@ function mapJump(e){ const r = mapEl.getBoundingClientRect(); cam.follow = false
 mapEl.addEventListener('pointerdown', e => {
   const r = mapEl.getBoundingClientRect(), k = 300/(H*2);
   if (G.cityKnown && G.running && Math.hypot((e.clientX-r.left)/r.width*300-(CITY.x+H)*k, (e.clientY-r.top)/r.height*300-(CITY.z+H)*k) < 16){ travelCity(); return; }
-  mapEl.setPointerCapture(e.pointerId); mapJump(e); });
+  try { mapEl.setPointerCapture(e.pointerId); } catch(_){} mapJump(e); });
 mapEl.addEventListener('pointermove', e => { if (e.buttons) mapJump(e); });
 // o fundo do mapa é desenhado uma vez só
 const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = 300;
