@@ -82,3 +82,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - **Cadeira junto da mesa:** agora dá para posicionar a cadeira encostada na mesa (antes dava 'Tem algo no caminho').
 - **Painel de construção estilo Kenshi:** painel fixo embaixo (abas, ícones com custo, descrição), o jogo não pausa; escolhe o item, posiciona no mapa e segue com o mesmo item na mão; Q/E/R gira, botão direito ou Esc cancela.
 - **Velocidade do personagem** aparece embaixo da Carga na ficha (m/s, muda com peso, fome, ferimentos e com andar/correr).
+- **Velocidade do personagem:** agora só o número (m/s) embaixo do peso, sem barra.
