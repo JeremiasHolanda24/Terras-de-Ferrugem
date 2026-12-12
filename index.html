@@ -2008,7 +2008,7 @@ function dress(u){
 }
 function makeUnit(o){
   const u = Object.assign({
-    id:nextId++, name:'', team:'player', x:0, z:0, face:0, max:80, atk:6, def:6, tough:8, ath:8, mine:5, med:5, lp:3, cons:3, bleed:0,
+    id:nextId++, name:'', team:'player', x:0, z:0, face:0, max:80, atk:6, def:6, tough:8, ath:8, mine:5, med:5, lp:3, cons:3, res:3, cook:3, bleed:0,
     weapon:0, armor:0, helm:0, pants:0, pack:o.team && o.team!=='player' ? 0 : 1, hunger:90, down:false, dead:false, robbed:false, looted:false,
     order:null, resume:null, path:[], repath:0, cd:rand(0,1), anim:0, swing:0, work:0, deadT:0, moving:false, inv:{}, wounds:[0,0,0,0,0,0,0], scars:[0,0,0,0,0,0,0], passive:false, hold:false, stripped:false,
     floor:0, b:null, pose:null, bed:null, seat:null, climb:null, cy:0, stuck:false, paid:'', slept:0,
@@ -2280,7 +2280,7 @@ function rollRecruit(){
   const name = pick(NAMES.filter(n=>!used.includes(n)));
   const color = COLORS.find(c => !units.some(u=>u.team==='player'&&u.color===c)) || pick(COLORS);
   return {name, color, skin:pick(SKINS), max:Math.round(rand(70,90)), atk:Math.round(rand(5,13)), def:Math.round(rand(5,13)),
-    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), lp:Math.round(rand(1,12)), cons:Math.round(rand(1,12)), weapon:pick([0,0,3,1])};
+    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), lp:Math.round(rand(1,12)), cons:Math.round(rand(1,12)), res:Math.round(rand(1,12)), cook:Math.round(rand(1,12)), weapon:pick([0,0,3,1])};
 }
 const recruitUnit = (x,z,data) => makeUnit(Object.assign({x,z}, data || rollRecruit()));
 
@@ -2519,7 +2519,7 @@ function log(text, color){
 const BAD = '#ff9a85', GOOD = '#c4ea8f', GOLD = '#ffd27a';
 const gain = (u,skill,v) => { if (u[skill] == null) u[skill] = 3; const old = u[skill]; u[skill] = Math.min(100, u[skill] + v*(1-u[skill]/110));
   if (u.team==='player' && Math.floor(u[skill]) > Math.floor(old) && Math.floor(u[skill])%5===0)
-    log(u.name+': '+({atk:'Ataque',def:'Defesa',tough:'Resistência',ath:'Atletismo',mine:'Mineração',med:'Medicina',lp:'Gazua',cons:'Construção'})[skill]+' chegou a '+Math.floor(u[skill]), GOLD); };
+    log(u.name+': '+({atk:'Ataque',def:'Defesa',tough:'Resistência',ath:'Atletismo',mine:'Mineração',med:'Medicina',lp:'Gazua',cons:'Construção',res:'Pesquisa',cook:'Cozinha'})[skill]+' chegou a '+Math.floor(u[skill]), GOLD); };
 
 function standUp(u){
   if (u.pose === 'sleep' && BEDS[u.bed]){ u.x = BEDS[u.bed].sx; u.z = BEDS[u.bed].sz; }
@@ -3308,7 +3308,7 @@ function labParts(b){
   if (ui.labTab === 'res'){
     const rows = Object.entries(RESEARCH).map(([id,R]) => {
       const done = !!G.unlocked[id], ok = !r && !done && n >= R.books;
-      const state = done ? '<small>Já pesquisado: está na aba '+TABS.find(t => t[0] === BUILD_DEFS[id].tab)[1]+' da construção.</small>' : r && r.id === id ? '<small>Pesquisando… '+Math.round(r.t/R.t*100)+'%</small>' : '<small>Livros: '+n+' de '+R.books+' · '+R.t+' s</small>';
+      const state = done ? '<small>Já pesquisado: está na aba '+TABS.find(t => t[0] === BUILD_DEFS[id].tab)[1]+' da construção.</small>' : r && r.id === id ? '<small>Pesquisando… '+Math.round(r.t/R.t*100)+'%</small>' : '<small>Livros: '+n+' de '+R.books+' · cerca de '+Math.round(R.t/skillRate(byId(ui.who),'res'))+' s'+(byId(ui.who) ? ' com '+byId(ui.who).name+' (Pesquisa '+Math.floor(byId(ui.who).res == null ? 3 : byId(ui.who).res)+')' : '')+'</small>';
       return `<div class="bcard"><div class="bic">${BUILD_SVG[id]}</div><div class="binfo"><b>${R.name}</b><small>${BUILD_DEFS[id].desc.replace(/ Precisa ser pesquisado.*$/,'')}</small>${state}</div>${done ? '' : `<button class="primary" data-a="labgo-${id}"${ok ? '' : ' disabled'}>Pesquisar</button>`}</div>`;
     }).join('');
     return {stats, near, body: `<h3><span>Pesquisas disponíveis</span><span>${n} livros na estante</span></h3>${rows}<div class="foot"><div class="info"><small>Cada pesquisa gasta os livros da estante e leva um tempo.</small></div><div class="actions">${btn('labtab-inv','Voltar à estante')}${btn('close','Fechar')}</div></div>`};
@@ -3610,7 +3610,7 @@ function tick(dt){
 }
 
 /* ================= Salvamento ================= */
-const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','cons','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','lay','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
+const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','cons','res','cook','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','lay','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
 const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
 function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
@@ -3618,7 +3618,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3712,7 +3712,7 @@ function start(data, slot, draft){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
-    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor); if (d.inv) nb.inv = d.inv; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; } });
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor); if (d.inv) nb.inv = d.inv; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; } });
     BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
@@ -3938,7 +3938,7 @@ function info(buttons){
 const btn = (a,label,ok=true,extra='') => `<button data-a="${a}" ${extra}${ok?'':' disabled'}>${label}</button>`;
 const nearPlace = k => squad().filter(u => standing(u) && !u.floor && dist(u,PLACES[k]) < 14);
 const hirePrice = () => 200 + Math.max(0, squad().length-2)*150;
-const SKILLS = [['atk','Ataque'],['def','Defesa'],['tough','Resistência'],['ath','Atletismo'],['mine','Mineração'],['med','Medicina'],['lp','Gazua'],['cons','Construção']];
+const SKILLS = [['atk','Ataque'],['def','Defesa'],['tough','Resistência'],['ath','Atletismo'],['mine','Mineração'],['med','Medicina'],['lp','Gazua'],['cons','Construção'],['res','Pesquisa'],['cook','Cozinha']];
 const wsRow = u => { const v = (u.ws && u.ws[WCLS[u.weapon]]) || 0; return `<div class="skill"><span>${WCLS[u.weapon]}</span><span class="bar"><i style="width:${Math.min(100,v/WS_CAP*100)}%;background:var(--good)"></i></span><output>${Math.floor(v)}</output></div>`; };
 const skillRows = u => wsRow(u) + SKILLS.map(([k,n]) => `<div class="skill"><span>${n}</span><span class="bar"><i style="width:${Math.min(100,u[k]||0)}%;background:var(--rust)"></i></span><output>${Math.floor(u[k]||0)}</output></div>`).join('');
 
@@ -4371,7 +4371,7 @@ const onAct = e=>{
   if (a === 'rumor'){ let r = pick(RUMORS); while (r === ui.say) r = pick(RUMORS); ui.say = r; return draw(); }
   if (a === 'who'){ ui.who = Number(b.dataset.id); ui.pick = null; return draw(); }
   if (a === 'labtab-inv' || a === 'labtab-res'){ ui.labTab = a.slice(7); ui.pick = null; return draw(); }
-  if (a.startsWith('labgo-')){ const lb = ui.view === 'lab' && mtarget(); if (lb) startResearch(lb, a.slice(6)); return draw(); }
+  if (a.startsWith('labgo-')){ const lb = ui.view === 'lab' && mtarget(); if (lb) startResearch(lb, a.slice(6), byId(ui.who)); return draw(); }
   if (a === 'mgo'){ const lead = chosen()[0] || squad().find(standing), m = mtarget(); if (lead && m){ const q = nearestFree(m.x + 2.4, m.z + 2.6); order(lead,{type:'move',x:q.x,z:q.z}); log(lead.name+' vai até '+(m.T ? m.T.short.toLowerCase() : m.kind ? BUILD_DEFS[m.kind].name.toLowerCase() : m.name)+'.'); } return closeModal(); }
   const u = byId(ui.who);
   if (a === 'mcash' || a === 'mcashall' || a === 'mdep'){
@@ -4538,13 +4538,16 @@ const stoveOn = b => Math.abs(b.x) < WR+3 && Math.abs(b.z) < WR+3;   // dentro d
 const stoveLoad = () => BUILT.reduce((n,b) => n + (b.kind === 'fogao' && !b.site && b.inv && b.inv.carnecrua && stoveOn(b) ? .5 : 0), 0);
 const campTick = dt => { for (const b of BUILT){ if (b.site) continue;
   if (COOK[b.kind] && b.inv && b.inv.carnecrua){
-    b.cook = (b.cook || 0) + dt*(b.kind === 'fogao' ? (stoveOn(b) ? PW.sat : 0) : 1);
-    if (b.cook >= COOK[b.kind]){ b.cook = 0; b.inv.carnecrua--; if (!b.inv.carnecrua) delete b.inv.carnecrua; b.inv.carneassada = (b.inv.carneassada || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Uma carne ficou assada no '+BUILD_DEFS[b.kind].name.toLowerCase()+'.', GOOD); }
+    const ck = skiller(b.cookBy), run = b.kind === 'fogao' ? (stoveOn(b) ? PW.sat : 0) : 1;
+    b.cook = (b.cook || 0) + dt*run*skillRate(ck,'cook'); if (ck && run > 0) gain(ck,'cook',.03*dt);
+    if (b.cook >= COOK[b.kind]){ b.cook = 0; if (ck) gain(ck,'cook',.8); b.inv.carnecrua--; if (!b.inv.carnecrua) delete b.inv.carnecrua; b.inv.carneassada = (b.inv.carneassada || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Uma carne ficou assada '+(b.kind === 'fogueira' ? 'na ' : 'no ')+BUILD_DEFS[b.kind].name.toLowerCase()+'.', GOOD); }
   }
-  if (b.kind === 'estante' && b.res){ b.res.t += dt; const R = RESEARCH[b.res.id];
-    if (b.res.t >= R.t){ G.unlocked[b.res.id] = 1; b.res = null; log('Pesquisa concluída: '+R.name+' liberado na aba Ciência.', GOOD); SFX.play('hit', b.x, b.z); } } } };
+  if (b.kind === 'estante' && b.res){ const rs = skiller(b.res.by), rid = b.res.id, R = RESEARCH[rid]; b.res.t += dt*skillRate(rs,'res'); if (rs) gain(rs,'res',.02*dt);
+    if (b.res.t >= R.t){ G.unlocked[rid] = 1; if (rs) gain(rs,'res',1); b.res = null; log('Pesquisa concluída: '+R.name+' liberado na aba '+TABS.find(t => t[0] === BUILD_DEFS[rid].tab)[1]+'.', GOOD); SFX.play('hit', b.x, b.z); } } } };
 const fireItems = b => Object.entries(b.inv || {}).filter(([,n]) => n > 0);
 const consOf = u => u.cons == null ? 3 : u.cons;
+const skillRate = (u,k) => (.6 + (u && u[k] != null ? u[k] : 3)*.04) / .72;   // nível 3 = ritmo normal; mais alto = mais rápido
+const skiller = id => { const o = id != null && byId(id); return o && !o.dead && o.team === 'player' ? o : null; };
 const workTime = (u,base) => base / (.6 + consOf(u)*.04);   // nível alto = obra mais rápida
 const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
@@ -4686,11 +4689,11 @@ function buildAnim(now){
   for (const b of BUILT) if (b.flame){ const k = 1 + Math.sin(t*9+b.id)*.16 + Math.sin(t*14+b.id*2)*.1; b.flame.scale.set(1/k*.95+.05, k, 1/k*.95+.05); if (b.glow) b.glow.material.opacity = (isNight() ? .26 : .1) + Math.sin(t*7+b.id)*.03; }
   if (BUILD && BUILD.ghost.userData.flame) BUILD.ghost.userData.flame.scale.y = 1 + Math.sin(t*9)*.16;
 }
-function startResearch(b,id){
+function startResearch(b,id,who){
   const R = RESEARCH[id];
   if (b.res) return log('A estante já está pesquisando.', BAD);
   if (count(b,'livro') < R.books) return log('Faltam livros na estante: '+R.name+' pede '+R.books+'.', BAD);
-  take(b,'livro',R.books); b.res = {id, t:0}; log('Pesquisa iniciada: '+R.name+' ('+R.t+' s).');
+  take(b,'livro',R.books); b.res = {id, t:0, by:who ? who.id : null}; log('Pesquisa iniciada: '+R.name+(who ? ' por '+who.name : '')+'.');
 }
 function openCampMenu(b,x,y){
   umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = BUILD_DEFS[b.kind].name + (b.site ? ' (obra)' : '');
@@ -4700,7 +4703,7 @@ function openCampMenu(b,x,y){
   if (who && !b.site && b.kind === 'boneco') add(who.atk >= PRACTICE_CAP ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Ataque · '+who.name, () => order(who,{type:'practice',id:b.id}), who.atk >= PRACTICE_CAP);
   if (who && !b.site && (b.kind === 'fogueira' || b.kind === 'fogao')){
     const raw = squad().reduce((n,o) => n+count(o,'carnecrua'),0), its = fireItems(b), inFire = its.map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(', ');
-    add('Assar carne crua (tem '+raw+')', () => { const o = squad().find(q => count(q,'carnecrua')); if (!o) return; take(o,'carnecrua',1); b.inv = b.inv || {}; b.inv.carnecrua = (b.inv.carnecrua || 0) + 1; log('Carne crua posta no '+BUILD_DEFS[b.kind].name.toLowerCase()+' (assa em ~'+COOK[b.kind]+' s).'); }, !raw || (b.kind === 'fogao' && !stoveOn(b)));
+    add('Assar carne crua (tem '+raw+')', () => { const o = squad().find(q => count(q,'carnecrua')); if (!o) return; take(o,'carnecrua',1); b.cookBy = who.id; b.inv = b.inv || {}; b.inv.carnecrua = (b.inv.carnecrua || 0) + 1; log('Carne crua posta no '+BUILD_DEFS[b.kind].name.toLowerCase()+' (assa em ~'+COOK[b.kind]+' s).'); }, !raw || (b.kind === 'fogao' && !stoveOn(b)));
     if (b.kind === 'fogao' && !stoveOn(b)) add('Sem energia: só funciona na rede da vila', () => {}, true);
     if (its.length) add('Pegar daqui: '+inFire, () => { for (const [id,n] of its) giveAny(who,id,n); b.inv = {}; b.cook = 0; }, !who);
   }
