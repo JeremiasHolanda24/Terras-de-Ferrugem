@@ -3296,6 +3296,32 @@ function npcParts(t){
   out.foot = info(b || (isProp(t) ? '<small>Pegar itens de '+t.name+' é roubo se um guarda ver.</small>' : '')) + '<div class="actions">' + (u || !lead ? '' : btn('mgo','Chamar '+lead.name)) + btn('close','Fechar') + '</div>';
   return out;
 }
+function labParts(b){
+  const near = squad().filter(o => standing(o) && !o.climb && (o.floor||0) === (b.floor||0) && dist(o,b) < 10);
+  const u = near.find(o => o.id === ui.who) || near[0] || null; if (u) ui.who = u.id;
+  const r = b.res, n = count(b,'livro'), lead = chosen()[0] || squad().find(standing);
+  const stats = `<div class="mstate ${r ? 'ok' : 'off'}"><i></i><b>${r ? 'Pesquisando '+RESEARCH[r.id].name+' · '+Math.round(r.t/RESEARCH[r.id].t*100)+'%' : 'Estante parada'}</b></div>` + mrow('Livros', n+' · '+load(b)+'/'+b.cap+' kg');
+  const go = lead && !u ? btn('mgo','Chamar '+lead.name) : '';
+  if (ui.labTab === 'res'){
+    const rows = Object.entries(RESEARCH).map(([id,R]) => {
+      const done = !!G.unlocked[id], ok = !r && !done && n >= R.books;
+      const state = done ? '<small>Já pesquisado: está na aba '+TABS.find(t => t[0] === BUILD_DEFS[id].tab)[1]+' da construção.</small>' : r && r.id === id ? '<small>Pesquisando… '+Math.round(r.t/R.t*100)+'%</small>' : '<small>Livros: '+n+' de '+R.books+' · '+R.t+' s</small>';
+      return `<div class="bcard"><div class="bic">${BUILD_SVG[id]}</div><div class="binfo"><b>${R.name}</b><small>${BUILD_DEFS[id].desc.replace(/ Precisa ser pesquisado.*$/,'')}</small>${state}</div>${done ? '' : `<button class="primary" data-a="labgo-${id}"${ok ? '' : ' disabled'}>Pesquisar</button>`}</div>`;
+    }).join('');
+    return {stats, near, body: `<h3><span>Pesquisas disponíveis</span><span>${n} livros na estante</span></h3>${rows}<div class="foot"><div class="info"><small>Cada pesquisa gasta os livros da estante e leva um tempo.</small></div><div class="actions">${btn('labtab-inv','Voltar à estante')}${btn('close','Fechar')}</div></div>`};
+  }
+  const pk = ui.pick && (ui.pick.side === 'mach' || ui.pick.side === 'me') ? ui.pick : null;
+  const me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6, id => ITEMS[id].cat !== 'livro', u)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto da estante.</small></p>';
+  const mach = `<h3><span>Estante</span><span>${load(b)}/${b.cap} kg</span></h3>${grid('mach', stacks(b), null, 6)}`;
+  let bt = '';
+  if (pk){
+    const id = pk.id, c = pk.side === 'mach' ? count(b,id) : u ? count(u,id) : 0;
+    if (pk.side === 'mach') bt = btn('mtake','Pegar 1', !!u && c > 0 && room(u,id) > 0, 'class="primary"') + btn('mtakeall','Pegar tudo ('+c+')', !!u && c > 0 && room(u,id) > 0);
+    else { const ok = ITEMS[id].cat === 'livro'; bt = (ok ? '' : '<small role="status">A estante só guarda livros comuns.</small>') + btn('mput','Guardar 1', ok && c > 0 && room(b,id) > 0, 'class="primary"') + btn('mputall','Guardar tudo ('+c+')', ok && c > 0 && room(b,id) > 0); }
+  }
+  return {stats, near, body: `<div class="trade"><section>${me}</section><section>${mach}</section></div><div class="foot">${info(bt)}<div class="actions">${go}${btn('labtab-res','Pesquisas')}${btn('close','Fechar')}</div></div>`};
+}
+function openLab(b){ openWin('lab', {lab:b.id, npc:null, labTab:'inv', who:(chosen()[0] || squad()[0]).id}); }
 function openMachine(m){ openWin('machine', {mach:m.id, npc:null, who:(chosen()[0] || squad()[0]).id}); }
 function refreshMachine(){
   const m = ui.npc == null && MACH[ui.mach]; if (!m || ui.view !== 'machine') return;
@@ -3303,9 +3329,11 @@ function refreshMachine(){
   if (m.T.kind === 'make' || m.T.kind === 'vault'){ setHtml($('mme'), P.me); setHtml($('mmach'), P.mach); setHtml($('mfoot'), P.foot); }
 }
 // tudo que está nas máquinas é da vila: pegar o que não foi você que guardou é roubo e o item fica marcado
-const mtarget = () => ui.npc != null ? byId(ui.npc) : MACH[ui.mach];
+const mtarget = () => ui.view === 'lab' ? BUILT.find(b => b.id === ui.lab) : ui.npc != null ? byId(ui.npc) : MACH[ui.mach];
+const isStore = () => ui.view === 'machine' || ui.view === 'lab';
 const isProp = x => !!x.T || x.team === 'civil' || x.team === 'guard';
 function moveItem(from,to,id,n){
+  if (to.kind === 'estante' && ITEMS[id].cat !== 'livro') return 0;   // por enquanto só livros comuns
   const k = Math.min(n, count(from,id), room(to,id)); if (k <= 0) return 0;
   take(from,id,k); give(to,id,k);
   if (isProp(from) && to.team === 'player'){
@@ -3587,7 +3615,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({books:b.books||0,res:b.res||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -3681,7 +3709,7 @@ function start(data, slot, draft){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
-    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor); if (d.inv) nb.inv = d.inv; if (d.books) nb.books = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; } });
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor); if (d.inv) nb.inv = d.inv; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; } });
     BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
@@ -4081,6 +4109,10 @@ function draw(){
       + `<div class="trade"><section><h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), id => '+'+sellOf(ui.place,id), 6, null, u)}</section>`
       + `<section><h3><span>Mercadoria</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => priceOf(ui.place,id))}</section></div>`
       + `<div class="foot">${info(buttons)}<div class="actions">${!['bar','cpousada','biblioteca'].includes(ui.place) ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
+  } else if (view === 'lab'){
+    const b = mtarget(); if (!b || b.kind !== 'estante') return closeModal();
+    const P = labParts(b);
+    showWin(head('Estante de pesquisa', 'Guarde livros comuns e escolha o que pesquisar.', icon('livro')) + `<div id="lstats" class="mstats">${P.stats}</div><div id="lbody">${P.body}</div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
     const t = byId(ui.npc); if (!t || t.dead) return closeModal();
     const P = npcParts(t);
@@ -4254,14 +4286,14 @@ function use(u,id){
 }
 function mainAction(u){
   const {side,id} = ui.pick;
-  if (ui.view === 'machine'){ const m = mtarget(); return side === 'mach' ? moveItem(m,u,id,ITEMS[id].stack) : moveItem(u,m,id,ITEMS[id].stack); }
+  if (isStore()){ const m = mtarget(); return side === 'mach' ? moveItem(m,u,id,ITEMS[id].stack) : moveItem(u,m,id,ITEMS[id].stack); }
   if (ui.view === 'trade') side === 'shop' ? buy(u,id) : sell(u,id,1);
   else if (side === 'gear') unequip(u,id);
   else if (ITEMS[id].slot) equip(u,id); else use(u,id);
 }
 function settle(){ // limpa a seleção quando o item acaba
   const k = ui.pick, u = byId(ui.who);
-  if (k && ui.view === 'machine'){ const m = mtarget(); if ((k.side==='mach' && !count(m,k.id)) || (k.side==='me' && u && !count(u,k.id))) ui.pick = null; return; }
+  if (k && isStore()){ const m = mtarget(); if ((k.side==='mach' && !count(m,k.id)) || (k.side==='me' && u && !count(u,k.id))) ui.pick = null; return; }
   if (k && u && ((k.side==='me' && !count(u,k.id)) || (k.side==='shop' && !G.stock[ui.place][k.id]) || (k.side==='gear' && (u[ITEMS[k.id].slot] !== ITEMS[k.id].n || ql(u,ITEMS[k.id].slot) !== (ITEMS[k.id].q||0))))) ui.pick = null;
 }
 const onAct = e=>{
@@ -4335,7 +4367,9 @@ const onAct = e=>{
   if (a === 'rumor' && !G.cityKnown && (ui.place === 'bar' || (ui.view === 'chat' && NPCS[ui.npc] && ['bar','inn'].includes(NPCS[ui.npc].b)))){ ui.say = CITY_HINT; discoverCity(); return draw(); }
   if (a === 'rumor'){ let r = pick(RUMORS); while (r === ui.say) r = pick(RUMORS); ui.say = r; return draw(); }
   if (a === 'who'){ ui.who = Number(b.dataset.id); ui.pick = null; return draw(); }
-  if (a === 'mgo'){ const lead = chosen()[0] || squad().find(standing), m = mtarget(); if (lead && m){ const q = nearestFree(m.x + 2.4, m.z + 2.6); order(lead,{type:'move',x:q.x,z:q.z}); log(lead.name+' vai até '+(m.T ? m.T.short.toLowerCase() : m.name)+'.'); } return closeModal(); }
+  if (a === 'labtab-inv' || a === 'labtab-res'){ ui.labTab = a.slice(7); ui.pick = null; return draw(); }
+  if (a.startsWith('labgo-')){ const lb = ui.view === 'lab' && mtarget(); if (lb) startResearch(lb, a.slice(6)); return draw(); }
+  if (a === 'mgo'){ const lead = chosen()[0] || squad().find(standing), m = mtarget(); if (lead && m){ const q = nearestFree(m.x + 2.4, m.z + 2.6); order(lead,{type:'move',x:q.x,z:q.z}); log(lead.name+' vai até '+(m.T ? m.T.short.toLowerCase() : m.kind ? BUILD_DEFS[m.kind].name.toLowerCase() : m.name)+'.'); } return closeModal(); }
   const u = byId(ui.who);
   if (a === 'mcash' || a === 'mcashall' || a === 'mdep'){
     const m = MACH[ui.mach];
@@ -4361,7 +4395,7 @@ const onAct = e=>{
   }
   else if (a === 'sellore') nearPlace(ui.place).forEach(o => { sell(o,'ferro',count(o,'ferro')); sell(o,'cobre',count(o,'cobre')); });
   else if (ui.pick){
-    const id = ui.pick.id, m = ui.view === 'machine' && mtarget();
+    const id = ui.pick.id, m = isStore() && mtarget();
     if (m && u){
       if (a === 'mtake') moveItem(m,u,id,1); if (a === 'mtakeall') moveItem(m,u,id,999);
       if (a === 'mput') moveItem(u,m,id,1); if (a === 'mputall') moveItem(u,m,id,999);
@@ -4412,7 +4446,7 @@ const dragEnd = (e, cancel) => {
   if (cancel) return;
   const el = document.elementFromPoint(e.clientX, e.clientY), t = el && el.closest('[data-drop]'); if (!t) return;
   const u = byId(ui.who), to = t.dataset.drop, {side,id,key} = d; if (!u) return;
-  if (ui.view === 'machine'){ const m = mtarget(); if (side==='mach' && to==='me') moveItem(m,u,id,ITEMS[id].stack); if (side==='me' && to==='mach') moveItem(u,m,id,ITEMS[id].stack); }
+  if (isStore()){ const m = mtarget(); if (side==='mach' && to==='me') moveItem(m,u,id,ITEMS[id].stack); if (side==='me' && to==='mach') moveItem(u,m,id,ITEMS[id].stack); }
   else if (ui.view === 'trade'){ if (side==='shop' && to==='me') buy(u,id); if (side==='me' && to==='shop') sell(u,id,1); }
   else { if (side==='me' && to==='gear') equip(u,id); if (side==='gear' && to==='me') unequip(u,id); }
   if (side === 'me' && to === 'me' && key){
@@ -4432,7 +4466,7 @@ const BUILD_DEFS = {
   cama:{tab:'camp', name:'Cama improvisada', t:14, need:{material:3, trapo:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano limpo. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'},
   mesa:{tab:'furn', name:'Mesa', t:8, need:{material:3}, drop:{material:3}, desc:'Mesa de madeira para a sua casa ou o acampamento. Ao desmontar, volta o material. Dá para desmontar também a mesa que já vem na sua casa.'},
   cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'},
-  estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma quantidade de livros comuns (compre na biblioteca) e algum tempo. Segure nela para usar.'},
+  estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma quantidade de livros comuns (compre na biblioteca) e algum tempo. Toque nela para abrir: guarde os livros e escolha a pesquisa.'},
   fogao:{tab:'cook', name:'Fogão', t:12, need:{material:5}, drop:{material:3}, lock:'fogao', desc:'Assa carne bem mais rápido que a fogueira, mas gasta energia da rede da vila (só funciona dentro dela, como na sua casa). Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, trapo:2}, drop:{material:2, trapo:1}, lock:'boneco', desc:'Boneco para treinar o Ataque até o nível 15 (acima disso não ensina mais). Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
@@ -4570,6 +4604,7 @@ function finishSite(b){
 function addBuilt(kind,x,z,face,id,site,prog,floor,orig){
   const mesh = buildMesh(kind); mesh.position.set(x,(floor ? FH : 0)+hAt(x,z),z); mesh.rotation.y = face; scene.add(mesh);
   const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:floor ? 1 : 0, orig:orig||null};
+  if (kind === 'estante'){ b.inv = {}; b.cap = 24; }
   if (b.site) siteLook(b); else activate(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
 }
 function removeBuilt(b){
@@ -4644,20 +4679,15 @@ function buildAnim(now){
 }
 function startResearch(b,id){
   const R = RESEARCH[id];
-  if ((b.books||0) < R.books) return log('Faltam livros na estante: '+R.name+' pede '+R.books+'.', BAD);
-  b.books -= R.books; b.res = {id, t:0}; log('Pesquisa iniciada: '+R.name+' ('+R.t+' s).');
+  if (b.res) return log('A estante já está pesquisando.', BAD);
+  if (count(b,'livro') < R.books) return log('Faltam livros na estante: '+R.name+' pede '+R.books+'.', BAD);
+  take(b,'livro',R.books); b.res = {id, t:0}; log('Pesquisa iniciada: '+R.name+' ('+R.t+' s).');
 }
 function openCampMenu(b,x,y){
   umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = BUILD_DEFS[b.kind].name + (b.site ? ' (obra)' : '');
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
-  if (who && !b.site && b.kind === 'estante'){
-    const have_ = squad().reduce((n,o) => n+count(o,'livro'),0), r = b.res;
-    add('Livros na estante: '+(b.books||0)+(r ? ' · pesquisando '+RESEARCH[r.id].name+' '+Math.round(r.t/RESEARCH[r.id].t*100)+'%' : ''), () => {}, true);
-    add('Colocar livros (tem '+have_+')', () => { let n = 0; for (const o of squad()){ const c = count(o,'livro'); if (c){ take(o,'livro',c); n += c; } } b.books = (b.books||0)+n; log(n+' livros guardados na estante.'); }, !have_);
-    if ((b.books||0) > 0 && !r) add('Retirar livros', () => { giveAny(who,'livro',b.books); b.books = 0; });
-    if (!r) for (const [id,R] of Object.entries(RESEARCH)) if (!G.unlocked[id]) add('Pesquisar: '+R.name+' ('+R.books+' livros, '+R.t+' s)', () => startResearch(b,id), (b.books||0) < R.books);
-  }
+  if (who && !b.site && b.kind === 'estante') add('Abrir a estante de pesquisa', () => openLab(b));
   if (who && !b.site && b.kind === 'boneco') add(who.atk >= PRACTICE_CAP ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Ataque · '+who.name, () => order(who,{type:'practice',id:b.id}), who.atk >= PRACTICE_CAP);
   if (who && !b.site && (b.kind === 'fogueira' || b.kind === 'fogao')){
     const raw = squad().reduce((n,o) => n+count(o,'carnecrua'),0), its = fireItems(b), inFire = its.map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(', ');
@@ -4711,7 +4741,7 @@ function workOrder(u,o,dt,finish){
   gain(u,'cons',1.2); u.act = null;
   if (o.w === 'site'){ finishSite(b); log(u.name+' terminou: '+BUILD_DEFS[b.kind].name+'.', GOOD); SFX.play('hit', b.x, b.z); }
   else if (o.w === 'cancel'){ for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].need)) giveAny(u,id,n); removeBuilt(b); log('Obra cancelada.'); }
-  else if (o.w === 'unbuild'){ if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'trapo',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.books) giveAny(u,'livro',b.books); if (b.res){ giveAny(u,RESEARCH[b.res.id].page,1); giveAny(u,'livro',RESEARCH[b.res.id].books); } } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
+  else if (o.w === 'unbuild'){ if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'trapo',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.res) giveAny(u,'livro',RESEARCH[b.res.id].books); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
   else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'trapo',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
   else if (o.w === 'rebed'){ k.gone = false; if (k.grp) k.grp.visible = true; log(u.name+' montou a cama de novo.', GOOD); }
   finish(); u.act = null;
@@ -4941,6 +4971,7 @@ function command(sx,sy,touch,additive){
     return hud();
   }
   if (hit && hit.type==='machine') return openMachine(hit.obj);
+  if (hit && hit.type==='camp' && hit.obj.kind === 'estante' && !hit.obj.site) return openLab(hit.obj);
   const list = chosen().filter(standing);
   if (!list.length) return log(chosen().length ? 'Quem está inconsciente não recebe ordens.' : 'Selecione alguém do esquadrão primeiro.');
   orderMark.visible = false;
