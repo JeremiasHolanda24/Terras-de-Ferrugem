@@ -96,3 +96,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Itens de cura ocupam espaço conforme a cura: estojo cirúrgico 2x2, pomada e kit 1x2, os mais fracos 1x1.
 - Moradores da vila entram em casa, sobem e dormem numa cama (Tia Cora e Velha Ana passaram a morar na pousada por falta de cama na casa deles); "Pano limpo" virou "Curativo improvisado".
 - Corrigido erro setPointerCapture ao tocar no minimapa, no mapa e na prévia do personagem.
+- Tamanhos na mochila: saco de dormir 2x1, livro comum 2x1, material de construção 2x2.
