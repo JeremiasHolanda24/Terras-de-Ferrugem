@@ -822,7 +822,7 @@ const BUILDINGS = [
   {key:'house', label:'Casa dos moradores', x:12, z:12, w:9, d:8, s:-1, wall:0xb89268, roofColor:0x82452f, cloth:0xa6563a, beds:3, rent:0, resident:true, style:'hip', chim:[[-2.5,1.5,1.9]]},
   {key:'posto', label:'Posto da Guarda', x:-26.5, z:24, w:11, d:9, s:-1, wall:0x80858c, roofColor:0x38495a, cloth:0x3f6a96, beds:4, rent:0, style:'fort', guard:true, dummies:[[-3.2,1.7],[-.6,1.7]]},
   {key:'baterias', label:'Banco de Baterias', x:13, z:28, w:10, d:8, s:-1, wall:0x8c9096, roofColor:0x4a525a, cloth:0x5aa06a, beds:0, rent:0, style:'saw', vents:true},
-  {key:'biblioteca', label:'Biblioteca', x:13, z:-26, w:12, d:8, s:1, wall:0x8f6f55, roofColor:0x4a3a58, cloth:0x7a5aa0, beds:0, rent:0, style:'gable', chim:[[3,-1,1.8]]},
+  {key:'biblioteca', label:'Biblioteca', x:13, z:-26, w:12, d:8, s:1, wall:0xb5a287, roofColor:0x9a5a3c, cloth:0x7a5aa0, beds:0, rent:0, style:'dome'},
   {key:'deposito', label:'Depósito da Vila', x:-12, z:-26, w:10, d:7, s:1, wall:0x6f6962, roofColor:0x3d3a38, cloth:0xc9a34a, beds:0, rent:0, style:'fort'},
   {key:'inn', label:'Pousada', x:27, z:12, w:14, d:9, s:-1, wall:0xa88a64, roofColor:0x4a3a52, cloth:0x6a5aa0, beds:5, rent:18, style:'gable', chim:[[4,-1.5,2]]}
 ];
@@ -875,6 +875,15 @@ function roofParts(list,x,z,w,d,y0,style,c,wallc){
     list.push(cube(w+.6,.4,d+.6,c,x,y0+.2,z));
     const m = tint(c,1.25); for (let i=0, n=Math.round(w/1.5); i<=n; i++) for (const e of [-1,1]) list.push(cube(.7,.8,.7,m,x-w/2-.1+i*(w+.2)/n,y0+.8,z+e*(d/2+.15)));
     for (let i=1, n=Math.round(d/1.5); i<n; i++) for (const e of [-1,1]) list.push(cube(.7,.8,.7,m,x+e*(w/2+.15),y0+.8,z-d/2+i*d/n));
+  } else if (style === 'dome'){ // biblioteca: tambor redondo com janelas e cúpula escalonada de cobre, sobre uma plataforma
+    const R = Math.min(w,d)*.5, dh = 2.6, rim = tint(c,.75), top = y0+.35;
+    list.push(cube(w+.8,.35,d+.8,rim,x,y0+.15,z), part(CYL12,rim,x,top+.15,z,R*1.02,.3,R*1.02));
+    list.push(part(CYL12,wallc,x,top+.3+dh/2,z,R*.8,dh,R*.8));
+    for (let i=0;i<10;i++){ const a = i/10*6.283; list.push(part(CUBE,0x2a1d14,x+Math.sin(a)*R*.8,top+.3+dh*.58,z+Math.cos(a)*R*.8,.55,.5,.12,0,a,0)); }
+    for (let i=0;i<5;i++){ const a = i/5*6.283+.3; list.push(part(CUBE,tint(wallc,.8),x+Math.sin(a)*R*.8,top+.3+dh/2,z+Math.cos(a)*R*.8,.35,dh,.35,0,a,0)); }
+    const t = top+.3+dh;
+    list.push(part(CYL12,rim,x,t+.12,z,R*.92,.24,R*.92), part(CYL12,c,x,t+.5,z,R*.84,.5,R*.84), part(CYL12,tint(c,1.12),x,t+.95,z,R*.64,.4,R*.64), part(CYL12,c,x,t+1.3,z,R*.44,.3,R*.44));
+    list.push(part(DOME,tint(c,1.2),x,t+1.45,z,R*.36,R*.34,R*.36), part(CONE4,0xd9b04a,x,t+2.3,z,.14,1.3,.14,0,Math.PI/4,0));
   } else if (style === 'saw'){ // dente de serra com claraboias
     list.push(cube(w+.6,.3,d+.6,tint(c,.85),x,y0+.15,z));
     for (let i=0, n=3; i<n; i++){ const px = x-w/2+(i+.5)*w/n; list.push(part(CUBE,c,px,y0+.9,z,w/n-.2,.2,d+.4,0,0,-.35), cube(.12,.9,d+.4,tint(c,.6),px+w/n/2-.18,y0+.65,z)); }
@@ -884,7 +893,7 @@ function roofParts(list,x,z,w,d,y0,style,c,wallc){
 }
 // telha nos telhados inclinados, chapa enferrujada nos de zinco, alvenaria nos de laje
 function roofKind(list,from,style,wallc){
-  const k = style === 'gable' || style === 'hip' ? 3 : style === 'saw' || style === 'barrel' ? 4 : 1;
+  const k = style === 'gable' || style === 'hip' ? 3 : style === 'saw' || style === 'barrel' || style === 'dome' ? 4 : 1;
   for (let i=from;i<list.length;i++) if (list[i].color !== wallc) list[i].kind = k;
 }
 function roofExtras(list,b,y0){
@@ -1010,7 +1019,7 @@ function houseKit(emit, o){
     for (let i=0;i<3;i++) emit(box(.12,1.7,.3,i%2?WOOD:0x7a5636, hw+.34, .8, -hd+1+i*.36, 0,0,.18));
   }
 }
-const LOOKS_OF = {mochilas:'barraco', armaduras:'barro', armas:'barro', bar:'cupula', casa2:'barraco', home:'barro', house:'cupula', posto:'torre', baterias:'industrial', deposito:'cupula', inn:'barro', biblioteca:'barro'};
+const LOOKS_OF = {mochilas:'barraco', armaduras:'barro', armas:'barro', bar:'cupula', casa2:'barraco', home:'barro', house:'cupula', posto:'torre', baterias:'industrial', deposito:'cupula', inn:'barro', biblioteca:'industrial'};
 const FOGMAT = new THREE.MeshBasicMaterial({map:(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0,0,0,64); gr.addColorStop(0,'#1a130e'); gr.addColorStop(.5,'#2a1f17'); gr.addColorStop(1,'#120d09'); g.fillStyle = gr; g.fillRect(0,0,64,64);
   for (let i=0;i<70;i++){ g.fillStyle = 'rgba(70,55,42,'+(Math.random()*.16)+')'; g.beginPath(); g.arc(Math.random()*64,Math.random()*64,3+Math.random()*9,0,6.283); g.fill(); }
@@ -1190,7 +1199,7 @@ for (const b of BUILDINGS){
 // lampiões ao longo das ruas
 for (const [x,z] of [[-7,-4.6],[7,-4.6],[-20,-4.6],[20,-4.6],[-34,-4.6],[34,-4.6],[-20,.6],[20,.6],[-34,.6],[34,.6],
   [-3,-14],[3,-14],[-3,-28],[3,-28],[-3,14],[3,14],[-3,28],[3,28],[-3,19.5],[3,19.5],[-34,-24],[33,-33],[-8,31],[8,20]]) lampPost(sc(x),sc(z));
-// barracas do mercado, poço, carroça, campo de treino, curral e horta
+// barracas do mercado, poço, carroça, campo de treino e horta
 const stall = (x,z,c) => {
   put(cube(2.6,.9,1.2,0x6b4a2c,x,.45,z)); put(cube(2.8,.1,1.4,0x7a5636,x,.95,z));
   for (const dx of [-1.25,1.25]) for (const dz of [-.55,.55]) put(cube(.12,2.6,.12,0x35241a,x+dx,1.3,z+dz));
@@ -1204,14 +1213,7 @@ for (const dx of [-1.1,1.1]) put(cube(.18,2.4,.18,0x35241a,21+dx,1.2,27)); put(c
 TX = -2.7; TZ = 8.1; put(cube(2.6,.6,1.4,0x7a5636,-9,.7,27)); put(cube(.2,.8,1.4,0x5a3b22,-10.4,1.2,27)); for (const dx of [-.9,.9]) put(part(new THREE.CylinderGeometry(.55,.55,.14,10), 0x35241a, -9+dx,.55,27.75, 0,0,Math.PI/2)); blockRect(-9,27,2.8,1.8,0);
 TX = -7; TZ = -8.6; for (const x of [-21,-24.5,-27.5]) decor.dummy({x,z:-26.2});
 decor.rack({x:-19.8,z:-31}); decor.rack({x:-26,z:-31}); TX = TZ = 0;
-// curral
-TX = 6.3; TZ = -8.25;
-for (const [x,z,w,d] of [[21,-33,18,.3],[12.15,-27.5,.3,11],[29.85,-27.5,.3,11],[15.4,-22,6.4,.3],[26.6,-22,6.4,.3]]){
-  put(cube(w,.14,d,0x5a3b22,x,.55,z)); put(cube(w,.14,d,0x5a3b22,x,1.0,z)); blockRect(x,z,w,d,0);
-  const n = Math.max(2,Math.round(Math.max(w,d)/3));
-  for (let i=0;i<=n;i++){ const px = w>d ? x-w/2+w*i/n : x, pz = w>d ? z : z-d/2+d*i/n; put(cube(.22,1.2,.22,0x35241a,px,.6,pz)); }
-}
-for (const [x,z] of [[17,-28],[24,-30],[22,-25.5]]) { put(cube(1.5,.9,.9,0xd2b25a,x,.45,z,r2()*.6)); blockRect(x,z,1.6,1.1,0); }
+// (o curral antigo deu lugar à biblioteca)
 TX = TZ = 0;
 
 // posto da guarda: quartel, pátio e fileira de celas com grades
@@ -4071,13 +4073,13 @@ function draw(){
     if (ui.pick){
       const id = ui.pick.id, it = ITEMS[id];
       const hotN = (u.hot && u.hot[id]) || 0;
-      const why = ui.pick.side !== 'shop' ? '' : G.money < priceOf(ui.place,id) ? 'Faltam moedas.' : !room(u,id) ? 'Sem carga livre na mochila.' : '';
+      const why = ui.pick.side !== 'shop' ? '' : G.money < priceOf(ui.place,id) ? 'Faltam moedas.' : !room(u,id) ? 'Sem espaço: pesa '+ITEMS[id].w+' kg e só sobram '+Math.max(0,capOf(u)-load(u)).toFixed(1).replace('.',',')+' kg na mochila.' : '';
       buttons = ui.pick.side === 'shop' ? (why ? '<small role="status">'+why+'</small>' : '') + btn('buy','Comprar por '+priceOf(ui.place,id), !why && stock[id] > 0, 'class="primary"')
         : btn('sell','Vender 1 por '+sellOf(ui.place,id), count(u,id)-hotN > 0, 'class="primary"') + (count(u,id)-hotN > 1 ? btn('sellall','Vender '+(count(u,id)-hotN)+' por '+(count(u,id)-hotN)*sellOf(ui.place,id)) : '') + (hotN ? '<small role="status">Roubado da vila: ninguém compra.</small>' : '');
     }
     showWin(head(SHOPNAME[ui.place], p.keeper+' · seu dinheiro: '+G.money+' moedas', portrait(p.look)) + tabs(list)
       + `<div class="trade"><section><h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), id => '+'+sellOf(ui.place,id), 6, null, u)}</section>`
-      + `<section><h3><span>Mercadoria</span><span>preço</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => priceOf(ui.place,id))}</section></div>`
+      + `<section><h3><span>Mercadoria</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => priceOf(ui.place,id))}</section></div>`
       + `<div class="foot">${info(buttons)}<div class="actions">${!['bar','cpousada','biblioteca'].includes(ui.place) ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
     const t = byId(ui.npc); if (!t || t.dead) return closeModal();
@@ -4731,7 +4733,7 @@ function buildSheet(u){
   const el = $('sheet'); el.hidden = !u; sheet = null; if (!u) return;
   const order_ = (a,label,key) => `<button data-o="${a}" title="${label}${key?' ('+key+')':''}" aria-label="${label}">${icon(a)}<span>${label}</span></button>`;
   el.innerHTML = `<div class="face">${portrait(u)}<b>${u.name}</b><small></small></div>`
-    + `<div class="vitals"><span>Carga</span>${meter('load')}<span>Veloc.</span><span></span><output></output></div>`
+    + `<div class="vitals"><span>Carga</span>${meter('load')}<span>Anda / corre</span><span></span><output></output></div>`
     + `<div class="dollbox doll"></div><div class="gear">${['w','h','a','p'].map(p => { const [slot,,name] = SLOTS[p]; return `<button data-o="inv" title="${name}" aria-label="${name}">${icon(p+u[slot])}</button>`; }).join('')}</div>`
     + `<div class="orders">${order_('inv','Mochila','I')}${order_('hold','Posição')}${order_('passive','Passivo')}</div>`;
   const q = s => el.querySelectorAll(s);
@@ -4790,10 +4792,10 @@ function hud(){
   if (sheet){
     const u = sheet.u, more = chosen().length-1;
     setText(sheet.status, status(u) + (more > 0 ? ', +'+more : '')); sheet.status.classList.toggle('crim', u.jailed != null || !!u.wanted);
-    const v0 = baseSpeed(u), r0 = v0*runMul(u), sp = G.gait === 'solo' ? r0 : G.gait === 'group' ? Math.min(r0, G.pace || r0) : v0;
+    const v0 = baseSpeed(u), r0 = v0*runMul(u);
     sheet.bars[0].style.width = Math.round(clamp(load(u)/capOf(u),0,1)*100)+'%'; setText(sheet.out[0], load(u)+' kg');
-    setText(sheet.out[1], (Math.round(sp*10)/10).toString().replace('.',',')+' m/s');
-    sheet.out[1].title = 'Velocidade ao andar: '+v0.toFixed(1)+' m/s · correndo: '+r0.toFixed(1)+' m/s (cai com o peso, a fome e ferimentos)';
+    const f1 = n => (Math.round(n*10)/10).toString().replace('.',','); setText(sheet.out[1], f1(v0)+' / '+f1(r0)+' m/s');
+    sheet.out[1].title = 'Velocidade deste personagem. Andando: '+v0.toFixed(1)+' m/s · correndo: '+r0.toFixed(1)+' m/s (cai com o peso, a fome e ferimentos)';
     setHtml(sheet.doll, dollSvg(u).replace('class="doll"','width="100%" height="100%"'));
     sheet.hold.classList.toggle('on', u.hold); sheet.passive.classList.toggle('on', u.passive);
   }
