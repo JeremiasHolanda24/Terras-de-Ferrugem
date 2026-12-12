@@ -90,3 +90,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Estante de pesquisa com interface própria: inventário só de livros e botão "Pesquisas" com os projetos que dá para pesquisar agora.
 - Escada da biblioteca liberada (estantes saíram da frente), estantes da biblioteca com livros à vista e construções podem encostar em paredes e em outras construções (pegada real em vez de folga grande).
 - Novas habilidades Pesquisa e Cozinha: quem pesquisa ou assa fica mais rápido conforme o nível e ganha nível praticando.
+- Habilidades só com número (sem barra); velocidade mostra o valor do momento (parado 0, andando, correndo).
