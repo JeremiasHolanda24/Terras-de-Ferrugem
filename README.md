@@ -88,3 +88,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Estante de pesquisa com modelo novo (livros visíveis) e novas sub-abas de construção: Ciência, Cozinha (fogão) e Treino (boneco), no estilo do Kenshi.
 - Pesquisa só com livros (fogão 6, boneco 4), escolhida na estante de pesquisa; a biblioteca vende só livros.
 - Estante de pesquisa com interface própria: inventário só de livros e botão "Pesquisas" com os projetos que dá para pesquisar agora.
+- Escada da biblioteca liberada (estantes saíram da frente), estantes da biblioteca com livros à vista e construções podem encostar em paredes e em outras construções (pegada real em vez de folga grande).

@@ -1129,10 +1129,13 @@ const decor = {
   }
 };
 const BOOKC = [0x8a3b2e,0x3d6f8f,0x4f6f45,0xc9a24a,0x6a4a8a];
-decor.shelf = p => { put(cube(.5,2.3,1.9,0x4a301f,p.x,1.15,p.z)); for (let r=0;r<3;r++) for (let i=0;i<6;i++) put(cube(.34,.5,.2,BOOKC[(i+r*2)%5],p.x+.04,.6+r*.7,p.z-.85+i*.3)); blockRect(p.x,p.z,.7,2.1,0); };
+decor.shelf = p => { const f = p.x < 0 ? 1 : -1;   // aberta para dentro da sala, com os livros à vista
+  put(cube(.08,2.3,1.9,0x35241a,p.x-f*.21,1.15,p.z)); for (const e of [-1,1]) put(cube(.5,2.3,.08,0x4a301f,p.x,1.15,p.z+e*.91)); for (const y of [.03,.78,1.53,2.27]) put(cube(.5,.07,1.9,0x4a301f,p.x,y,p.z));
+  for (let r=0;r<3;r++){ let z = -.8; for (let i=0;z<.78;i++){ const w = .13+((i*7+r*3)%4)*.03, h = .42+((i*5+r*2)%4)*.08; put(cube(.28,h,w,BOOKC[(i+r*2)%5],p.x-f*.04,.07+r*.75+h/2,p.z+z+w/2)); z += w+.02; if ((i+r)%6===5) z += .14; } }
+  blockRect(p.x,p.z,.7,2.1,0); };
 decor.cabinet = p => { put(cube(1.2,1.6,.7,0x5a3b22,p.x,.8,p.z)); put(cube(1.25,.1,.75,0x35241a,p.x,1.65,p.z)); for (const q of [-.28,.28]) for (const z of [-.37,.37]) put(cube(.5,.5,.04,0xe9dfc6,p.x+q,1.0,p.z+z)); blockRect(p.x,p.z,1.3,.8,0); };
 const SHOP_DECOR = {
-  biblioteca:[['shelf',-5.4,.4],['shelf',-5.4,2.4],['shelf',5.4,.4],['shelf',5.4,2.4],['cabinet',3.0,-3.1],['cabinet',4.4,-3.1],['cabinet',-4.8,-3.1]],
+  biblioteca:[['shelf',-5.4,-1.5],['shelf',-5.4,.4],['shelf',-5.4,2.4],['cabinet',1.8,-3.1],['cabinet',3.0,-3.1],['cabinet',-3.4,-3.1],['cabinet',-4.8,-3.1]],
   armas:[['rack',-5.2,-1.2],['rack',-5.2,2.3],['crate',2.8,-.4]],
   armaduras:[['dummy',-4.9,1.2],['dummy',-4.9,3.1],['dummy',2.9,-.2]],
   mochilas:[['bags',-4.7,1.4],['bags',-4.7,3.2],['bags',3.0,-.2]],
@@ -4547,28 +4550,34 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
+const FOOT = {mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const footOf = (kind,face) => { let [w,d] = FOOT[kind] || [.8,.8]; if (Math.round((face||0)/(Math.PI/2)) % 2) [w,d] = [d,w]; return [w,d]; };
+const overlap = (x0,x1,z0,z1,r,e=.03) => x0 < r.x1-e && r.x0 < x1-e && z0 < r.z1-e && r.z0 < z1-e;
+function hitsSolid(x,z,w,d){   // a pegada do objeto contra os sólidos de verdade: pode encostar, não pode entrar
+  const x0 = x-w/2, x1 = x+w/2, z0 = z-d/2, z1 = z+d/2;
+  for (let j=ci(z0); j<=ci(z1); j++) for (let i=ci(x0); i<=ci(x1); i++){ const l = solids[j*N+i]; if (l) for (const r of l) if (overlap(x0,x1,z0,z1,r)) return true; }
+  return false;
+}
 const gapOf = (a,b) => a === 'cadeira' || b === 'cadeira' ? (a === 'mesa' || b === 'mesa' ? 1.0 : .9) : 1.7;   // cadeira pode ficar junto da mesa
-function whyNot(x,z,floor,kind){
+function whyNot(x,z,floor,kind,face){
+  const [fw,fd] = footOf(kind,face), near = (b,pad=0) => { const [bw_,bd] = footOf(b.kind,b.face); return Math.abs(b.x-x) < (fw+bw_)/2-.03+pad && Math.abs(b.z-z) < (fd+bd)/2-.03+pad; };
   if (floor){
     const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
     if (GROUND_ONLY.includes(kind)) return 'Só no térreo.';
-    if (BUILT.some(b => b.floor && Math.hypot(b.x-x,b.z-z) < gapOf(kind,b.kind)+(kind === 'cadeira' || b.kind === 'cadeira' ? 0 : .2))) return 'Perto demais de outra construção.';
-    if (Math.abs(x-home.x) > home.w/2-.9 || Math.abs(z-home.z) > home.d/2-.9) return 'Perto demais da parede.';
-    if (home.stairs.some(q => Math.hypot(q.x-x,q.z-z) < 2.2)) return 'Perto demais da escada.';
-    if (BEDS.some(k => k.b === 'home' && !k.gone && Math.hypot(k.x-x,k.z-z) < 1.9)) return 'Tem uma cama ali.';
+    if (BUILT.some(b => b.floor && near(b))) return 'Perto demais de outra construção.';
+    if (Math.abs(x-home.x) > home.w/2-.25-fw/2 || Math.abs(z-home.z) > home.d/2-.25-fd/2) return 'Perto demais da parede.';
+    if (home.stairs.some(q => Math.abs(q.x-x) < fw/2+.9 && Math.abs(q.z-z) < fd/2+.9)) return 'Perto demais da escada.';
+    if (BEDS.some(k => k.b === 'home' && !k.gone && Math.abs(k.x-x) < fw/2+.65 && Math.abs(k.z-z) < fd/2+1.15)) return 'Tem uma cama ali.';
     return '';
   }
   const home = bld('home'), inHome = G.owned && home && insideB(home,{x,z});
   const inVillage = Math.abs(x) < WR+3 && Math.abs(z) < WR+3, inCity = !!CITY && Math.abs(x-CITY.x) < CITY.R+3 && Math.abs(z-CITY.z) < CITY.R+3;
   if ((inVillage || inCity) && !inHome) return 'Só fora das vilas e cidades, ou dentro da sua casa.';
   if (Math.abs(x) > H-3 || Math.abs(z) > H-3) return 'Fora do mapa.';
-  let clear;
-  if (kind === 'cadeira'){   // a cadeira pode encostar na mesa: testa sem o bloqueio das mesas
-    const ms = BUILT.filter(b => b.blk); ms.forEach(b => unblockTracked(b.blk)); clear = free(x,z) && room1(x,z); ms.forEach(b => { b.blk = blockFor(b); });
-  } else clear = free(x,z) && room1(x,z);
+  const clear = Math.abs(x) < H-1 && Math.abs(z) < H-1 && !hitsSolid(x,z,fw,fd);
   if (!clear) return 'Tem algo no caminho.';
   if (ores.some(o => Math.hypot(o.x-x,o.z-z) < 3.2)) return 'Perto demais de um veio.';
-  if (BUILT.some(b => !b.floor && Math.hypot(b.x-x,b.z-z) < gapOf(kind,b.kind))) return 'Perto demais de outra construção.';
+  if (BUILT.some(b => !b.floor && near(b))) return 'Perto demais de outra construção.';
   if (CAMPS.some(c => Math.hypot(c.x-x,c.z-z) < 14)) return 'Perigoso: tem um acampamento inimigo aqui.';
   if (kind === 'mesa' && inHome){ const dr = bw(home,0,home.d/2); if (Math.hypot(dr.x-x,dr.z-z) < 3) return 'Perto demais da porta.'; }
   return '';
@@ -4642,7 +4651,7 @@ function ghostPaint(){
 }
 function moveGhost(x,z,floor){
   if (!BUILD) return; if (floor !== undefined) BUILD.floor = floor ? 1 : 0; BUILD.x = x; BUILD.z = z; BUILD.ghost.position.set(x,(BUILD.floor ? FH : 0)+hAt(x,z)+.02,z); BUILD.ghost.rotation.y = BUILD.face;
-  const w = whyNot(x,z,BUILD.floor,BUILD.kind); if (w !== BUILD.why || !BUILD.painted){ BUILD.why = w; BUILD.painted = 1; ghostPaint(); }
+  const w = whyNot(x,z,BUILD.floor,BUILD.kind,BUILD.face); if (w !== BUILD.why || !BUILD.painted){ BUILD.why = w; BUILD.painted = 1; ghostPaint(); }
   paintBuildBar();
 }
 function startBuild(kind){
