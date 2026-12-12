@@ -4446,11 +4446,12 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
+const gapOf = (a,b) => a === 'cadeira' || b === 'cadeira' ? (a === 'mesa' || b === 'mesa' ? 1.0 : .9) : 1.7;   // cadeira pode ficar junto da mesa
 function whyNot(x,z,floor,kind){
   if (floor){
     const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
     if (kind === 'fogueira') return 'Fogueira só no térreo.';
-    if (BUILT.some(b => b.floor && Math.hypot(b.x-x,b.z-z) < (kind === 'cadeira' || b.kind === 'cadeira' ? .9 : 1.9))) return 'Perto demais de outra construção.';
+    if (BUILT.some(b => b.floor && Math.hypot(b.x-x,b.z-z) < gapOf(kind,b.kind)+(kind === 'cadeira' || b.kind === 'cadeira' ? 0 : .2))) return 'Perto demais de outra construção.';
     if (Math.abs(x-home.x) > home.w/2-.9 || Math.abs(z-home.z) > home.d/2-.9) return 'Perto demais da parede.';
     if (home.stairs.some(q => Math.hypot(q.x-x,q.z-z) < 2.2)) return 'Perto demais da escada.';
     if (BEDS.some(k => k.b === 'home' && !k.gone && Math.hypot(k.x-x,k.z-z) < 1.9)) return 'Tem uma cama ali.';
@@ -4460,9 +4461,13 @@ function whyNot(x,z,floor,kind){
   const inVillage = Math.abs(x) < WR+3 && Math.abs(z) < WR+3, inCity = !!CITY && Math.abs(x-CITY.x) < CITY.R+3 && Math.abs(z-CITY.z) < CITY.R+3;
   if ((inVillage || inCity) && !inHome) return 'Só fora das vilas e cidades, ou dentro da sua casa.';
   if (Math.abs(x) > H-3 || Math.abs(z) > H-3) return 'Fora do mapa.';
-  if (!free(x,z) || !room1(x,z)) return 'Tem algo no caminho.';
+  let clear;
+  if (kind === 'cadeira'){   // a cadeira pode encostar na mesa: testa sem o bloqueio das mesas
+    const ms = BUILT.filter(b => b.blk); ms.forEach(b => unblockTracked(b.blk)); clear = free(x,z) && room1(x,z); ms.forEach(b => { b.blk = blockTracked(b.x,b.z,1.3,1.3,.05); });
+  } else clear = free(x,z) && room1(x,z);
+  if (!clear) return 'Tem algo no caminho.';
   if (ores.some(o => Math.hypot(o.x-x,o.z-z) < 3.2)) return 'Perto demais de um veio.';
-  if (BUILT.some(b => !b.floor && Math.hypot(b.x-x,b.z-z) < (kind === 'cadeira' || b.kind === 'cadeira' ? .9 : 1.7))) return 'Perto demais de outra construção.';
+  if (BUILT.some(b => !b.floor && Math.hypot(b.x-x,b.z-z) < gapOf(kind,b.kind))) return 'Perto demais de outra construção.';
   if (CAMPS.some(c => Math.hypot(c.x-x,c.z-z) < 14)) return 'Perigoso: tem um acampamento inimigo aqui.';
   if (kind === 'mesa' && inHome){ const dr = bw(home,0,home.d/2); if (Math.hypot(dr.x-x,dr.z-z) < 3) return 'Perto demais da porta.'; }
   return '';
