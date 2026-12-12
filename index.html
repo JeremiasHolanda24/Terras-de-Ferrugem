@@ -2359,6 +2359,7 @@ const ITEMS = {
   livro:{name:'Livro comum', cat:'livro', w:1, price:30, sell:12, stack:6, desc:'Histórias e anotações de quem passou por aqui. Servem de base para pesquisas na estante de pesquisa.'},
   pgcul:{name:'Página de culinária', cat:'pagina', w:.1, price:120, sell:50, stack:1, desc:'Esquema de um fogão a energia. Necessária para pesquisar o Fogão.'},
   pgtre:{name:'Página de treino', cat:'pagina', w:.1, price:90, sell:40, stack:1, desc:'Esboço de um boneco de treino. Necessária para pesquisar o Boneco de treinamento improvisado.'},
+  pano:{name:'Pano', cat:'material', w:.3, price:6, sell:3, stack:10, desc:'Retalho de tecido grosso. Serve para montar camas e bonecos de treino. Não estanca sangue: para isso, use pano limpo.'},
   material:{name:'Material de construção', cat:'material', w:2, price:16, sell:8, stack:5, desc:'Tábuas, pregos e cordas. Vêm de desmontar construções.'},
   trapo:{name:'Pano limpo', cat:'cura', w:1, price:10, hp:14, stack:5},
   pomada:{name:'Pomada de ervas', cat:'cura', w:1, price:22, hp:25, stack:3},
@@ -2417,11 +2418,11 @@ for (const id of Object.keys(ITEMS)){
 const STOCK = {
   armas:{w0:3,w3:3,w1:2,w4:2,w5:1,w7:1,w2:1,w6:1},
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1},
-  mochilas:{saco:2,material:6,k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
+  mochilas:{saco:2,material:6,pano:10,k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
   bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
   biblioteca:{livro:14},
   cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1},
-  cmercado:{saco:2,material:6,k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
+  cmercado:{saco:2,material:6,pano:8,k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
   cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
 };
 // cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja de Pedralva tem mais sorte)
@@ -3798,6 +3799,7 @@ Object.assign(ICON, {
   material: `<path d="M6 30l20-8 16 6-20 9z" fill="#a8763f" ${S}/><path d="M8 22l20-8 14 5-20 8z" fill="#c08a4c" ${S}/><path d="M12 36l-4-6M40 28l2 6" stroke="#5a4a32" stroke-width="3"/><path d="M14 18l22 10" stroke="#d8d2c0" stroke-width="2"/>`,
   carneassada: `<path d="M9 31C5 21 15 9 27 10s17 10 12 18-12 3-16 9-11 4-14-6z" fill="#7a4a24" ${S}/><path d="M16 16c5-3 12-2 17 2M14 24c4 0 7 1 10-1" stroke="#d9a35a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="33" cy="26" r="3" fill="#e8dcc4"/>`,
   cama: `<rect x="5" y="22" width="38" height="12" rx="2" fill="#6a4a2c" ${S}/><rect x="8" y="16" width="32" height="10" rx="3" fill="#cdbf94" ${S}/><rect x="8" y="14" width="11" height="8" rx="3" fill="#f0e8d0"/><path d="M7 34v8M41 34v8" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/>`,
+  pano: `<path d="M7 14h34v20H7z" fill="#b9a27a" ${S}/><path d="M7 22h34M7 28h34" stroke="#8a7650" stroke-width="2"/><path d="M13 34l-3 6M24 34l1 6M35 34l3 5" stroke="#b9a27a" stroke-width="3"/>`,
   trapo: `<path d="M8 16l24-8 8 22-24 10z" fill="#e4ddc9" ${S}/><path d="M12 22l23-8M15 31l23-9" stroke="#a99f85" stroke-width="2"/>`,
   pomada: `<path d="M10 20h28v18c0 3-2 4-4 4H14c-2 0-4-1-4-4z" fill="#5f8a54" ${S}/><rect x="8" y="10" width="32" height="10" rx="2" fill="#b9954f" ${S}/><path d="M17 32c4-8 12-8 14-6-3 8-10 9-14 6z" fill="#d8e8b0"/>`,
   tonico: flask('#8a5ab0'),
@@ -4467,12 +4469,12 @@ $('card').addEventListener('click', e => { if (noClick){ e.stopPropagation(); e.
 const BUILD_DEFS = {
   fogueira:{tab:'camp', name:'Fogueira', t:7, need:{}, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa. Não precisa de nada.'},
   saco:{tab:'camp', name:'Saco de dormir', t:9, need:{saco:1}, desc:'Uma pessoa dorme no chão. Cura bem devagar (0,35 por segundo; as camas da vila curam de 0,8 a 1,5), um pouco mais perto de uma fogueira. Gasta 1 item Saco de dormir da mochila; ao desmontar, ele volta. Também vale no 2º andar da sua casa.'},
-  cama:{tab:'camp', name:'Cama improvisada', t:14, need:{material:3, trapo:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano limpo. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'},
+  cama:{tab:'camp', name:'Cama improvisada', t:14, need:{material:3, pano:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'},
   mesa:{tab:'furn', name:'Mesa', t:8, need:{material:3}, drop:{material:3}, desc:'Mesa de madeira para a sua casa ou o acampamento. Ao desmontar, volta o material. Dá para desmontar também a mesa que já vem na sua casa.'},
   cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'},
   estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma quantidade de livros comuns (compre na biblioteca) e algum tempo. Toque nela para abrir: guarde os livros e escolha a pesquisa.'},
   fogao:{tab:'cook', name:'Fogão', t:12, need:{material:5}, drop:{material:3}, lock:'fogao', desc:'Assa carne bem mais rápido que a fogueira, mas gasta energia da rede da vila (só funciona dentro dela, como na sua casa). Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
-  boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, trapo:2}, drop:{material:2, trapo:1}, lock:'boneco', desc:'Boneco para treinar o Ataque até o nível 15 (acima disso não ensina mais). Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
+  boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar o Ataque até o nível 15 (acima disso não ensina mais). Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama'];
 const BHIT = {estante:[1.0,.9,.05], fogao:[.6,.7,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
@@ -4642,7 +4644,7 @@ function paintBuildBar(){
   if (!BP.open && !BUILD){ buildBar.hidden = true; return; }
   const sel = BUILD && BUILD.kind, info = BUILD_DEFS[BP.hover || sel];
   const why = BUILD ? (BUILD.why || (!needOk(BUILD.kind) ? 'Falta: '+needTxt(BUILD.kind)+'.' : '')) : '';
-  const mats = ['material','trapo','saco'].map(id => ITEMS[id].name.split(' ')[0]+' '+have(id)).join(' · ');
+  const mats = ['material','pano','saco'].map(id => ITEMS[id].name.split(' ')[0]+' '+have(id)).join(' · ');
   buildBar.hidden = false;
   buildBar.innerHTML = `<div class="bh">${TABS.map(([id,n]) => `<button class="btab${id === BP.tab ? ' on' : ''}" data-b="tab-${id}">${n}</button>`).join('')}<span class="sp"></span><small>${mats}</small><button data-b="x" aria-label="Fechar">✕</button></div>`
     + `<div class="tiles">${Object.entries(BUILD_DEFS).filter(([k,d]) => d.tab === BP.tab).map(([k,d]) => `<button class="tile${sel === k ? ' on' : ''}${needOk(k) && !isLocked(k) ? '' : ' no'}" data-b="pick-${k}" title="${d.name}">${BUILD_SVG[k]}<b>${d.short || d.name}</b><small>${isLocked(k) ? '🔒 '+RESEARCH[d.lock].books+' livros' : Object.entries(d.need).map(([id,n]) => n+' '+ITEMS[id].name.split(' ')[0].toLowerCase()).join(' + ') || 'grátis'}</small></button>`).join('')}</div>`
@@ -4721,7 +4723,7 @@ function openBedMenu(k,x,y){
   umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = k.gone ? 'Cama desmontada' : 'Cama · cura '+bedHeal(k).toFixed(1).replace('.',',')+' por s';
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
-  if (who && k.gone){ const ok = squad().reduce((n,o) => n+count(o,'material'),0) >= 3 && squad().reduce((n,o) => n+count(o,'trapo'),0) >= 2;
+  if (who && k.gone){ const ok = squad().reduce((n,o) => n+count(o,'material'),0) >= 3 && squad().reduce((n,o) => n+count(o,'pano'),0) >= 2;
     add('Montar de novo · '+Math.round(workTime(who,14))+' s (3 material + 2 pano)', () => order(who,{type:'work',w:'rebed',bed:k.id}), !ok); }
   if (who && !k.gone) add('Desmontar · '+Math.round(workTime(who,9))+' s (dá material e pano)', () => order(who,{type:'work',w:'dismantle',bed:k.id}), bedBusy(k,who));
   add('Fechar', () => {});
@@ -4744,8 +4746,8 @@ function workOrder(u,o,dt,finish){
   u.path = []; u.face = Math.atan2((B ? b.x : k.x)-u.x, (B ? b.z : k.z)-u.z);
   if (o.w === 'rebed' && !o.paid){
     const have = id => squad().reduce((n,q) => n+count(q,id),0);
-    if (have('material') < 3 || have('trapo') < 2){ log('Faltam 3 material de construção e 2 pano limpo.', BAD); return finish(); }
-    for (const [id,n] of [['material',3],['trapo',2]]){ let left = n; for (const q of squad()){ left -= take(q,id,left); if (left <= 0) break; } } o.paid = 1;
+    if (have('material') < 3 || have('pano') < 2){ log('Faltam 3 material de construção e 2 pano.', BAD); return finish(); }
+    for (const [id,n] of [['material',3],['pano',2]]){ let left = n; for (const q of squad()){ left -= take(q,id,left); if (left <= 0) break; } } o.paid = 1;
   }
   u.act = 'construindo'; o.p = (o.p || 0) + dt; u.work = 0;
   if (u.swing < .1){ u.swing = 1; const sx = B ? b.x : k.x, sz = B ? b.z : k.z; setTimeout(() => SFX.play('pick', sx, sz), 260); }   // marteladas
@@ -4754,8 +4756,8 @@ function workOrder(u,o,dt,finish){
   gain(u,'cons',1.2); u.act = null;
   if (o.w === 'site'){ finishSite(b); log(u.name+' terminou: '+BUILD_DEFS[b.kind].name+'.', GOOD); SFX.play('hit', b.x, b.z); }
   else if (o.w === 'cancel'){ for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].need)) giveAny(u,id,n); removeBuilt(b); log('Obra cancelada.'); }
-  else if (o.w === 'unbuild'){ if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'trapo',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.res) giveAny(u,'livro',RESEARCH[b.res.id].books); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
-  else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'trapo',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
+  else if (o.w === 'unbuild'){ if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'pano',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.res) giveAny(u,'livro',RESEARCH[b.res.id].books); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
+  else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'pano',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
   else if (o.w === 'rebed'){ k.gone = false; if (k.grp) k.grp.visible = true; log(u.name+' montou a cama de novo.', GOOD); }
   finish(); u.act = null;
 }

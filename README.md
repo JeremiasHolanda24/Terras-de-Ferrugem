@@ -92,3 +92,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Novas habilidades Pesquisa e Cozinha: quem pesquisa ou assa fica mais rápido conforme o nível e ganha nível praticando.
 - Habilidades só com número (sem barra); velocidade mostra o valor do momento (parado 0, andando, correndo).
 - Números das habilidades colados ao nome, em destaque (estilo Kenshi).
+- Novo item Pano (retalho de tecido, não estanca sangue): usado na cama improvisada e no boneco de treino, vendido nas lojas de mochilas e no empório; dá para obter desmontando camas.
