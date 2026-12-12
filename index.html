@@ -285,10 +285,15 @@ button:disabled{opacity:.4}
 .gaitbtn svg{width:26px;height:26px;display:block;margin:0 auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .gaitbtn.on{color:var(--rust)}
 .gaitbtn svg[viewBox="0 0 32 32"] path{fill:none}
-#buildbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:center;padding:8px 12px;max-width:92vw;text-align:center}
+#buildbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100vw - 20px));display:flex;flex-direction:column;gap:4px;padding:4px 8px;font-size:.85em}
 #buildbar[hidden]{display:none}
-#buildbar small{opacity:.85}#buildbar div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.btabs{display:flex;gap:6px;padding:6px 0}.btabs button{padding:6px 12px}.btabs button.on{background:var(--rust);color:#fff}
+#buildbar .bh{display:flex;gap:6px;align-items:center}#buildbar .bh .sp{flex:1}#buildbar .bh small{opacity:.85}
+#buildbar .btab{padding:3px 10px}#buildbar .btab.on{background:var(--rust);color:#fff}
+#buildbar .tiles{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+#buildbar .tile{flex:none;width:76px;padding:3px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+#buildbar .tile svg{width:30px;height:30px}#buildbar .tile b{font-size:.78em;line-height:1.1}#buildbar .tile small{font-size:.66em;opacity:.8;line-height:1.1}
+#buildbar .tile.on{outline:2px solid var(--rust)}#buildbar .tile.no{opacity:.45}
+#buildbar .bf{display:flex;gap:6px;align-items:center}#buildbar .bf small{flex:1;opacity:.9;line-height:1.2}
 .bcard{display:flex;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid #fff2}
 .bcard .bic{width:44px;height:44px;flex:none}.bcard .bic svg{width:100%;height:100%}
 .bcard .binfo{flex:1;display:flex;flex-direction:column;gap:2px}.bcard small{opacity:.8}
@@ -3641,7 +3646,7 @@ function start(data, slot, draft){
     if (worldUsed || want !== WSEED) return REBOOT(want, {kind:'begin', slot, draft});
   }
   worldUsed = true;
-  units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = ''; cancelBuild(); clearBuilt(); G.furnGone = data && Array.isArray(data.furnGone) ? data.furnGone.slice() : []; spawnOrigFurn(); BEDS.forEach(k => { k.gone = false; if (k.grp) k.grp.visible = true; });
+  units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = ''; BP.open = false; cancelBuild(); paintBuildBar(); clearBuilt(); G.furnGone = data && Array.isArray(data.furnGone) ? data.furnGone.slice() : []; spawnOrigFurn(); BEDS.forEach(k => { k.gone = false; if (k.grp) k.grp.visible = true; });
   G.slot = slot || G.slot || 1;
   for (const k in FAC) FAC[k].rep = (k === 'bandidos' || k === 'feras') ? -100 : 0;
   Object.assign(G, {money:150, time:.3, day:1, speed:1, running:true, boss:false, owned:false, cityKnown:false, liveSaved:null, floorView:'auto', gait:'walk', stock:freshStock(), cash:{...CASH}, candidates:[null,null,null]});
@@ -4520,13 +4525,18 @@ function buildGround(sx,sy){   // 2º andar da casa só quando ele está à most
   if (G.owned && home && home.level === 1){ const g = groundAt(sx,sy,FH); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:1}; }
   const g = groundAt(sx,sy); return g && {x:g.x, z:g.z, floor:0};
 }
+const BP = {open:false, tab:'camp', hover:null};
 function paintBuildBar(){
-  if (!BUILD){ buildBar.hidden = true; return; }
-  const d = BUILD_DEFS[BUILD.kind], why = BUILD.why || (!needOk(BUILD.kind) ? 'Falta: '+needTxt(BUILD.kind)+'.' : '');
+  if (!BP.open && !BUILD){ buildBar.hidden = true; return; }
+  const sel = BUILD && BUILD.kind, info = BUILD_DEFS[BP.hover || sel];
+  const why = BUILD ? (BUILD.why || (!needOk(BUILD.kind) ? 'Falta: '+needTxt(BUILD.kind)+'.' : '')) : '';
+  const mats = ['material','trapo','saco'].map(id => ITEMS[id].name.split(' ')[0]+' '+have(id)).join(' · ');
   buildBar.hidden = false;
-  buildBar.innerHTML = `<b>${d.name}</b><small>${why || 'Toque no mapa para escolher o lugar.'}</small>`
-    + `<div>${BUILD.kind !== 'fogueira' ? '<button data-b="rot">Girar</button>' : ''}<button class="primary" data-b="ok"${why ? ' disabled' : ''}>Construir${needTxt(BUILD.kind) ? ' · '+needTxt(BUILD.kind) : ''}</button><button data-b="no">Cancelar</button></div>`;
+  buildBar.innerHTML = `<div class="bh">${TABS.map(([id,n]) => `<button class="btab${id === BP.tab ? ' on' : ''}" data-b="tab-${id}">${n}</button>`).join('')}<span class="sp"></span><small>${mats}</small><button data-b="x" aria-label="Fechar">✕</button></div>`
+    + `<div class="tiles">${Object.entries(BUILD_DEFS).filter(([k,d]) => d.tab === BP.tab).map(([k,d]) => `<button class="tile${sel === k ? ' on' : ''}${needOk(k) ? '' : ' no'}" data-b="pick-${k}" title="${d.name}">${BUILD_SVG[k]}<b>${d.name}</b><small>${Object.entries(d.need).map(([id,n]) => n+' '+ITEMS[id].name.split(' ')[0].toLowerCase()).join(' + ') || 'grátis'}</small></button>`).join('')}</div>`
+    + `<div class="bf"><small>${BUILD ? (why || 'Toque no mapa para posicionar. Q/E ou Girar gira; botão direito ou Esc cancela.') : info ? info.desc : 'Escolha um item para posicionar no mapa.'}</small>${BUILD ? `${BUILD.kind !== 'fogueira' ? '<button data-b="rot">Girar</button>' : ''}<button class="primary" data-b="ok"${why ? ' disabled' : ''}>Construir</button><button data-b="no">Cancelar</button>` : ''}</div>`;
 }
+const openBuildPanel = on => { BP.open = on === undefined ? !BP.open : on; if (!BP.open) cancelBuild(); paintBuildBar(); };
 function ghostPaint(){
   const col = BUILD.why ? 0xe0503a : 0x6fd06a, m = new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.55, depthWrite:false});
   BUILD.ghost.traverse(o => { if (o.isMesh) o.material = m; });
@@ -4537,22 +4547,29 @@ function moveGhost(x,z,floor){
   paintBuildBar();
 }
 function startBuild(kind){
-  cancelBuild(); hideModal();
+  cancelBuild();
   BUILD = {kind, ghost:buildMesh(kind), x:cam.tx, z:cam.tz, face:0, why:'', painted:0, floor:0}; scene.add(BUILD.ghost);
   const u = chosen()[0]; if (u){ const a = u.face || 0; BUILD.x = u.x + Math.sin(a)*3; BUILD.z = u.z + Math.cos(a)*3; if (u.floor === 1 && u.b === 'home' && kind !== 'fogueira'){ BUILD.x = u.x; BUILD.z = u.z; BUILD.floor = 1; } }
   moveGhost(BUILD.x, BUILD.z, BUILD.floor);
 }
-function cancelBuild(){ if (!BUILD) return; scene.remove(BUILD.ghost); BUILD = null; paintBuildBar(); }
+function cancelBuild(){ if (!BUILD) return; scene.remove(BUILD.ghost); BUILD = null; BP.hover = null; paintBuildBar(); }
 function confirmBuild(){
   if (!BUILD || BUILD.why) return; const d = BUILD_DEFS[BUILD.kind], kind = BUILD.kind, x = BUILD.x, z = BUILD.z, face = BUILD.face;
   if (!needOk(kind)) return log('Falta: '+needTxt(kind)+'.', BAD); needTake(kind);
   const site = addBuilt(kind, x, z, face, 0, true, 0, BUILD.floor);
   const w = chosen().filter(standing)[0] || squad().filter(standing).sort((a,b) => dist(a,site)-dist(b,site))[0];
   if (w){ order(w,{type:'work',w:'site',id:site.id}); log(w.name+' começa a montar: '+d.name+'.'); }
-  cancelBuild(); hud(); save();
+  const sx = x, sz = z, sf = BUILD.floor; cancelBuild(); hud(); save();
+  if (needOk(kind) && kind !== 'fogueira'){ startBuild(kind); BUILD.face = face; moveGhost(sx, sz, sf); }   // segue com o mesmo item na mão
 }
-buildBar.addEventListener('click', e => { const b = e.target.closest('button[data-b]'); if (!b || !BUILD) return; const a = b.dataset.b;
-  if (a === 'ok') confirmBuild(); else if (a === 'no') cancelBuild(); else if (a === 'rot'){ BUILD.face += Math.PI/2; moveGhost(BUILD.x, BUILD.z, BUILD.floor); } });
+buildBar.addEventListener('click', e => { const b = e.target.closest('button[data-b]'); if (!b) return; const a = b.dataset.b;
+  if (a === 'x') return openBuildPanel(false);
+  if (a.startsWith('tab-')){ BP.tab = a.slice(4); return paintBuildBar(); }
+  if (a.startsWith('pick-')){ const k = a.slice(5); if (BUILD && BUILD.kind === k) return cancelBuild(); BP.hover = k; return startBuild(k); }
+  if (!BUILD) return;
+  if (a === 'ok') confirmBuild(); else if (a === 'no') cancelBuild(); else if (a === 'rot') rotateBuild(); });
+buildBar.addEventListener('pointerover', e => { const t = e.target.closest('.tile'); if (t && e.pointerType === 'mouse' && !BUILD){ BP.hover = t.dataset.b.slice(5); const f = buildBar.querySelector('.bf small'); if (f) f.textContent = BUILD_DEFS[BP.hover].desc; } });
+function rotateBuild(){ if (BUILD && BUILD.kind !== 'fogueira'){ BUILD.face += Math.PI/2; moveGhost(BUILD.x, BUILD.z, BUILD.floor); } }
 function buildAnim(now){
   const t = now/1000, hl = bld('home').level;
   for (const b of BUILT) if (b.floor) b.mesh.visible = hl === 1;
@@ -5045,7 +5062,7 @@ function release(e, cancel){
 }
 over.addEventListener('pointerup', e => release(e,false));
 over.addEventListener('pointercancel', e => release(e,true));
-over.addEventListener('contextmenu', e => e.preventDefault());
+over.addEventListener('contextmenu', e => { e.preventDefault(); if (BUILD && matchMedia('(pointer:fine)').matches) cancelBuild(); });
 over.addEventListener('wheel', e=>{ e.preventDefault(); zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?30:1),-200,200)*.0015)); }, {passive:false});
 const keys = {};
 addEventListener('keydown', e=>{
@@ -5061,8 +5078,9 @@ addEventListener('keydown', e=>{
   if (e.code === 'KeyG') selectAll();
   if (e.code === 'KeyF') toggleFollow();
   if (e.code === 'KeyR' && G.running && !BUILD) cycleGait();
-  if (e.code === 'KeyB' && G.running && !BUILD) openWin('build');
-  if (BUILD && e.code === 'Escape') cancelBuild();
+  if (e.code === 'KeyB' && G.running) openBuildPanel();
+  if (BUILD && (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'KeyR')) rotateBuild();
+  if (e.code === 'Escape' && BUILD) cancelBuild(); else if (e.code === 'Escape' && BP.open) openBuildPanel(false);
   if (BUILD && e.code === 'Enter') confirmBuild();
   if (e.code === 'KeyH') heal();
 });
@@ -5096,7 +5114,7 @@ const toggleFull = async () => { try {
 click('full', toggleFull); click('ifull', toggleFull);
 const fsSync = () => { for (const id of ['ifull','full']) $(id).classList.toggle('on', !!FD.fullscreenElement); };
 FD.addEventListener('fullscreenchange', fsSync); fsSync();
-$('build').innerHTML = BUILD_SVG.martelo; click('build', () => { if (G.running) openWin('build'); }); click('gait', cycleGait); click('all', selectAll); click('follow', toggleFollow); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
+$('build').innerHTML = BUILD_SVG.martelo; click('build', () => { if (G.running) openBuildPanel(); }); click('gait', cycleGait); click('all', selectAll); click('follow', toggleFollow); click('repb', () => openWin('rep')); click('menu', () => { ui.saved = false; openWin('pause'); });
 
 const mapEl = $('map'), mc = mapEl.getContext('2d');
 function mapJump(e){ const r = mapEl.getBoundingClientRect(); cam.follow = false; cam.tx = ((e.clientX-r.left)/r.width*2-1)*H; cam.tz = ((e.clientY-r.top)/r.height*2-1)*H; }
