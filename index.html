@@ -4754,6 +4754,14 @@ function openBedMenu(k,x,y){
   umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
 }
 // obra: construir, desmontar, tirar/colocar a cama da casa. O tempo cai com o nível de Construção.
+// distância do personagem até a pegada da construção (e não até o centro: móvel grande ou encostado na parede fica com o centro inalcançável)
+function rectDist(u,b){ const [fw,fd] = footOf(b.kind,b.face); return Math.hypot(Math.max(Math.abs(u.x-b.x)-fw/2,0), Math.max(Math.abs(u.z-b.z)-fd/2,0)); }
+// lugar livre ao redor da construção onde o personagem consegue ficar para trabalhar (o mais perto dele primeiro)
+function workSpots(u,b){
+  const [fw,fd] = footOf(b.kind,b.face), hx = fw/2+.75, hz = fd/2+.75, out = [];
+  for (let i=0;i<=6;i++){ const f = i/6*2-1; for (const e of [-1,1]){ out.push({x:b.x+f*(fw/2+.2), z:b.z+e*hz}, {x:b.x+e*hx, z:b.z+f*(fd/2+.2)}); } }
+  return out.filter(p => free(p.x,p.z) && room1(p.x,p.z)).sort((a,c) => dist(u,a)-dist(u,c));
+}
 function workOrder(u,o,dt,finish){
   const B = o.w === 'site' || o.w === 'unbuild' || o.w === 'cancel', b = B && BUILT.find(k => k.id === o.id), k = !B && BEDS[o.bed];
   if (B && !b || !B && (!k || !G.owned)) return finish();
@@ -4763,8 +4771,10 @@ function workOrder(u,o,dt,finish){
   else { t = {x:k.sx, z:k.sz, floor:1, b:k.b}; base = o.w === 'rebed' ? 14 : 9;
     if (o.w === 'dismantle' && bedBusy(k,u)){ log('Essa cama está em uso.', BAD); return finish(); }
     if (o.w === 'rebed' && !k.gone) return finish(); if (o.w === 'dismantle' && k.gone) return finish(); }
-  const near = B ? (b.floor ? (u.floor === 1 && u.b === 'home' && dist(u,t) < 1.7) : (!u.floor && dist(u,t) < 1.7)) : (u.floor === 1 && u.b === k.b && dist(u,t) < .4);
-  if (!near){ walk(u,t,B ? 1.2 : .3,dt); if (u.stuck){ log(u.name+' não consegue chegar lá.', BAD); finish(); } return; }
+  if (B && !b.floor && !u.floor){ if (!o.spot){ const l = workSpots(u,b); o.spot = l[Math.min(o.skip||0, l.length-1)] || null; } if (o.spot) t = o.spot; }
+  const near = B ? (b.floor ? (u.floor === 1 && u.b === 'home' && rectDist(u,b) < 1.4) : (!u.floor && rectDist(u,b) < 1.2)) : (u.floor === 1 && u.b === k.b && dist(u,t) < .4);
+  if (!near){ walk(u,t,B ? (o.spot ? .4 : b.floor ? Math.max(...footOf(b.kind,b.face))/2+.7 : 1.2) : .3,dt);
+    if (u.stuck){ if (B && o.spot && (o.skip||0) < 5){ o.skip = (o.skip||0)+1; o.spot = null; u.stuck = false; return; } log(u.name+' não consegue chegar lá.', BAD); finish(); } return; }
   u.path = []; u.face = Math.atan2((B ? b.x : k.x)-u.x, (B ? b.z : k.z)-u.z);
   if (o.w === 'rebed' && !o.paid){
     const have = id => squad().reduce((n,q) => n+count(q,id),0);
