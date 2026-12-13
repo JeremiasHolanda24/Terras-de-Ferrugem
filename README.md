@@ -102,3 +102,7 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Dá para construir e desmontar móveis encostados na parede ou grandes: o personagem escolhe um ponto livre ao redor em vez de ir ao centro.
 - Boneco de treino também treina a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15, além do Ataque.
 - Com o andar de cima da casa à mostra, itens construídos no térreo (estante, fogão, boneco...) não podem ser tocados nem usados; só pela visão do térreo.
+- Lutar também treina a habilidade da arma (acertar e bloquear), em ritmo menor que o boneco.
+- Móveis novos: Baú (guarda qualquer item, 60 kg), Prateleira, Tapete (dá para andar e pôr móveis por cima) e Lamparina (luz fixa).
+- Vida na vila: no almoço e à tarde os moradores sentam nas cadeiras (do bar e as que você construir fora de casa) e comem pão.
+- Celular: botões de câmera maiores e sem texto cortado; barra de construção com fundo sólido.

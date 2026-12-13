@@ -190,7 +190,7 @@ button.slot:hover{background:#2a241b}
   .equip svg.doll{width:54px;height:88px}
 }
 @media (max-height:520px){
-  #map{width:86px;height:86px} #side{top:52px} #tools{grid-template-columns:repeat(4,44px)} #tools button{font-size:11px;padding:2px;min-height:28px}
+  #map{width:86px;height:86px} #side{top:52px} #tools{grid-template-columns:repeat(4,44px)} #tools button{font-size:10px;letter-spacing:0;padding:0;min-height:34px;white-space:nowrap}
   #log{display:none}
   #dock{flex-direction:row;align-items:flex-end}
   #sheet{grid-template-columns:70px 150px;grid-template-areas:"face vitals" "orders orders";gap:4px;padding:5px}
@@ -281,6 +281,7 @@ button.on{background:linear-gradient(90deg,#c8693a,#8a4220);color:#fff1d6;border
 button:disabled{opacity:.4}
 #top button,.orders button{text-transform:uppercase;letter-spacing:.14em;font-size:12px}
 #tools button{text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;padding:6px 4px}
+@media (max-height:520px){#tools button{font-size:9.5px;letter-spacing:0;padding:0 1px;min-height:34px;white-space:nowrap}}
 @media (max-width:700px){#tools button{font-size:10px;letter-spacing:.03em;padding:4px 1px}}
 #tools button,#speed button{background-color:rgba(20,13,8,.9)}
 .gaitbtn svg{width:26px;height:26px;display:block;margin:0 auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -288,6 +289,7 @@ button:disabled{opacity:.4}
 .gaitbtn svg[viewBox="0 0 32 32"] path{fill:none}
 #buildbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100vw - 20px));display:flex;flex-direction:column;gap:4px;padding:4px 8px;font-size:.85em}
 #buildbar[hidden]{display:none}
+#buildbar{background:rgb(18,12,8)!important;box-shadow:0 0 0 1px #0008,0 -8px 24px #0009}
 #buildbar .bh{display:flex;gap:6px;align-items:center}#buildbar .bh .sp{flex:1}#buildbar .bh small{opacity:.85}
 #buildbar .btab{padding:3px 10px}#buildbar .btab.on{background:var(--rust);color:#fff}
 #buildbar .tiles{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
@@ -2560,7 +2562,7 @@ const isNight = () => G.time < .25 || G.time > .8;
 // cura por segundo: cada cama tem a sua qualidade (as pagas, mais caras, curam mais; a da casa é boa; as de graça são simples)
 const bedHeal = k => k.b === 'home' ? 1.2 : .8 + (bld(k.b).rent || 0)*.03;
 const bedBusy = (k,u) => !!k.gone || (k.civ != null && !!(byId(k.civ) && byId(k.civ).pose === 'sleep')) || !!k.guard || (!!k.staff && isNight()) || !!(k.npc && (k.npc.always || isNight())) || squad().some(o => o !== u && ((o.pose==='sleep' && o.bed===k.id) || (o.order && o.order.type==='sleep' && o.order.bed===k.id)));
-const seatBusy = (k,u) => !!k.gone || !!k.npc || squad().some(o => o !== u && ((o.pose==='sit' && o.seat===k.id) || (o.order && o.order.type==='sit' && o.order.seat===k.id)));
+const seatBusy = (k,u) => !!k.gone || !!k.npc || units.some(o => o !== u && !o.dead && ((o.pose==='sit' && o.seat===k.id) || (o.order && o.order.type==='sit' && o.order.seat===k.id)));
 // a diária vale até o meio-dia seguinte
 const nightId = () => Math.floor(G.day + G.time - .5);
 function payBed(u,b){
@@ -2829,7 +2831,7 @@ function strike(a,b){
     const wd = clamp(.3 + (b.ath - b.def)*.02 - heaviness(b)*2, .08, .75) * (.35 + .65*lg);
     const wb = clamp(.4 + (b.def - 10)*.01 + bws*.004, .15, .8) * (.35 + .65*ar);
     if (Math.random() < wd/(wd+wb)){ b.dodge = .28; gain(b,'ath',.5); gain(b,'def',.2); pop(b,'esquivou','#cfd8dc'); SFX.play('miss',a.x,a.z); return; }
-    b.guard = .35; gain(b,'def',.6);
+    b.guard = .35; gain(b,'def',.6); if (b.team === 'player') gainWs(b,.08);
     if (WEAPONS[a.weapon].dmg >= 60 && Math.random() < .35){ soak = .4; pop(b,'guarda quebrada','#ffd08a'); }
     else { pop(b,'bloqueou','#cfd8dc'); SFX.play('block',b.x,b.z); return; }
   }
@@ -2851,6 +2853,7 @@ function strike(a,b){
     if (was < .08 && b.bleed >= .1){ pop(b,'sangrando','#ff6a55'); if (b.team==='player') log(b.name+' está sangrando! Use um curativo.', BAD); }
   }
   gain(a,'atk',.4); gain(b,'tough',.25); gain(b,'def',.12);
+  if (a.team === 'player' && a.weapon !== undefined) gainWs(a,.18);   // lutar também ensina a usar a arma
   if (b.team === 'guard' && (a.team === 'beast' || a.team === 'bandit') && standing(a)) rally(b,a);
   if (b.hp <= -b.max*.6) die(b);
   else if (b.hp <= 0 && !b.down) knock(b);
@@ -2907,6 +2910,9 @@ function think(u){
       if (!isNight()){ u.refuge = null; }
       else { if (!u.order && dist(u,u.refuge) > 2.5) order(u,{type:'move',x:u.refuge.x,z:u.refuge.z}); return; }
     }
+    if (u.pose === 'sit' && u.civSit){   // morador sentado: fica um tempo e levanta (ou quando anoitece)
+      if ((u.sitT -= .4) > 0 && !isNight()) return; standUp(u); u.civSit = false; u.pause = rand(2,5); return; }
+    if (u.civSit && u.pose !== 'sit' && !u.order) u.civSit = false;
     if (u.order) return;
     if (u.stay){ if (dist(u,u.home) > .8) order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
     if (isNight() && !(u.hauler && u.hs)){ const bd = civBed(u); if (bd){ u.act = 'indo dormir'; order(u,{type:'bedto',bed:bd.id}); return; }
@@ -2917,6 +2923,11 @@ function think(u){
       u.act = g.act; u.actk = g.k;
       if (dist(u,g.p) > 3.2){ order(u,{type:'move',x:g.p.x,z:g.p.z}); return; }
       if (u.pause > 0){ u.pause -= .4; return; }
+      if ((g.k === 'lunch' || g.k === 'social') && !u.floor && Math.random() < .55){   // procura um lugar para sentar e comer/descansar
+        let best = null, bd = 12; for (const k of SEATS){ if (k.gone || k.npc || k.floor || k.b === 'home' || seatBusy(k,u)) continue; if (g.k === 'lunch' && k.b !== 'bar') continue; const d = Math.hypot(k.x-g.p.x,k.z-g.p.z); if (d < bd){ bd = d; best = k; } }
+        if (best){ u.civSit = true; u.sitT = rand(18,40); u.act = g.k === 'lunch' ? 'almoçando sentado' : 'descansando sentado';
+          if (g.k === 'lunch' && count(u,'pao') && Math.random() < .7){ take(u,'pao',1); pop(u,'comendo','#ffe2a8'); }
+          order(u,{type:'sit',seat:best.id}); return; } }
       if (Math.random() < .5) order(u,{type:'move',x:g.p.x+rand(-1.8,1.8),z:g.p.z+rand(-1.8,1.8)}); u.pause = rand(4,10); return;
     }
     if (u.pause > 0){ u.pause -= .4; return; }
@@ -3178,7 +3189,7 @@ function act(u,dt){
   }
   if (o.type === 'sit'){
     const k = SEATS[o.seat];
-    if (seatBusy(k,u)){ log('Essa cadeira está ocupada.'); return finish(); }
+    if (seatBusy(k,u)){ if (u.team === 'player') log('Essa cadeira está ocupada.'); return finish(); }
     const here = k.floor ? (u.floor === 1 && u.b === 'home') : (!u.floor && (!k.b || insideB(bld(k.b),u)));
     if (!here || dist(u,k) > 1.35){ walk(u,k.floor ? {x:k.x, z:k.z, floor:1, b:'home'} : k,.6,dt); if (u.stuck) finish(); return; }
     u.order = null; u.path = []; u.pose = 'sit'; u.seat = k.id; u.x = k.x; u.z = k.z; u.face = k.face; return;
@@ -3322,8 +3333,9 @@ function npcParts(t){
 function labParts(b){
   const near = squad().filter(o => standing(o) && !o.climb && (o.floor||0) === (b.floor||0) && dist(o,b) < 10);
   const u = near.find(o => o.id === ui.who) || near[0] || null; if (u) ui.who = u.id;
-  const r = b.res, n = count(b,'livro'), lead = chosen()[0] || squad().find(standing);
-  const stats = `<div class="mstate ${r ? 'ok' : 'off'}"><i></i><b>${r ? 'Pesquisando '+RESEARCH[r.id].name+' · '+Math.round(r.t/RESEARCH[r.id].t*100)+'%' : 'Estante parada'}</b></div>` + mrow('Livros', n+' · '+load(b)+'/'+b.cap+' kg');
+  const r = b.res, n = count(b,'livro'), lead = chosen()[0] || squad().find(standing), chest = b.kind === 'bau';
+  if (chest) ui.labTab = 'inv';
+  const stats = chest ? mrow('Peso guardado', load(b)+'/'+b.cap+' kg') : `<div class="mstate ${r ? 'ok' : 'off'}"><i></i><b>${r ? 'Pesquisando '+RESEARCH[r.id].name+' · '+Math.round(r.t/RESEARCH[r.id].t*100)+'%' : 'Estante parada'}</b></div>` + mrow('Livros', n+' · '+load(b)+'/'+b.cap+' kg');
   const go = lead && !u ? btn('mgo','Chamar '+lead.name) : '';
   if (ui.labTab === 'res'){
     const rows = Object.entries(RESEARCH).map(([id,R]) => {
@@ -3334,15 +3346,15 @@ function labParts(b){
     return {stats, near, body: `<h3><span>Pesquisas disponíveis</span><span>${n} livros na estante</span></h3>${rows}<div class="foot"><div class="info"><small>Cada pesquisa gasta os livros da estante e leva um tempo.</small></div><div class="actions">${btn('labtab-inv','Voltar à estante')}${btn('close','Fechar')}</div></div>`};
   }
   const pk = ui.pick && (ui.pick.side === 'mach' || ui.pick.side === 'me') ? ui.pick : null;
-  const me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6, id => ITEMS[id].cat !== 'livro', u)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto da estante.</small></p>';
-  const mach = `<h3><span>Estante</span><span>${load(b)}/${b.cap} kg</span></h3>${grid('mach', stacks(b), null, 6)}`;
+  const me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6, id => !chest && ITEMS[id].cat !== 'livro', u)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto da estante.</small></p>';
+  const mach = `<h3><span>${chest ? 'Baú' : 'Estante'}</span><span>${load(b)}/${b.cap} kg</span></h3>${grid('mach', stacks(b), null, 6)}`;
   let bt = '';
   if (pk){
     const id = pk.id, c = pk.side === 'mach' ? count(b,id) : u ? count(u,id) : 0;
     if (pk.side === 'mach') bt = btn('mtake','Pegar 1', !!u && c > 0 && room(u,id) > 0, 'class="primary"') + btn('mtakeall','Pegar tudo ('+c+')', !!u && c > 0 && room(u,id) > 0);
-    else { const ok = ITEMS[id].cat === 'livro'; bt = (ok ? '' : '<small role="status">A estante só guarda livros comuns.</small>') + btn('mput','Guardar 1', ok && c > 0 && room(b,id) > 0, 'class="primary"') + btn('mputall','Guardar tudo ('+c+')', ok && c > 0 && room(b,id) > 0); }
+    else { const ok = chest || ITEMS[id].cat === 'livro'; bt = (ok ? '' : '<small role="status">A estante só guarda livros comuns.</small>') + btn('mput','Guardar 1', ok && c > 0 && room(b,id) > 0, 'class="primary"') + btn('mputall','Guardar tudo ('+c+')', ok && c > 0 && room(b,id) > 0); }
   }
-  return {stats, near, body: `<div class="trade"><section>${me}</section><section>${mach}</section></div><div class="foot">${info(bt)}<div class="actions">${go}${btn('labtab-res','Pesquisas')}${btn('close','Fechar')}</div></div>`};
+  return {stats, near, body: `<div class="trade"><section>${me}</section><section>${mach}</section></div><div class="foot">${info(bt)}<div class="actions">${go}${chest ? '' : btn('labtab-res','Pesquisas')}${btn('close','Fechar')}</div></div>`};
 }
 function openLab(b){ openWin('lab', {lab:b.id, npc:null, labTab:'inv', who:(chosen()[0] || squad()[0]).id}); }
 function openMachine(m){ openWin('machine', {mach:m.id, npc:null, who:(chosen()[0] || squad()[0]).id}); }
@@ -4135,9 +4147,9 @@ function draw(){
       + `<section><h3><span>Mercadoria</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => priceOf(ui.place,id))}</section></div>`
       + `<div class="foot">${info(buttons)}<div class="actions">${!['bar','cpousada','biblioteca'].includes(ui.place) ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
   } else if (view === 'lab'){
-    const b = mtarget(); if (!b || b.kind !== 'estante') return closeModal();
+    const b = mtarget(); if (!b || (b.kind !== 'estante' && b.kind !== 'bau')) return closeModal();
     const P = labParts(b);
-    showWin(head('Estante de pesquisa', 'Guarde livros comuns e escolha o que pesquisar.', icon('livro')) + `<div id="lstats" class="mstats">${P.stats}</div><div id="lbody">${P.body}</div>`, 'wide');
+    showWin((b.kind === 'bau' ? head('Baú', 'Guarde qualquer item aqui.', icon('material')) : head('Estante de pesquisa', 'Guarde livros comuns e escolha o que pesquisar.', icon('livro'))) + `<div id="lstats" class="mstats">${P.stats}</div><div id="lbody">${P.body}</div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
     const t = byId(ui.npc); if (!t || t.dead) return closeModal();
     const P = npcParts(t);
@@ -4491,6 +4503,10 @@ const BUILD_DEFS = {
   cama:{tab:'camp', name:'Cama improvisada', t:14, need:{material:3, pano:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'},
   balcao:{tab:'furn', name:'Balcão', t:10, need:{material:4}, drop:{material:3}, desc:'Balcão de madeira para a sua casa ou o acampamento. Ao desmontar, volta material. Dá para desmontar também o balcão que já vem na sua casa.'},
   balcaog:{tab:'furn', name:'Balcão grande', t:14, need:{material:7}, drop:{material:5}, desc:'O mesmo balcão, com o dobro do comprimento. Gira com o botão Girar. Ao desmontar, volta material.'},
+  bau:{tab:'furn', name:'Baú', t:10, need:{material:4}, drop:{material:3}, desc:'Guarda qualquer item (até 60 kg). Toque nele para abrir e trocar itens com a mochila. Ao desmontar, tudo que está dentro volta para o personagem.'},
+  prateleira:{tab:'furn', name:'Prateleira', t:6, need:{material:2}, drop:{material:2}, desc:'Prateleira de parede com livros e potes, só de enfeite. Fica bem encostada na parede.'},
+  tapete:{tab:'furn', name:'Tapete', t:5, need:{pano:3}, drop:{pano:2}, desc:'Tapete de pano para deixar o chão mais aconchegante. Dá para andar por cima e colocar móveis nele.'},
+  lamparina:{tab:'furn', name:'Lamparina', t:4, need:{material:1}, drop:{material:1}, desc:'Luz pequena e fixa, boa para a casa ou o acampamento à noite. Não gasta nada.'},
   mesa:{tab:'furn', name:'Mesa', t:8, need:{material:3}, drop:{material:3}, desc:'Mesa de madeira para a sua casa ou o acampamento. Ao desmontar, volta o material. Dá para desmontar também a mesa que já vem na sua casa.'},
   cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'},
   estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma quantidade de livros comuns (compre na biblioteca) e algum tempo. Toque nela para abrir: guarde os livros e escolha a pesquisa.'},
@@ -4498,7 +4514,7 @@ const BUILD_DEFS = {
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar o Ataque e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama'];
-const BHIT = {balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const BHIT = {bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
 const GROUND_ONLY = ['fogueira','fogao'];
 const RESEARCH = {
@@ -4518,6 +4534,10 @@ const BUILD_SVG = {
   fogao:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="26" rx="2" fill="#5a6168"/><circle cx="18" cy="21" r="4" fill="#2c2f33"/><circle cx="30" cy="21" r="4" fill="#2c2f33"/><rect x="14" y="28" width="20" height="9" rx="1" fill="#2c2f33"/><path d="M12 10h8M28 10h8" stroke="#9aa3aa" stroke-width="3"/></svg>',
   boneco:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="22" y="14" width="4" height="26" fill="#35241a"/><rect x="12" y="18" width="24" height="12" fill="#8a97a0"/><rect x="17" y="6" width="14" height="11" fill="#b4bec6"/><rect x="12" y="38" width="24" height="4" fill="#4a301f"/></svg>',
   balcaog:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="14" width="46" height="6" rx="1" fill="#7a5636"/><rect x="2" y="20" width="44" height="20" fill="#4a301f"/><path d="M10 25h12v11H10zM26 25h12v11H26z" fill="#35241a"/></svg>',
+  bau:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="20" width="36" height="18" rx="2" fill="#6a4a2c"/><path d="M6 20c0-8 36-8 36 0z" fill="#8a5f38"/><rect x="21" y="22" width="6" height="8" fill="#d9b24a"/><path d="M6 28h36" stroke="#35241a" stroke-width="2"/></svg>',
+  prateleira:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="30" width="38" height="4" fill="#7a5636"/><rect x="5" y="16" width="38" height="4" fill="#7a5636"/><path d="M9 6v10M14 8v8M19 7v9M30 10v6M36 8v8M10 22v8M16 20v10M32 22v8" stroke="#d9c79a" stroke-width="3"/></svg>',
+  tapete:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="14" width="38" height="22" rx="2" fill="#8a3d2e"/><rect x="9" y="18" width="30" height="14" fill="none" stroke="#e0b25a" stroke-width="2"/><path d="M5 14v-3M43 14v-3M5 36v3M43 36v3" stroke="#e0b25a" stroke-width="2"/></svg>',
+  lamparina:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="26" width="16" height="14" rx="3" fill="#6a4a2c"/><rect x="18" y="14" width="12" height="12" rx="3" fill="#ffd070" opacity=".85"/><path d="M24 8c2 3 4 4 4 7h-8c0-3 2-4 4-7z" fill="#e8892e"/></svg>',
   balcao:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="14" width="40" height="6" rx="1" fill="#7a5636"/><rect x="6" y="20" width="36" height="20" fill="#4a301f"/><rect x="10" y="25" width="28" height="11" fill="#35241a"/></svg>',
   mesa:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="16" width="36" height="7" rx="1" fill="#8a5f38"/><path d="M10 23v17M38 23v17" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/></svg>',
   cadeira:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="6" width="6" height="20" fill="#6a4a2c"/><rect x="13" y="24" width="24" height="6" fill="#8a5f38"/><path d="M15 30v12M35 30v12" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/></svg>',
@@ -4552,6 +4572,19 @@ function buildMesh(kind){
     box(2.0,1.1,.7,0x4a301f,0,.55,0); box(2.2,.1,.85,0x7a5636,0,1.12,0); box(1.8,.5,.04,0x35241a,0,.6,.37);
   } else if (kind === 'balcaog'){
     box(4.0,1.1,.7,0x4a301f,0,.55,0); box(4.4,.1,.85,0x7a5636,0,1.12,0); box(3.8,.5,.04,0x35241a,0,.6,.37);
+  } else if (kind === 'bau'){
+    box(1.1,.6,.7,0x6a4a2c,0,.3,0); box(1.14,.22,.74,0x8a5f38,0,.71,0); box(1.14,.08,.08,0x35241a,0,.46,.36); box(.12,.2,.06,0xd9b24a,0,.58,.38); box(.08,.62,.76,0x35241a,-.42,.31,0); box(.08,.62,.76,0x35241a,.42,.31,0);
+  } else if (kind === 'prateleira'){
+    box(1.5,.07,.34,0x7a5636,0,.55,0); box(1.5,.07,.34,0x7a5636,0,1.15,0); box(1.5,.07,.34,0x7a5636,0,1.75,0); box(.07,1.75,.3,0x4a301f,-.72,.88,0); box(.07,1.75,.3,0x4a301f,.72,.88,0);
+    for (let i=0;i<7;i++) box(.1,.34+(i%3)*.06,.22,BOOKC[i%5],-.55+i*.14,.76+(i%3)*.03,0); box(.2,.26,.2,0xc9a45a,.2,1.32,0); box(.16,.22,.16,0x8a97a0,.5,1.3,0); box(.2,.3,.2,0x9aa46a,-.4,1.34,0);
+  } else if (kind === 'tapete'){
+    box(2.1,.03,1.4,0x8a3d2e,0,.02,0); box(1.8,.035,1.1,0xb6513a,0,.025,0); box(1.5,.04,.8,0x8a3d2e,0,.03,0); box(2.1,.045,.06,0xe0b25a,0,.03,.67); box(2.1,.045,.06,0xe0b25a,0,.03,-.67);
+  } else if (kind === 'lamparina'){
+    box(.4,.06,.4,0x4a301f,0,.03,0); box(.12,.5,.12,0x35241a,0,.3,0);
+    const fl = new THREE.Group(), c1 = new THREE.Mesh(new THREE.ConeGeometry(.1,.26,6), cm(0xffc040,0xffc040,1)); c1.position.y = .68; fl.add(c1); g.add(fl); g.userData.flame = fl;
+    box(.3,.04,.3,0x35241a,0,.54,0);
+    const gl = new THREE.Mesh(new THREE.CircleGeometry(2.0,20), new THREE.MeshBasicMaterial({color:0xffb050, transparent:true, opacity:.14, depthWrite:false, blending:THREE.AdditiveBlending}));
+    gl.rotation.x = -Math.PI/2; gl.position.y = .06; g.add(gl); g.userData.glow = gl;
   } else if (kind === 'mesa'){
     box(1.3,.12,1.3,0x6b4a2c,0,.95,0); box(.25,.9,.25,0x35241a,0,.45,0); box(.2,.28,.2,0xc9a45a,.3,1.15,-.15); box(.45,.06,.45,0xd9ceb4,-.2,1.04,.2);
   } else if (kind === 'cadeira'){
@@ -4584,7 +4617,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const footOf = (kind,face) => { let [w,d] = FOOT[kind] || [.8,.8]; if (Math.round((face||0)/(Math.PI/2)) % 2) [w,d] = [d,w]; return [w,d]; };
 const overlap = (x0,x1,z0,z1,r,e=.03) => x0 < r.x1-e && r.x0 < x1-e && z0 < r.z1-e && r.z0 < z1-e;
 function hitsSolid(x,z,w,d){   // a pegada do objeto contra os sólidos de verdade: pode encostar, não pode entrar
@@ -4594,7 +4627,7 @@ function hitsSolid(x,z,w,d){   // a pegada do objeto contra os sólidos de verda
 }
 const gapOf = (a,b) => a === 'cadeira' || b === 'cadeira' ? (a === 'mesa' || b === 'mesa' ? 1.0 : .9) : 1.7;   // cadeira pode ficar junto da mesa
 function whyNot(x,z,floor,kind,face){
-  const [fw,fd] = footOf(kind,face), near = (b,pad=0) => { const [bw_,bd] = footOf(b.kind,b.face); return Math.abs(b.x-x) < (fw+bw_)/2-.03+pad && Math.abs(b.z-z) < (fd+bd)/2-.03+pad; };
+  const [fw,fd] = footOf(kind,face), near = (b,pad=0) => { if (kind === 'tapete' || b.kind === 'tapete') return false; const [bw_,bd] = footOf(b.kind,b.face); return Math.abs(b.x-x) < (fw+bw_)/2-.03+pad && Math.abs(b.z-z) < (fd+bd)/2-.03+pad; };
   if (floor){
     const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
     if (GROUND_ONLY.includes(kind)) return 'Só no térreo.';
@@ -4625,7 +4658,7 @@ function blockTracked(x,z,w,d,pad){
   return {r, cs, cb};
 }
 function unblockTracked(t){ for (const k of t.cs){ const l = solids[k], i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) blocked[k] = 0; }
-const BLOCK = {balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9]};
+const BLOCK = {bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9]};
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
   if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
@@ -4647,7 +4680,7 @@ function finishSite(b){
 function addBuilt(kind,x,z,face,id,site,prog,floor,orig){
   const mesh = buildMesh(kind); mesh.position.set(x,(floor ? FH : 0)+hAt(x,z),z); mesh.rotation.y = face; scene.add(mesh);
   const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:floor ? 1 : 0, orig:orig||null};
-  if (kind === 'estante'){ b.inv = {}; b.cap = 24; }
+  if (kind === 'estante'){ b.inv = {}; b.cap = 24; } else if (kind === 'bau'){ b.inv = {}; b.cap = 60; }
   if (b.site) siteLook(b); else activate(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
 }
 function removeBuilt(b){
@@ -4732,6 +4765,7 @@ function openCampMenu(b,x,y){
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
   if (who && !b.site && b.kind === 'estante') add('Abrir a estante de pesquisa', () => openLab(b));
+  if (who && !b.site && b.kind === 'bau') add('Abrir o baú', () => openLab(b));
   if (who && !b.site && b.kind === 'boneco') { const done = who.atk >= PRACTICE_CAP && wsOf(who) >= PRACTICE_CAP; add(done ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Ataque e '+WCLS[who.weapon]+' · '+who.name, () => order(who,{type:'practice',id:b.id}), done); }
   if (who && !b.site && (b.kind === 'fogueira' || b.kind === 'fogao')){
     const raw = squad().reduce((n,o) => n+count(o,'carnecrua'),0), its = fireItems(b), inFire = its.map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(', ');
@@ -5026,7 +5060,7 @@ function command(sx,sy,touch,additive){
     return hud();
   }
   if (hit && hit.type==='machine') return openMachine(hit.obj);
-  if (hit && hit.type==='camp' && hit.obj.kind === 'estante' && !hit.obj.site) return openLab(hit.obj);
+  if (hit && hit.type==='camp' && (hit.obj.kind === 'estante' || hit.obj.kind === 'bau') && !hit.obj.site) return openLab(hit.obj);
   const list = chosen().filter(standing);
   if (!list.length) return log(chosen().length ? 'Quem está inconsciente não recebe ordens.' : 'Selecione alguém do esquadrão primeiro.');
   orderMark.visible = false;
