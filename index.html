@@ -291,6 +291,7 @@ button:disabled{opacity:.4}
 #buildbar[hidden]{display:none}
 .card{scale:var(--mz,1);max-width:calc(100%/var(--mz,1));max-height:calc(100%/var(--mz,1))}.modal.low .card{transform-origin:center bottom}
 #buildbar{transform:none!important;translate:-50% 0;scale:var(--mz,1);transform-origin:center bottom;width:min(560px,calc((100vw - 20px)/var(--mz,1)))!important}
+body:not(.ui-edit) .uih{display:none!important}body.ui-edit .uhd{opacity:.3}#uedit button.off{opacity:.4;text-decoration:line-through}
 body.ui-edit [data-ui]{pointer-events:auto!important;outline:2px dashed #ffd9a0;outline-offset:2px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;min-width:70px;min-height:34px}
 body.ui-edit [data-ui] *{pointer-events:none!important}
 body.ui-edit [data-ui].sel{outline:3px solid #ff9a3c;box-shadow:0 0 18px #ff9a3c99}
@@ -2886,6 +2887,79 @@ function die(u){
   u.dead = true; u.down = true; u.order = null; u.pose = null; u.hp = -u.max;
   if (u.team==='player'){ log(u.name+' morreu.', BAD); selected.delete(u.id); if (u.ring) u.ring.visible = false; renderSquad(); if (!squad().length) gameOver(); }
 }
+
+/* ---------- Conversas com balões (estilo Kenshi) ---------- */
+const TALK = {list:[], scan:0, clock:0, max:4};
+const TALK_CIV = [
+  ['Dia quente, hein?','Esse sol derrete até ferro.','Pelo menos o vento ajuda.'],
+  ['Viu o preço do pão?','Subiu de novo. Absurdo.','É a seca. Tudo sobe.'],
+  ['Ouvi barulho na mina.','Sempre tem barulho na mina.','Dessa vez foi diferente.','Então fique longe.'],
+  ['Dormiu bem?','Com esse calor? Nada.','Eu também não.'],
+  ['Os saqueadores voltaram?','Dizem que andam pelas dunas.','Os guardas que cuidem.'],
+  ['Tem trabalho por aí?','Sempre tem, se não for exigente.','Eu sou exigente com o pagamento.'],
+  ['A cidade já foi maior.','Já foi mais cheia também.','Os bons tempos...'],
+  ['Cuidado com os cactos.','Eu aprendi do jeito difícil.']];
+const TALK_GUARD = [
+  ['Tudo calmo?','Calmo demais. Não gosto.','Fique de olho nas dunas.'],
+  ['Meu turno acaba quando?','Quando o sol sumir.','Falta muito.'],
+  ['Viu alguém suspeito?','Só o de sempre.','Anote o rosto dele.']];
+const TALK_MIX = [
+  ['Bom dia, guarda.','Bom dia. Sem confusão, certo?','Prometo.'],
+  ['Algum perigo hoje?','Por enquanto não. Vá com cuidado.','Obrigado.']];
+function talkOk(u){
+  return !u.far && !u.dead && !u.down && !u.chat && !u.order && !u.shop && !u.cv && !u.refuge && !u.hauler && !u.floor && u.jailed == null
+    && (u.team === 'civil' || u.team === 'guard') && u.pose !== 'sleep' && !u.alarm && (u.pose !== 'sit' || u.civSit);
+}
+function talkEnd(c){ c.a.chat = c.b.chat = null; }
+function talkScan(){
+  if (TALK.list.length >= TALK.max || G.alertT > 0) return;
+  const c = [];
+  for (const u of units){ if (c.length >= 40) break; if (talkOk(u) && Math.abs(u.x-cam.tx) < 40 && Math.abs(u.z-cam.tz) < 40 && !(u.cool > TALK.clock)) c.push(u); }
+  for (let i = 0; i < c.length; i++){
+    const a = c[i]; if (a.chat) continue;
+    for (let j = i+1; j < c.length; j++){
+      const b = c[j]; if (b.chat || Math.abs(a.x-b.x) > 3.2 || Math.abs(a.z-b.z) > 3.2 || Math.hypot(a.x-b.x,a.z-b.z) > 3.2) continue;
+      if (Math.random() > .35) continue;
+      const g = a.team === 'guard' && b.team === 'guard' ? TALK_GUARD : a.team !== b.team ? TALK_MIX : TALK_CIV;
+      const ch = {a, b, lines:pick(g), i:0, t:rand(.2,1)};
+      a.chat = b.chat = ch; TALK.list.push(ch);
+      a.face = Math.atan2(b.x-a.x, b.z-a.z); b.face = Math.atan2(a.x-b.x, a.z-b.z);
+      if (TALK.list.length >= TALK.max) return; break;
+    }
+  }
+}
+const bubbles = new Map();
+function bubble(text,x,y){
+  if (x < -120 || x > cam.w+120 || y < -40 || y > cam.h+60) return;
+  let s = bubbles.get(text);
+  if (!s){
+    if (bubbles.size > 80) bubbles.clear();
+    const c = document.createElement('canvas'), g = c.getContext('2d'), font = '600 13px Rajdhani, sans-serif';
+    g.font = font; const w = Math.ceil(g.measureText(text).width)+16, h = 24, tail = 7;
+    c.width = Math.ceil(w*overRatio); c.height = Math.ceil((h+tail)*overRatio); g.scale(overRatio,overRatio);
+    g.fillStyle = 'rgba(244,232,205,.95)'; g.strokeStyle = 'rgba(40,24,10,.9)'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(6,0.75); g.lineTo(w-6,.75); g.quadraticCurveTo(w-.75,.75,w-.75,6); g.lineTo(w-.75,h-6); g.quadraticCurveTo(w-.75,h-.75,w-6,h-.75);
+    g.lineTo(w/2+5,h-.75); g.lineTo(w/2,h+tail-1); g.lineTo(w/2-5,h-.75); g.lineTo(6,h-.75); g.quadraticCurveTo(.75,h-.75,.75,h-6); g.lineTo(.75,6); g.quadraticCurveTo(.75,.75,6,.75); g.closePath(); g.fill(); g.stroke();
+    g.font = font; g.fillStyle = '#2a1a0c'; g.textAlign = 'center'; g.fillText(text,w/2,h/2+4.5);
+    s = {c, w, h:h+tail}; bubbles.set(text,s);
+  }
+  ctx.drawImage(s.c, x-s.w/2, y-s.h, s.w, s.h);
+}
+function talkDraw(dt){
+  if (paused) dt = 0;
+  TALK.clock += dt;
+  if (!TALK.list.length && TALK.clock < TALK.scan) return;
+  if (TALK.clock >= TALK.scan){ TALK.scan = TALK.clock + 1.5; talkScan(); }
+  for (let i = TALK.list.length-1; i >= 0; i--){
+    const c = TALK.list[i], a = c.a, b = c.b;
+    c.t -= dt;
+    const bad = !units.includes(a) || !units.includes(b) || !talkOk2(a) || !talkOk2(b) || G.alertT > 0 || Math.hypot(a.x-b.x,a.z-b.z) > 4.5;
+    if (bad || (c.i >= c.lines.length && c.t <= 0)){ talkEnd(c); a.cool = b.cool = TALK.clock + 20 + Math.random()*20; TALK.list.splice(i,1); continue; }
+    if (c.t <= 0){ c.say = c.lines[c.i]; c.who = c.i % 2 ? b : a; c.i++; c.t = 2.4 + c.say.length*.045; }
+    if (c.say){ const w = c.who; if (!concealed(w)){ const p = project(w.x, unitY(w)+(w.pose==='sit'?2.7:3.1), w.z); if (p) bubble(c.say,p.x,p.y-4); } }
+  }
+}
+function talkOk2(u){ return !u.dead && !u.down && !u.order && u.pose !== 'sleep' && !u.far && !u.alarm; }
 const pops = [];
 function pop(u,text,color){ pops.push({x:u.x+rand(-.4,.4), z:u.z, y:unitY(u)+2.8, t:1, text, color}); if (pops.length>30) pops.shift(); }
 
@@ -2915,6 +2989,7 @@ function think(u){
     return;
   }
   if (u.order && u.order.type==='attack') return;
+  if (u.chat && u.team==='civil'){ if (u.pose !== 'sit') u.face = Math.atan2(u.chat[u.chat.a===u ? 'b':'a'].x-u.x, u.chat[u.chat.a===u ? 'b':'a'].z-u.z); return; }
   if (u.shop) return; // lojistas e guardas de loja são conduzidos por shopTick
   if (u.team==='civil'){
     if (u.cv) return cvThink(u);
@@ -2946,6 +3021,7 @@ function think(u){
     const w = pick(u.city ? CWPS : WPS); order(u,{type:'move',x:w.x+rand(-1.5,1.5),z:w.z+rand(-1.5,1.5)}); u.pause = rand(3,9); return;
   }
   if (u.team==='guard'){
+    if (u.chat && !findFoe(u,17)){ const o = u.chat[u.chat.a===u ? 'b':'a']; u.face = Math.atan2(o.x-u.x,o.z-u.z); return; }
     const al = !u.floor && alertFoe(u);
     if (al){
       if (al.team === 'bandit' && G.alertT <= 0){ G.alertT = 20; log('Saqueadores perto de '+(u.city?'Pedralva':'Areiaberta')+'! Os guardas foram atrás deles.', BAD); }
@@ -3345,7 +3421,7 @@ function npcParts(t){
 function labParts(b){
   const near = squad().filter(o => standing(o) && !o.climb && (o.floor||0) === (b.floor||0) && dist(o,b) < 10);
   const u = near.find(o => o.id === ui.who) || near[0] || null; if (u) ui.who = u.id;
-  const r = b.res, n = count(b,'livro'), lead = chosen()[0] || squad().find(standing), chest = b.kind === 'bau';
+  const r = b.res, n = count(b,'livro'), lead = chosen()[0] || squad().find(standing), chest = !!STORE[b.kind], stor = STORE[b.kind], okItem = id => chest ? (!stor.cat || ITEMS[id].cat === stor.cat) : ITEMS[id].cat === 'livro';
   if (chest) ui.labTab = 'inv';
   const stats = chest ? mrow('Peso guardado', load(b)+'/'+b.cap+' kg') : `<div class="mstate ${r ? 'ok' : 'off'}"><i></i><b>${r ? 'Pesquisando '+RESEARCH[r.id].name+' · '+Math.round(r.t/RESEARCH[r.id].t*100)+'%' : 'Estante parada'}</b></div>` + mrow('Livros', n+' · '+load(b)+'/'+b.cap+' kg');
   const go = lead && !u ? btn('mgo','Chamar '+lead.name) : '';
@@ -3358,13 +3434,13 @@ function labParts(b){
     return {stats, near, body: `<h3><span>Pesquisas disponíveis</span><span>${n} livros na estante</span></h3>${rows}<div class="foot"><div class="info"><small>Cada pesquisa gasta os livros da estante e leva um tempo.</small></div><div class="actions">${btn('labtab-inv','Voltar à estante')}${btn('close','Fechar')}</div></div>`};
   }
   const pk = ui.pick && (ui.pick.side === 'mach' || ui.pick.side === 'me') ? ui.pick : null;
-  const me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6, id => !chest && ITEMS[id].cat !== 'livro', u)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto da estante.</small></p>';
-  const mach = `<h3><span>${chest ? 'Baú' : 'Estante'}</span><span>${load(b)}/${b.cap} kg</span></h3>${grid('mach', stacks(b), null, 6)}`;
+  const me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6, id => !okItem(id), u)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto da estante.</small></p>';
+  const mach = `<h3><span>${chest ? stor.name : 'Estante'}</span><span>${load(b)}/${b.cap} kg</span></h3>${grid('mach', stacks(b), null, 6)}`;
   let bt = '';
   if (pk){
     const id = pk.id, c = pk.side === 'mach' ? count(b,id) : u ? count(u,id) : 0;
     if (pk.side === 'mach') bt = btn('mtake','Pegar 1', !!u && c > 0 && room(u,id) > 0, 'class="primary"') + btn('mtakeall','Pegar tudo ('+c+')', !!u && c > 0 && room(u,id) > 0);
-    else { const ok = chest || ITEMS[id].cat === 'livro'; bt = (ok ? '' : '<small role="status">A estante só guarda livros comuns.</small>') + btn('mput','Guardar 1', ok && c > 0 && room(b,id) > 0, 'class="primary"') + btn('mputall','Guardar tudo ('+c+')', ok && c > 0 && room(b,id) > 0); }
+    else { const ok = okItem(id); bt = (ok ? '' : '<small role="status">'+(chest ? stor.name+' '+stor.only : 'A estante só guarda livros comuns')+'.</small>') + btn('mput','Guardar 1', ok && c > 0 && room(b,id) > 0, 'class="primary"') + btn('mputall','Guardar tudo ('+c+')', ok && c > 0 && room(b,id) > 0); }
   }
   return {stats, near, body: `<div class="trade"><section>${me}</section><section>${mach}</section></div><div class="foot">${info(bt)}<div class="actions">${go}${chest ? '' : btn('labtab-res','Pesquisas')}${btn('close','Fechar')}</div></div>`};
 }
@@ -3381,6 +3457,7 @@ const isStore = () => ui.view === 'machine' || ui.view === 'lab';
 const isProp = x => !!x.T || x.team === 'civil' || x.team === 'guard';
 function moveItem(from,to,id,n){
   if (to.kind === 'estante' && ITEMS[id].cat !== 'livro') return 0;   // por enquanto só livros comuns
+  if (STORE[to.kind] && STORE[to.kind].cat && ITEMS[id].cat !== STORE[to.kind].cat) return 0;
   const k = Math.min(n, count(from,id), room(to,id)); if (k <= 0) return 0;
   take(from,id,k); give(to,id,k);
   if (isProp(from) && to.team === 'player'){
@@ -4071,9 +4148,11 @@ function draw(){
   } else if (view === 'controls'){
     const ct = ui.ctab || (matchMedia('(pointer:coarse)').matches ? 'cel' : 'pc'); let cb = '';
     if (ct === 'cel'){
-      const moved = Object.keys(UIL).length;
-      cb = row('Posição dos botões', 'Arraste cada parte da tela (mapa, velocidade, câmera, grupo...) e mude o tamanho dela.', G.running ? '<button data-a="uiedit">Editar a tela</button>' : '<small>Disponível durante o jogo</small>')
-        + row('Voltar ao padrão', moved ? moved+' parte(s) mudada(s)' : 'Nada foi mudado', '<button data-a="uireset"'+(moved ? '' : ' disabled')+'>Restaurar</button>')
+      const L = curLay(), nm = Object.keys(L.parts).length + Object.keys(L.hide).length;
+      cb = row('Layout da tela', 'Cada layout guarda a posição, o tamanho e o que está escondido. Troque quando quiser.', seg(LAY_NAMES.map((n,i) => [i,n]), LAYS.cur, 'lay-'))
+        + row('Editar este layout', 'Arraste, redimensione e esconda partes e botões da tela.', G.running ? '<button data-a="uiedit">Editar a tela</button>' : '<small>Disponível durante o jogo</small>')
+        + row('Voltar ao padrão', nm ? nm+' mudança(s) neste layout' : 'Este layout está no padrão', '<button data-a="uireset"'+(nm ? '' : ' disabled')+'>Restaurar</button>')
+        + row('Layout Construir sozinho', 'Ao abrir a construção troca para o layout Construir e, ao fechar, volta ao anterior.', seg([['1','Ligado'],['0','Desligado']], LAYS.auto ? '1' : '0', 'layauto-'))
         + '<p class="tale">Toque na tela: um dedo move a câmera, dois dedos dão zoom, giram e inclinam. Segure em personagens, portas e construções para abrir o menu deles.</p>';
     } else {
       cb = KEY_DEF.map(([id,name]) => '<div class="kbrow"><span>'+name+'</span><button data-a="kb-'+id+'"'+(ui.capture === id ? ' class="cap"' : '')+'>'+(ui.capture === id ? 'Aperte uma tecla…' : keyName(KB[id]))+'</button></div>').join('')
@@ -4175,9 +4254,9 @@ function draw(){
       + `<section><h3><span>Mercadoria</span></h3>${cats.length ? `<div class="tabs cats">${cats.map(([v,n]) => btn('cat-'+v,n,true,ui.cat===v?'class="on"':'')).join('')}</div>` : ''}${grid('shop', goods, id => priceOf(ui.place,id))}</section></div>`
       + `<div class="foot">${info(buttons)}<div class="actions">${!['bar','cpousada','biblioteca'].includes(ui.place) ? btn('sellore','Vender todo o minério (+'+oreValue+')', oreValue>0) : ''}${btn('go-talk','Voltar à conversa')}${btn('close','Fechar')}</div></div>`, 'wide');
   } else if (view === 'lab'){
-    const b = mtarget(); if (!b || (b.kind !== 'estante' && b.kind !== 'bau')) return closeModal();
+    const b = mtarget(); if (!b || (b.kind !== 'estante' && !STORE[b.kind])) return closeModal();
     const P = labParts(b);
-    showWin((b.kind === 'bau' ? head('Baú', 'Guarde qualquer item aqui.', icon('material')) : head('Estante de pesquisa', 'Guarde livros comuns e escolha o que pesquisar.', icon('livro'))) + `<div id="lstats" class="mstats">${P.stats}</div><div id="lbody">${P.body}</div>`, 'wide');
+    showWin((STORE[b.kind] ? head(STORE[b.kind].name, STORE[b.kind].sub, icon(b.kind === 'armario' ? 'pao' : b.kind === 'caixa' ? 'ferro' : 'material')) : head('Estante de pesquisa', 'Guarde livros comuns e escolha o que pesquisar.', icon('livro'))) + `<div id="lstats" class="mstats">${P.stats}</div><div id="lbody">${P.body}</div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
     const t = byId(ui.npc); if (!t || t.dead) return closeModal();
     const P = npcParts(t);
@@ -4381,14 +4460,16 @@ const onAct = e=>{
   if (a.startsWith('rep-')){ ui.slot = Number(a.slice(4)); return draw(); }
   if (a === 'begin'){ if (!ui.slot) return; if (G.running) save(); start(null, ui.slot, ui.draft); return save(); }
   if (a === 'load'){ if (G.running) save(); const d = readSave(sl || latestSlot()); return d ? start(d, sl || latestSlot()) : title(); }
-  if (a.startsWith('hz-') || a.startsWith('mz-')){ SZ[a[0] === 'h' ? 'hud' : 'menu'] = clamp(Number(a.slice(3)),.7,1.5); try { localStorage.setItem('ferrugem-size', JSON.stringify(SZ)); } catch(e){} applySizes(); for (const id in UIL) clampUiPart(id,UIL[id]); return draw(); }
+  if (a.startsWith('hz-') || a.startsWith('mz-')){ SZ[a[0] === 'h' ? 'hud' : 'menu'] = clamp(Number(a.slice(3)),.7,1.5); try { localStorage.setItem('ferrugem-size', JSON.stringify(SZ)); } catch(e){} applySizes(); for (const id in curLay().parts) clampUiPart(id,curLay().parts[id]); return draw(); }
   if (a === 'config'){ ui.capture = null; return openWin('config', {tab:ui.tab || 'som'}); }
   if (a === 'controls') return openWin('controls', {ctab:ui.ctab});
   if (a.startsWith('ctab-')){ ui.ctab = a.slice(5); ui.capture = null; return draw(); }
   if (a.startsWith('kb-')){ ui.capture = a.slice(3); return draw(); }
   if (a === 'kbreset'){ for (const [id,,c] of KEY_DEF) KB[id] = c; saveKB(); ui.capture = null; return draw(); }
   if (a === 'uiedit') return startUiEdit();
-  if (a === 'uireset'){ UIL = {}; try { localStorage.removeItem('ferrugem-ui'); } catch(e){} for (const [id] of UI_PARTS) applyUiPart(id,null); return draw(); }
+  if (a === 'uireset'){ LAYS.list[LAYS.cur] = cleanLay(null); saveLays(); applyLayout(); return draw(); }
+  if (a.startsWith('lay-')){ setLayout(Number(a.slice(4))); return draw(); }
+  if (a.startsWith('layauto-')){ LAYS.auto = a === 'layauto-1'; saveLays(); return draw(); }
   if (a.startsWith('tab-')){ ui.tab = a.slice(4); draw(); $('card').scrollTop = 0; return; }
   if (a.startsWith('sound-')){ if (SFX.on !== (a === 'sound-1')) SFX.toggle(); return draw(); }
   if (a.startsWith('vol-')){ const [,k,v] = a.split('-'); SFX.unlock(); SFX.setVolume(k, Number(v)); if (k === 'effects') SFX.play('block'); return draw(); }
@@ -4532,6 +4613,12 @@ document.addEventListener('pointercancel', e => dragEnd(e, true));
 $('card').addEventListener('click', e => { if (noClick){ e.stopPropagation(); e.preventDefault(); } }, true);
 
 /* ================= Construção (acampamento) ================= */
+const STORE = {   // construções que guardam itens: capacidade em kg e o tipo aceito (null = qualquer)
+  bau:{cap:60, cat:null, name:'Baú', sub:'Guarde qualquer item aqui.', only:''},
+  armario:{cap:240, cat:'comida', name:'Armário de comida', sub:'Só comida, em grande quantidade.', only:'só guarda comida'},
+  caixa:{cap:400, cat:'minério', name:'Caixa de minério', sub:'Só minério, em grande quantidade.', only:'só guarda minério'},
+  depgrande:{cap:500, cat:null, name:'Depósito grande', sub:'Guarde qualquer item, em grande quantidade.', only:''}
+};
 const BUILD_DEFS = {
   fogueira:{tab:'camp', name:'Fogueira', t:7, need:{}, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa. Não precisa de nada.'},
   saco:{tab:'camp', name:'Saco de dormir', t:9, need:{saco:1}, desc:'Uma pessoa dorme no chão. Cura bem devagar (0,35 por segundo; as camas da vila curam de 0,8 a 1,5), um pouco mais perto de uma fogueira. Gasta 1 item Saco de dormir da mochila; ao desmontar, ele volta. Também vale no 2º andar da sua casa.'},
@@ -4542,6 +4629,9 @@ const BUILD_DEFS = {
   prateleira:{tab:'furn', name:'Prateleira', t:6, need:{material:2}, drop:{material:2}, desc:'Prateleira de parede com livros e potes, só de enfeite. Fica bem encostada na parede.'},
   tapete:{tab:'furn', name:'Tapete', t:5, need:{pano:3}, drop:{pano:2}, desc:'Tapete de pano para deixar o chão mais aconchegante. Dá para andar por cima e colocar móveis nele.'},
   lamparina:{tab:'furn', name:'Lamparina', t:4, need:{material:1}, drop:{material:1}, desc:'Luz pequena e fixa, boa para a casa ou o acampamento à noite. Não gasta nada.'},
+  armario:{tab:'stor', name:'Armário de comida', t:12, need:{material:5}, drop:{material:3}, desc:'Armário alto que guarda só comida, até 240 kg. Toque nele para abrir e trocar comida com a mochila. Esvazie antes de desmontar.'},
+  caixa:{tab:'stor', name:'Caixa de minério', t:12, need:{material:6}, drop:{material:4}, desc:'Caixa larga que guarda só minério (ferro e cobre), até 400 kg. Toque nela para abrir. Esvazie antes de desmontar.'},
+  depgrande:{tab:'stor', name:'Depósito grande', t:18, need:{material:10}, drop:{material:7}, desc:'Depósito reforçado que guarda qualquer item, até 500 kg. Toque nele para abrir. Esvazie antes de desmontar.'},
   mesa:{tab:'furn', name:'Mesa', t:8, need:{material:3}, drop:{material:3}, desc:'Mesa de madeira para a sua casa ou o acampamento. Ao desmontar, volta o material. Dá para desmontar também a mesa que já vem na sua casa.'},
   cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'},
   estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma quantidade de livros comuns (compre na biblioteca) e algum tempo. Toque nela para abrir: guarde os livros e escolha a pesquisa.'},
@@ -4549,7 +4639,7 @@ const BUILD_DEFS = {
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar o Ataque e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama'];
-const BHIT = {bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
 const GROUND_ONLY = ['fogueira','fogao'];
 const RESEARCH = {
@@ -4573,6 +4663,9 @@ const BUILD_SVG = {
   prateleira:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="30" width="38" height="4" fill="#7a5636"/><rect x="5" y="16" width="38" height="4" fill="#7a5636"/><path d="M9 6v10M14 8v8M19 7v9M30 10v6M36 8v8M10 22v8M16 20v10M32 22v8" stroke="#d9c79a" stroke-width="3"/></svg>',
   tapete:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="14" width="38" height="22" rx="2" fill="#8a3d2e"/><rect x="9" y="18" width="30" height="14" fill="none" stroke="#e0b25a" stroke-width="2"/><path d="M5 14v-3M43 14v-3M5 36v3M43 36v3" stroke="#e0b25a" stroke-width="2"/></svg>',
   lamparina:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="26" width="16" height="14" rx="3" fill="#6a4a2c"/><rect x="18" y="14" width="12" height="12" rx="3" fill="#ffd070" opacity=".85"/><path d="M24 8c2 3 4 4 4 7h-8c0-3 2-4 4-7z" fill="#e8892e"/></svg>',
+  armario:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="5" width="28" height="36" fill="#8a5f38"/><path d="M24 5v36" stroke="#35241a" stroke-width="2"/><rect x="12" y="8" width="10" height="30" fill="#6a4a2c"/><rect x="26" y="8" width="10" height="30" fill="#6a4a2c"/><circle cx="21" cy="24" r="1.5" fill="#d9b24a"/><circle cx="27" cy="24" r="1.5" fill="#d9b24a"/><path d="M10 41h28" stroke="#35241a" stroke-width="3"/></svg>',
+  caixa:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="20" width="38" height="20" fill="#6a4a2c"/><path d="M5 28h38M5 34h38" stroke="#35241a" stroke-width="2"/><path d="M9 20l4-7 6 4 5-6 6 6 5-3 4 6z" fill="#b4682c"/><path d="M15 17l3-4 4 3-2 3z" fill="#8a97a0"/></svg>',
+  depgrande:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="18" width="42" height="22" rx="2" fill="#5a4a38"/><path d="M3 18c0-6 42-6 42 0z" fill="#7a6648"/><path d="M12 18v22M36 18v22" stroke="#2c2f33" stroke-width="3"/><rect x="21" y="24" width="6" height="8" fill="#d9b24a"/></svg>',
   balcao:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="14" width="40" height="6" rx="1" fill="#7a5636"/><rect x="6" y="20" width="36" height="20" fill="#4a301f"/><rect x="10" y="25" width="28" height="11" fill="#35241a"/></svg>',
   mesa:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="16" width="36" height="7" rx="1" fill="#8a5f38"/><path d="M10 23v17M38 23v17" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/></svg>',
   cadeira:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="6" width="6" height="20" fill="#6a4a2c"/><rect x="13" y="24" width="24" height="6" fill="#8a5f38"/><path d="M15 30v12M35 30v12" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/></svg>',
@@ -4609,6 +4702,13 @@ function buildMesh(kind){
     box(4.0,1.1,.7,0x4a301f,0,.55,0); box(4.4,.1,.85,0x7a5636,0,1.12,0); box(3.8,.5,.04,0x35241a,0,.6,.37);
   } else if (kind === 'bau'){
     box(1.1,.6,.7,0x6a4a2c,0,.3,0); box(1.14,.22,.74,0x8a5f38,0,.71,0); box(1.14,.08,.08,0x35241a,0,.46,.36); box(.12,.2,.06,0xd9b24a,0,.58,.38); box(.08,.62,.76,0x35241a,-.42,.31,0); box(.08,.62,.76,0x35241a,.42,.31,0);
+  } else if (kind === 'armario'){
+    box(1.2,2.0,.6,0x8a5f38,0,1.0,0); box(.55,1.8,.04,0x6a4a2c,-.29,1.0,.32); box(.55,1.8,.04,0x6a4a2c,.29,1.0,.32); box(.04,2.0,.06,0x35241a,0,1.0,.31); box(1.3,.08,.7,0x4a301f,0,2.04,0); box(.06,.2,.05,0xd9b24a,-.08,1.0,.36); box(.06,.2,.05,0xd9b24a,.08,1.0,.36); box(1.2,.08,.6,0x35241a,0,.04,0);
+  } else if (kind === 'caixa'){
+    box(1.6,.8,1.1,0x6a4a2c,0,.4,0); box(1.64,.08,1.14,0x4a301f,0,.8,0); for (const y of [.2,.55]) box(1.62,.07,1.12,0x35241a,0,y,0);
+    box(.5,.3,.4,0xb4682c,-.4,.98,.1); box(.4,.25,.35,0x8a97a0,.3,.95,-.15); box(.3,.2,.3,0xc9702e,.45,.93,.3); box(.35,.22,.3,0x7d8890,-.1,.94,-.3);
+  } else if (kind === 'depgrande'){
+    box(2.3,1.0,1.1,0x5a4a38,0,.5,0); box(2.4,.14,1.2,0x7a6648,0,1.07,0); box(.12,1.0,1.14,0x2c2f33,-.7,.5,0); box(.12,1.0,1.14,0x2c2f33,.7,.5,0); box(.3,.35,.06,0xd9b24a,0,.7,.58); box(2.3,.08,1.1,0x35241a,0,.04,0);
   } else if (kind === 'prateleira'){
     box(1.5,.07,.34,0x7a5636,0,.55,0); box(1.5,.07,.34,0x7a5636,0,1.15,0); box(1.5,.07,.34,0x7a5636,0,1.75,0); box(.07,1.75,.3,0x4a301f,-.72,.88,0); box(.07,1.75,.3,0x4a301f,.72,.88,0);
     for (let i=0;i<7;i++) box(.1,.34+(i%3)*.06,.22,BOOKC[i%5],-.55+i*.14,.76+(i%3)*.03,0); box(.2,.26,.2,0xc9a45a,.2,1.32,0); box(.16,.22,.16,0x8a97a0,.5,1.3,0); box(.2,.3,.2,0x9aa46a,-.4,1.34,0);
@@ -4652,7 +4752,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const footOf = (kind,face) => { let [w,d] = FOOT[kind] || [.8,.8]; if (Math.round((face||0)/(Math.PI/2)) % 2) [w,d] = [d,w]; return [w,d]; };
 const overlap = (x0,x1,z0,z1,r,e=.03) => x0 < r.x1-e && r.x0 < x1-e && z0 < r.z1-e && r.z0 < z1-e;
 function hitsSolid(x,z,w,d){   // a pegada do objeto contra os sólidos de verdade: pode encostar, não pode entrar
@@ -4693,7 +4793,7 @@ function blockTracked(x,z,w,d,pad){
   return {r, cs, cb};
 }
 function unblockTracked(t){ for (const k of t.cs){ const l = solids[k], i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) blocked[k] = 0; }
-const BLOCK = {bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9]};
+const BLOCK = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9]};
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
   if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
@@ -4715,7 +4815,7 @@ function finishSite(b){
 function addBuilt(kind,x,z,face,id,site,prog,floor,orig){
   const mesh = buildMesh(kind); mesh.position.set(x,(floor ? FH : 0)+hAt(x,z),z); mesh.rotation.y = face; scene.add(mesh);
   const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:floor ? 1 : 0, orig:orig||null};
-  if (kind === 'estante'){ b.inv = {}; b.cap = 24; } else if (kind === 'bau'){ b.inv = {}; b.cap = 60; }
+  if (kind === 'estante'){ b.inv = {}; b.cap = 24; } else if (STORE[kind]){ b.inv = {}; b.cap = STORE[kind].cap; }
   if (b.site) siteLook(b); else activate(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
 }
 function removeBuilt(b){
@@ -4739,6 +4839,7 @@ function buildGround(sx,sy){   // 2º andar da casa só quando ele está à most
 const BP = {open:false, tab:'camp', hover:null, min:false};
 const smallScreen = () => matchMedia('(max-height:520px)').matches;
 function paintBuildBar(){
+  try { buildLayoutAuto(); } catch(e){}
   if (!BP.open && !BUILD){ buildBar.hidden = true; return; }
   const sel = BUILD && BUILD.kind, info = BUILD_DEFS[BP.hover || sel];
   const why = BUILD ? (BUILD.why || (!needOk(BUILD.kind) ? 'Falta: '+needTxt(BUILD.kind)+'.' : '')) : '';
@@ -4803,7 +4904,7 @@ function openCampMenu(b,x,y){
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
   if (who && !b.site && b.kind === 'estante') add('Abrir a estante de pesquisa', () => openLab(b));
-  if (who && !b.site && b.kind === 'bau') add('Abrir o baú', () => openLab(b));
+  if (who && !b.site && STORE[b.kind]) add('Abrir: '+STORE[b.kind].name, () => openLab(b));
   if (who && !b.site && b.kind === 'boneco') { const done = who.atk >= PRACTICE_CAP && wsOf(who) >= PRACTICE_CAP; add(done ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Ataque e '+WCLS[who.weapon]+' · '+who.name, () => order(who,{type:'practice',id:b.id}), done); }
   if (who && !b.site && (b.kind === 'fogueira' || b.kind === 'fogao')){
     const raw = squad().reduce((n,o) => n+count(o,'carnecrua'),0), its = fireItems(b), inFire = its.map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(', ');
@@ -4814,7 +4915,8 @@ function openCampMenu(b,x,y){
   if (who && !b.site && b.kind === 'cadeira' && b.seat) add('Sentar · '+who.name, () => order(who,{type:'sit',seat:b.seat.id}));
   if (who && b.site) add('Continuar a obra · '+who.name, () => order(who,{type:'work',w:'site',id:b.id}));
   if (who && !b.site && SLEEPERS.includes(b.kind)) add('Dormir aqui · '+who.name+' (cura '+campHeal(b).toFixed(2).replace('.',',')+' por s)', () => { order(who,{type:'rest',id:b.id}); log(who.name+' vai dormir no saco de dormir.'); });
-  if (who) add(b.site ? 'Cancelar obra' : 'Desmontar · '+Math.round(workTime(who,BUILD_DEFS[b.kind].t*.6))+' s', () => order(who,{type:'work',w:b.site?'cancel':'unbuild',id:b.id}));
+  if (who){ const full = !b.site && STORE[b.kind] && fireItems(b).length > 0;
+    add(b.site ? 'Cancelar obra' : full ? 'Desmontar · esvazie antes' : 'Desmontar · '+Math.round(workTime(who,BUILD_DEFS[b.kind].t*.6))+' s', () => order(who,{type:'work',w:b.site?'cancel':'unbuild',id:b.id}), full); }
   add('Fechar', () => {});
   umenu.hidden = false;
   const w = umenu.offsetWidth, hh = umenu.offsetHeight;
@@ -4867,6 +4969,7 @@ function workOrder(u,o,dt,finish){
   gain(u,'cons',1.2); u.act = null;
   if (o.w === 'site'){ finishSite(b); log(u.name+' terminou: '+BUILD_DEFS[b.kind].name+'.', GOOD); SFX.play('hit', b.x, b.z); }
   else if (o.w === 'cancel'){ for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].need)) giveAny(u,id,n); removeBuilt(b); log('Obra cancelada.'); }
+  else if (o.w === 'unbuild' && STORE[b.kind] && fireItems(b).length){ log('Esvazie '+STORE[b.kind].name.toLowerCase()+' antes de desmontar.', BAD); }
   else if (o.w === 'unbuild'){ if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'pano',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.res) giveAny(u,'livro',RESEARCH[b.res.id].books); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
   else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'pano',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
   else if (o.w === 'rebed'){ k.gone = false; if (k.grp) k.grp.visible = true; log(u.name+' montou a cama de novo.', GOOD); }
@@ -5098,7 +5201,7 @@ function command(sx,sy,touch,additive){
     return hud();
   }
   if (hit && hit.type==='machine') return openMachine(hit.obj);
-  if (hit && hit.type==='camp' && (hit.obj.kind === 'estante' || hit.obj.kind === 'bau') && !hit.obj.site) return openLab(hit.obj);
+  if (hit && hit.type==='camp' && (hit.obj.kind === 'estante' || STORE[hit.obj.kind]) && !hit.obj.site) return openLab(hit.obj);
   const list = chosen().filter(standing);
   if (!list.length) return log(chosen().length ? 'Quem está inconsciente não recebe ordens.' : 'Selecione alguém do esquadrão primeiro.');
   orderMark.visible = false;
@@ -5324,48 +5427,70 @@ addEventListener('keydown', e => {   // escolhendo uma tecla nova nas configura�
   ui.capture = null; draw();
 }, true);
 const UI_PARTS = [['res','Moedas e hora','left top'],['topc','Menu e reputação','center top'],['speed','Velocidade do jogo','right top'],['map','Mapa','right top'],['tools','Botões da câmera','right top'],['sheet','Personagem','left bottom'],['squad','Grupo','left bottom'],['log','Mensagens','left bottom']];
+const UI_BTNS = [['zin','Aproximar'],['zout','Afastar'],['rl','Girar ⟲'],['rr','Girar ⟳'],['tu','Inclinar ⤒'],['td','Inclinar ⤓'],['all','Todos'],['follow','Seguir'],['build','Construir'],['gait','Andar/correr']];
 let UE = null;
 const SZ = {hud:1, menu:1};
 try { const sv = JSON.parse(localStorage.getItem('ferrugem-size') || '{}'); for (const k of ['hud','menu']) if (isFinite(sv[k])) SZ[k] = clamp(sv[k],.7,1.5); } catch(e){}
-function applySizes(){ document.documentElement.style.setProperty('--mz', SZ.menu); for (const [id] of UI_PARTS) applyUiPart(id, UE ? UE.draft[id] : UIL[id]); const cx = $('ctx'); if (cx){ cx.style.transformOrigin = 'left bottom'; cx.style.scale = SZ.hud !== 1 ? String(SZ.hud) : ''; } }
-let UIL = {};
-try { const sv = JSON.parse(localStorage.getItem('ferrugem-ui') || '{}'); if (sv && typeof sv === 'object') for (const [id] of UI_PARTS){ const v = sv[id]; if (v && isFinite(v.x) && isFinite(v.y) && isFinite(v.s)) UIL[id] = {x:v.x, y:v.y, s:clamp(v.s,.6,1.6)}; } } catch(e){}
+// layouts da tela do celular: cada um guarda posição/tamanho das partes e o que está escondido
+const LAY_NAMES = ['Jogar','Construir','Livre'];
+const cleanLay = o => { const L = {parts:{}, hide:{}}; if (o && o.parts) for (const [id] of UI_PARTS){ const v = o.parts[id]; if (v && isFinite(v.x) && isFinite(v.y) && isFinite(v.s)) L.parts[id] = {x:v.x, y:v.y, s:clamp(v.s,.6,1.6)}; }
+  if (o && o.hide) for (const id of [...UI_PARTS, ...UI_BTNS].map(q => q[0])) if (o.hide[id]) L.hide[id] = 1; return L; };
+const LAYS = {cur:0, auto:false, list:LAY_NAMES.map(() => cleanLay(null))};
+try { const sv = JSON.parse(localStorage.getItem('ferrugem-lay') || 'null');
+  if (sv && Array.isArray(sv.list)){ LAYS.cur = clamp(sv.cur|0,0,LAY_NAMES.length-1); LAYS.auto = !!sv.auto; sv.list.slice(0,LAY_NAMES.length).forEach((o,i) => LAYS.list[i] = cleanLay(o)); }
+  else { const old = JSON.parse(localStorage.getItem('ferrugem-ui') || 'null'); if (old && typeof old === 'object') LAYS.list[0] = cleanLay({parts:old}); }
+} catch(e){}
+const saveLays = () => { try { localStorage.setItem('ferrugem-lay', JSON.stringify({cur:typeof layBefore !== 'undefined' && layBefore !== null ? layBefore : LAYS.cur, auto:LAYS.auto, list:LAYS.list})); } catch(e){} };
+const curLay = () => LAYS.list[LAYS.cur];
 function applyUiPart(id,v){ const el = $(id); if (!el) return; v = v || {x:0,y:0,s:1}; el.style.translate = v.x || v.y ? v.x+'px '+v.y+'px' : ''; const z = (v.s || 1)*SZ.hud; el.style.scale = z !== 1 ? String(Math.round(z*100)/100) : ''; }
+function applyHide(id,on){ const el = $(id); if (el) el.classList.toggle(UE ? 'uhd' : 'uih', !!on), el && el.classList.toggle(UE ? 'uih' : 'uhd', false); }
+function applyLayout(L){ L = L || curLay(); for (const [id] of UI_PARTS){ applyUiPart(id, L.parts[id]); applyHide(id, L.hide[id]); } for (const [id] of UI_BTNS) applyHide(id, L.hide[id]);
+  const cx = $('ctx'); if (cx){ cx.style.transformOrigin = 'left bottom'; cx.style.scale = SZ.hud !== 1 ? String(SZ.hud) : ''; } }
+function applySizes(){ document.documentElement.style.setProperty('--mz', SZ.menu); applyLayout(UE ? UE.draft : curLay()); }
 function clampUiPart(id,v){ const el = $(id); if (!el) return; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
   let dx = 0, dy = 0; if (r.left < 0) dx = -r.left; else if (r.right > innerWidth) dx = innerWidth - r.right; if (r.top < 0) dy = -r.top; else if (r.bottom > innerHeight) dy = innerHeight - r.bottom;
   if (dx || dy){ v.x += dx; v.y += dy; applyUiPart(id,v); } }
 for (const [id,,org] of UI_PARTS){ const el = $(id); if (el){ el.dataset.ui = id; el.style.transformOrigin = org; } }
-applySizes();
-addEventListener('resize', () => { for (const id in UIL) clampUiPart(id,UIL[id]); });
+applyLayout();
+addEventListener('resize', () => { const L = curLay(); for (const id in L.parts) clampUiPart(id,L.parts[id]); });
+function setLayout(i,temp){ LAYS.cur = clamp(i|0,0,LAY_NAMES.length-1); if (!temp) saveLays(); applyLayout(); }
+let layBefore = null;   // layout que estava antes de a construção abrir (troca automática)
+function buildLayoutAuto(){ if (UE) return; const open = BP.open || !!BUILD;
+  if (LAYS.auto && open && layBefore === null && LAYS.cur !== 1){ layBefore = LAYS.cur; setLayout(1,true); }
+  else if (!open && layBefore !== null){ const b = layBefore; layBefore = null; setLayout(b,true); } }
 function startUiEdit(){
   if (!G.running) return;
   hideModal(); paused = true;
   if (!selected.size && squad()[0]){ selected.add(squad()[0].id); hud(); }
-  UE = {draft:JSON.parse(JSON.stringify(UIL)), sel:null, drag:null};
-  document.body.classList.add('ui-edit'); renderUedit();
+  UE = {draft:JSON.parse(JSON.stringify(curLay())), sel:null, drag:null};
+  document.body.classList.add('ui-edit'); applyLayout(UE.draft); renderUedit();
 }
-function endUiEdit(){ UE = null; document.body.classList.remove('ui-edit'); document.querySelectorAll('[data-ui].sel').forEach(e => e.classList.remove('sel')); $('uedit').hidden = true; openWin('controls', {ctab:'cel'}); }
+function endUiEdit(){ UE = null; document.body.classList.remove('ui-edit'); document.querySelectorAll('[data-ui].sel').forEach(e => e.classList.remove('sel')); $('uedit').hidden = true; applyLayout(); openWin('controls', {ctab:'cel'}); }
 function renderUedit(){
-  const box = $('uedit'), cur = UE.sel && UI_PARTS.find(p => p[0] === UE.sel), v = UE.sel && UE.draft[UE.sel];
+  const box = $('uedit'), cur = UE.sel && UI_PARTS.find(p => p[0] === UE.sel), v = UE.sel && UE.draft.parts[UE.sel], hid = UE.sel && UE.draft.hide[UE.sel];
   box.hidden = false;
-  box.innerHTML = '<b>Editar a tela</b><small>Arraste cada parte para onde preferir. Toque numa parte para escolhê-la e mudar o tamanho.</small>'
-    + '<small>'+(cur ? 'Escolhido: <b>'+cur[1]+'</b> · tamanho '+Math.round(((v && v.s) || 1)*100)+'%' : 'Nada escolhido ainda.')+'</small>'
-    + '<div class="ur"><button data-e="smaller"'+(cur ? '' : ' disabled')+'>Menor</button><button data-e="bigger"'+(cur ? '' : ' disabled')+'>Maior</button><button data-e="reset">Restaurar tudo</button></div>'
+  box.innerHTML = '<b>Editar a tela · '+LAY_NAMES[LAYS.cur]+'</b><small>Arraste cada parte para onde preferir. Toque numa parte para escolhê-la, mudar o tamanho ou esconder.</small>'
+    + '<small>'+(cur ? 'Escolhido: <b>'+cur[1]+'</b> · tamanho '+Math.round(((v && v.s) || 1)*100)+'%'+(hid ? ' · escondido' : '') : 'Nada escolhido ainda.')+'</small>'
+    + '<div class="ur"><button data-e="smaller"'+(cur ? '' : ' disabled')+'>Menor</button><button data-e="bigger"'+(cur ? '' : ' disabled')+'>Maior</button><button data-e="hide"'+(cur ? '' : ' disabled')+'>'+(hid ? 'Mostrar' : 'Esconder')+'</button></div>'
+    + (UE.sel === 'tools' ? '<small>Botões da câmera (toque para mostrar ou esconder):</small><div class="ur">'+UI_BTNS.map(([id,n]) => '<button data-e="btn-'+id+'"'+(UE.draft.hide[id] ? ' class="off"' : '')+'>'+n+'</button>').join('')+'</div>' : '')
+    + '<div class="ur"><button data-e="reset">Restaurar este layout</button></div>'
     + '<div class="ur"><button data-e="cancel">Cancelar</button><button class="primary" data-e="save">Salvar</button></div>';
 }
 function uiEditAct(a){
   if (!UE) return;
-  if (a === 'smaller' || a === 'bigger'){ if (!UE.sel) return; const v = UE.draft[UE.sel] || (UE.draft[UE.sel] = {x:0,y:0,s:1}); v.s = clamp(Math.round(((v.s || 1) + (a === 'bigger' ? .1 : -.1))*10)/10, .6, 1.6); applyUiPart(UE.sel,v); clampUiPart(UE.sel,v); return renderUedit(); }
-  if (a === 'reset'){ UE.draft = {}; for (const [id] of UI_PARTS) applyUiPart(id,null); return renderUedit(); }
-  if (a === 'cancel'){ for (const [id] of UI_PARTS) applyUiPart(id,UIL[id]); return endUiEdit(); }
-  if (a === 'save'){ UIL = {}; for (const [id] of UI_PARTS){ const v = UE.draft[id]; if (v && (v.x || v.y || (v.s && v.s !== 1))) UIL[id] = {x:Math.round(v.x), y:Math.round(v.y), s:v.s || 1}; } try { localStorage.setItem('ferrugem-ui', JSON.stringify(UIL)); } catch(e){} for (const [id] of UI_PARTS) applyUiPart(id,UIL[id]); return endUiEdit(); }
+  if (a === 'smaller' || a === 'bigger'){ if (!UE.sel) return; const v = UE.draft.parts[UE.sel] || (UE.draft.parts[UE.sel] = {x:0,y:0,s:1}); v.s = clamp(Math.round(((v.s || 1) + (a === 'bigger' ? .1 : -.1))*10)/10, .6, 1.6); applyUiPart(UE.sel,v); clampUiPart(UE.sel,v); return renderUedit(); }
+  if (a === 'hide'){ if (!UE.sel) return; if (UE.draft.hide[UE.sel]) delete UE.draft.hide[UE.sel]; else UE.draft.hide[UE.sel] = 1; applyHide(UE.sel, UE.draft.hide[UE.sel]); return renderUedit(); }
+  if (a.startsWith('btn-')){ const id = a.slice(4); if (UE.draft.hide[id]) delete UE.draft.hide[id]; else UE.draft.hide[id] = 1; applyHide(id, UE.draft.hide[id]); return renderUedit(); }
+  if (a === 'reset'){ UE.draft = {parts:{}, hide:{}}; applyLayout(UE.draft); return renderUedit(); }
+  if (a === 'cancel') return endUiEdit();
+  if (a === 'save'){ const L = cleanLay(UE.draft); for (const id in L.parts){ const v = L.parts[id]; if (!v.x && !v.y && v.s === 1) delete L.parts[id]; else { v.x = Math.round(v.x); v.y = Math.round(v.y); } } LAYS.list[LAYS.cur] = L; saveLays(); return endUiEdit(); }
 }
 $('uedit') || (() => { const d = document.createElement('div'); d.id = 'uedit'; d.className = 'panel'; d.hidden = true; $('app').appendChild(d); d.addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) uiEditAct(b.dataset.e); }); })();
 addEventListener('pointerdown', e => { if (!UE) return; const el = e.target.closest && e.target.closest('[data-ui]'); if (!el) return;
-  e.preventDefault(); const id = el.dataset.ui, v = UE.draft[id] || (UE.draft[id] = {x:0,y:0,s:1});
+  e.preventDefault(); const id = el.dataset.ui, v = UE.draft.parts[id] || (UE.draft.parts[id] = {x:0,y:0,s:1});
   UE.sel = id; UE.drag = {id, px:e.clientX, py:e.clientY, x:v.x, y:v.y, pid:e.pointerId};
   document.querySelectorAll('[data-ui].sel').forEach(q => q.classList.remove('sel')); el.classList.add('sel'); renderUedit(); }, true);
-addEventListener('pointermove', e => { if (!UE || !UE.drag) return; const d = UE.drag, v = UE.draft[d.id]; v.x = d.x + e.clientX - d.px; v.y = d.y + e.clientY - d.py; applyUiPart(d.id,v); clampUiPart(d.id,v); }, true);
+addEventListener('pointermove', e => { if (!UE || !UE.drag) return; const d = UE.drag, v = UE.draft.parts[d.id]; v.x = d.x + e.clientX - d.px; v.y = d.y + e.clientY - d.py; applyUiPart(d.id,v); clampUiPart(d.id,v); }, true);
 addEventListener('pointerup', () => { if (UE) UE.drag = null; }, true);
 addEventListener('pointercancel', () => { if (UE) UE.drag = null; }, true);
 const keys = {};
@@ -5597,6 +5722,7 @@ function drawOverlay(dt){
     const q = pops[i]; q.t -= dt; q.y += dt*1.2; if (q.t <= 0){ pops.splice(i,1); continue; }
     const p = project(q.x,q.y,q.z); if (p){ ctx.globalAlpha = Math.min(1,q.t*2); label(q.text,p.x,p.y,q.color,15); ctx.globalAlpha = 1; }
   }
+  talkDraw(dt);
   if (boxSel){ ctx.strokeStyle = '#ffcf7a'; ctx.fillStyle = 'rgba(255,190,90,.15)'; ctx.lineWidth = 1;
     ctx.fillRect(boxSel.x,boxSel.y,boxSel.x2-boxSel.x,boxSel.y2-boxSel.y); ctx.strokeRect(boxSel.x,boxSel.y,boxSel.x2-boxSel.x,boxSel.y2-boxSel.y); }
 }
