@@ -112,3 +112,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Configurações > Controles (abas Celular e PC): no PC dá para trocar todas as teclas (troca automática se repetir); no celular dá para arrastar e redimensionar cada parte da tela (mapa, velocidade, câmera, grupo, personagem, mensagens, menu) e restaurar o padrão.
 - Configurações > Tela: tamanho do HUD e dos menus (Pequeno, Normal, Grande, Enorme); vale para mapa, botões, grupo, mensagens, janelas e barra de construção.
 - Estoque: armário de comida (240 kg, só comida), caixa de minério (400 kg, só minério) e depósito grande (500 kg, qualquer item). Layouts do HUD no celular (Jogar/Construir/Livre) com ocultar/mostrar partes e botões da câmera, e troca automática para Construir. Balões de conversa entre NPCs (máx. 4 ao mesmo tempo, só perto da câmera).
+- Minério (ferro e cobre) ocupa 2x2 no inventário; balões de fala no estilo dos painéis (fundo escuro, borda e faixa laranja).
