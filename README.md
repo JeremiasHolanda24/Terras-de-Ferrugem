@@ -97,3 +97,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Moradores da vila entram em casa, sobem e dormem numa cama (Tia Cora e Velha Ana passaram a morar na pousada por falta de cama na casa deles); "Pano limpo" virou "Curativo improvisado".
 - Corrigido erro setPointerCapture ao tocar no minimapa, no mapa e na prévia do personagem.
 - Tamanhos na mochila: saco de dormir 2x1, livro comum 2x1, material de construção 2x2.
+- Balcão da casa do jogador virou móvel (sub-aba Móveis): dá para desmontar o que já vem na casa e construir outros.
