@@ -107,3 +107,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Vida na vila: no almoço e à tarde os moradores sentam nas cadeiras (do bar e as que você construir fora de casa) e comem pão.
 - Celular: botões de câmera maiores e sem texto cortado; barra de construção com fundo sólido.
 - Nova sub-aba de construção "Estoque" (o Baú saiu de Móveis); abas da barra de construção quebram linha no celular.
+- Celular: ao posicionar uma construção a barra vira só uma faixa de ações (o mapa fica livre); tocar na aba ativa recolhe/abre a lista de itens.

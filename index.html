@@ -4703,16 +4703,19 @@ function buildGround(sx,sy){   // 2º andar da casa só quando ele está à most
   if (G.owned && home && home.level === 1){ const g = groundAt(sx,sy,FH); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:1}; }
   const g = groundAt(sx,sy); return g && {x:g.x, z:g.z, floor:0};
 }
-const BP = {open:false, tab:'camp', hover:null};
+const BP = {open:false, tab:'camp', hover:null, min:false};
+const smallScreen = () => matchMedia('(max-height:520px)').matches;
 function paintBuildBar(){
   if (!BP.open && !BUILD){ buildBar.hidden = true; return; }
   const sel = BUILD && BUILD.kind, info = BUILD_DEFS[BP.hover || sel];
   const why = BUILD ? (BUILD.why || (!needOk(BUILD.kind) ? 'Falta: '+needTxt(BUILD.kind)+'.' : '')) : '';
   const mats = ['material','pano','saco'].map(id => ITEMS[id].name.split(' ')[0]+' '+have(id)).join(' · ');
   buildBar.hidden = false;
-  buildBar.innerHTML = `<div class="bh">${TABS.map(([id,n]) => `<button class="btab${id === BP.tab ? ' on' : ''}" data-b="tab-${id}">${n}</button>`).join('')}<span class="sp"></span><small>${mats}</small><button data-b="x" aria-label="Fechar">✕</button></div>`
-    + `<div class="tiles">${Object.entries(BUILD_DEFS).filter(([k,d]) => d.tab === BP.tab).map(([k,d]) => `<button class="tile${sel === k ? ' on' : ''}${needOk(k) && !isLocked(k) ? '' : ' no'}" data-b="pick-${k}" title="${d.name}">${BUILD_SVG[k]}<b>${d.short || d.name}</b><small>${isLocked(k) ? '🔒 '+RESEARCH[d.lock].books+' livros' : Object.entries(d.need).map(([id,n]) => n+' '+ITEMS[id].name.split(' ')[0].toLowerCase()).join(' + ') || 'grátis'}</small></button>`).join('')}</div>`
-    + `<div class="bf"><small>${BUILD ? (why || 'Toque no mapa para posicionar. Q/E ou Girar gira; botão direito ou Esc cancela.') : info ? info.desc : 'Escolha um item para posicionar no mapa.'}</small>${BUILD ? `${BUILD.kind !== 'fogueira' ? '<button data-b="rot">Girar</button>' : ''}<button class="primary" data-b="ok"${why ? ' disabled' : ''}>Construir</button><button data-b="no">Cancelar</button>` : ''}</div>`;
+  const compact = smallScreen() && BUILD;   // celular: ao posicionar, só a faixa de ações (o mapa fica livre)
+  const hdr = `<div class="bh">${TABS.map(([id,n]) => `<button class="btab${id === BP.tab ? ' on' : ''}" data-b="tab-${id}">${n}</button>`).join('')}<span class="sp"></span><small>${mats}</small><button data-b="x" aria-label="Fechar">✕</button></div>`;
+  const tiles = `<div class="tiles">${Object.entries(BUILD_DEFS).filter(([k,d]) => d.tab === BP.tab).map(([k,d]) => `<button class="tile${sel === k ? ' on' : ''}${needOk(k) && !isLocked(k) ? '' : ' no'}" data-b="pick-${k}" title="${d.name}">${BUILD_SVG[k]}<b>${d.short || d.name}</b><small>${isLocked(k) ? '🔒 '+RESEARCH[d.lock].books+' livros' : Object.entries(d.need).map(([id,n]) => n+' '+ITEMS[id].name.split(' ')[0].toLowerCase()).join(' + ') || 'grátis'}</small></button>`).join('')}</div>`;
+  const bf = `<div class="bf"><small>${BUILD ? (why || 'Toque no mapa para posicionar. Q/E ou Girar gira; botão direito ou Esc cancela.') : info ? info.desc : 'Escolha um item para posicionar no mapa.'}</small>${BUILD ? `${BUILD.kind !== 'fogueira' ? '<button data-b="rot">Girar</button>' : ''}<button class="primary" data-b="ok"${why ? ' disabled' : ''}>Construir</button><button data-b="no">Cancelar</button>` : ''}</div>`;
+  buildBar.innerHTML = compact ? bf : BP.min && smallScreen() ? hdr + '<div class="bf"><small>Toque na aba ativa para abrir a lista.</small></div>' : hdr + tiles + bf;
 }
 const openBuildPanel = on => { BP.open = on === undefined ? !BP.open : on; if (!BP.open) cancelBuild(); paintBuildBar(); };
 function ghostPaint(){
@@ -4742,7 +4745,7 @@ function confirmBuild(){
 }
 buildBar.addEventListener('click', e => { const b = e.target.closest('button[data-b]'); if (!b) return; const a = b.dataset.b;
   if (a === 'x') return openBuildPanel(false);
-  if (a.startsWith('tab-')){ BP.tab = a.slice(4); return paintBuildBar(); }
+  if (a.startsWith('tab-')){ const t = a.slice(4); if (t === BP.tab && smallScreen()) BP.min = !BP.min; else { BP.tab = t; BP.min = false; } return paintBuildBar(); }
   if (a.startsWith('pick-')){ const k = a.slice(5); if (BUILD && BUILD.kind === k) return cancelBuild(); BP.hover = k; if (isLocked(k)){ cancelBuild(); log(BUILD_DEFS[k].name+': pesquise na estante de pesquisa (aba Ciência).', BAD); return paintBuildBar(); } return startBuild(k); }
   if (!BUILD) return;
   if (a === 'ok') confirmBuild(); else if (a === 'no') cancelBuild(); else if (a === 'rot') rotateBuild(); });
