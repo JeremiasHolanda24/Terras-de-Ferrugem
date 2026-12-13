@@ -5435,6 +5435,7 @@ function drawOverlay(dt){
     if (b.level === 2) continue; // ninguém do jogador dentro: nenhum nome flutuante
     if (!Q.labels || cam.d > 65) continue;
     if (b.level === 1){ DUMMIES.forEach(k => { if (k.b !== b.key) return; const p = project(k.x,FH+2.7,k.z); if (p) tag('Boneco de treino', p.x, p.y, '#ffe2a8', 12); });
+    if (b.key === 'home') BUILT.forEach(k => { if (k.floor || k.site || !['boneco','estante','fogao','fogueira'].includes(k.kind) || !insideB(b,k)) return; const p = project(k.x,.9,k.z); if (p) tag(BUILD_DEFS[k.kind].name+' · térreo (toque p/ usar)', p.x, p.y, '#ffe2a8', 12); });
     BEDS.forEach(k => { if (k.b !== b.key) return; const p = project(k.x,FH+1.1,k.z); if (!p) return;
       if (squad().some(o => o.pose==='sleep' && o.bed===k.id)) return;
       const busy = bedBusy(k); tag(busy ? (k.own ? 'Cama do morador' : k.guard ? 'Cama da guarda' : 'Ocupada') : b.price ? (G.owned ? 'Sua cama' : 'À venda') : 'Cama '+b.rent, p.x, p.y, busy?'#bdb2a0':'#c4ea8f', 12); }); }
