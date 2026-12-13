@@ -791,16 +791,17 @@ for (let i=0;i<260;i++){ // marcas de vento nas dunas
 }
 const TOWN = {x:0, z:0, r:52};
 const WALL = 0x8a6a4c, TOWER = 0x6d513a, WR = 48, WT = 2, WH = 3, WLEN = WR-5, WC = 6+WLEN/2, WTL = WLEN-3.6, WTC = WC-1.2;
+const GZ = -2;   // os portões leste e oeste ficam no eixo da avenida principal (z = -2), como a estrada
 const tint = (c,k) => (Math.min(255,((c>>16)&255)*k)<<16) | (Math.min(255,((c>>8)&255)*k)<<8) | Math.min(255,(c&255)*k);
 const WALL_TAPER = new THREE.CylinderGeometry(.7,1,1,4), WALL_DRUM = new THREE.CylinderGeometry(1,1,1,12), WALL_DOME = new THREE.SphereGeometry(1,12,5,0,Math.PI*2,0,Math.PI/2);
 for (const s of [-1,1]){
   for (const t of [-1,1]){
     put(cube(WLEN,WH,WT, WALL, t*WC, WH/2, s*WR)); blockRect(t*WC, s*WR, WLEN, WT);
-    put(cube(WT,WH,WLEN, WALL, s*WR, WH/2, t*WC)); blockRect(s*WR, t*WC, WT, WLEN);
-    put(cube(WTL,.55,.3, tint(WALL,1.15), t*WTC, WH+.27, s*(WR+WT/2-.15))); put(cube(.3,.55,WTL, tint(WALL,1.15), s*(WR+WT/2-.15), WH+.27, t*WTC));
-    flats.push(cube(WTL,.05,WT-.5, tint(WALL,1.22), t*WTC, WH+.03, s*WR)); flats.push(cube(WT-.5,.05,WTL, tint(WALL,1.22), s*WR, WH+.03, t*WTC));
-    put(cube(2.6,4.6,2.6, TOWER, t*5.2, 2.3, s*WR)); put(cube(2.6,4.6,2.6, TOWER, s*WR, 2.3, t*5.2));
-    blockRect(t*5.2, s*WR, 2.6, 2.6); blockRect(s*WR, t*5.2, 2.6, 2.6);
+    { const a0 = t > 0 ? GZ+6 : -WR-1, a1 = t > 0 ? WR+1 : GZ-6; put(cube(WT,WH,a1-a0, WALL, s*WR, WH/2, (a0+a1)/2)); blockRect(s*WR, (a0+a1)/2, WT, a1-a0); }
+    put(cube(WTL,.55,.3, tint(WALL,1.15), t*WTC, WH+.27, s*(WR+WT/2-.15))); { const a0 = t > 0 ? GZ+6.6 : -46, a1 = t > 0 ? 46 : GZ-6.6; put(cube(.3,.55,a1-a0, tint(WALL,1.15), s*(WR+WT/2-.15), WH+.27, (a0+a1)/2)); }
+    flats.push(cube(WTL,.05,WT-.5, tint(WALL,1.22), t*WTC, WH+.03, s*WR)); { const a0 = t > 0 ? GZ+6.6 : -46, a1 = t > 0 ? 46 : GZ-6.6; flats.push(cube(WT-.5,.05,a1-a0, tint(WALL,1.22), s*WR, WH+.03, (a0+a1)/2)); }
+    put(cube(2.6,4.6,2.6, TOWER, t*5.2, 2.3, s*WR)); put(cube(2.6,4.6,2.6, TOWER, s*WR, 2.3, GZ+t*5.2));
+    blockRect(t*5.2, s*WR, 2.6, 2.6); blockRect(s*WR, GZ+t*5.2, 2.6, 2.6);
     // torre de vigia no canto
     const cx = t*WR, cz = s*WR;
     put(cube(4,6.2,4, TOWER, cx, 3.1, cz)); put(cube(4.6,.5,4.6, 0x5a4230, cx, 6.4, cz)); blockRect(cx, cz, 4, 4);
@@ -813,7 +814,7 @@ for (const s of [-1,1]){
     put(part(WALL_DRUM,tint(WALL,1.15),cx,7.25,cz,1.45,1.3,1.45)); const cap = part(WALL_DOME,0x6b747a,cx,7.9,cz,1.6,1.15,1.6); cap.kind = 4; put(cap);
   }
   // vigas sobre os portões
-  put(cube(8.4,.9,1.8, 0x5a4230, 0, 4.3, s*WR)); put(cube(1.8,.9,8.4, 0x5a4230, s*WR, 4.3, 0));
+  put(cube(8.4,.9,1.8, 0x5a4230, 0, 4.3, s*WR)); put(cube(1.8,.9,8.4, 0x5a4230, s*WR, 4.3, GZ));
 }
 // construções de dois andares: térreo, parte de cima das paredes, 2º andar e telhado
 const FH = 3;
@@ -1189,8 +1190,8 @@ ROADS.forEach(r => road(r,3.4,0xa77b50,0x8f6542,.05));
 // ruas de pedra dentro da vila e praça central
 road([[-WR,-2],[WR,-2]],4,0x8b7b66,0xa59680,.07); road([[0,-WR],[0,WR]],4,0x8b7b66,0xa59680,.07);
 { const b = bld('posto'), f = b.z - b.d/2 - .5; road([[b.x,f],[b.x,f-1.4],[-2,f-1.4]],3,0x8b7b66,0xa59680,.07); }
-for (const k of ['deposito','baterias']){ const b = bld(k), f = b.z + b.s*(b.d/2+.4), g = f + b.s*2.6; road([[b.x,f],[b.x,g],[0,g]],3,0x8b7b66,0xa59680,.07); } // depósito e baterias ligados à avenida
-for (const b of BUILDINGS){ if (b.key === 'posto' || b.key === 'deposito' || b.key === 'baterias') continue; const f = b.z + b.s*(b.d/2+.4), e = b.s > 0 ? -4 : 0; road([[b.x,f],[b.x,e]],3,0x8b7b66,0xa59680,.07); }
+for (const k of ['deposito','baterias','biblioteca']){ const b = bld(k), f = b.z + b.s*(b.d/2+.4), g = f + b.s*2.6; road([[b.x,f],[b.x,g],[0,g]],3,0x8b7b66,0xa59680,.07); } // depósito e baterias ligados à avenida
+for (const b of BUILDINGS){ if (b.key === 'posto' || b.key === 'deposito' || b.key === 'baterias' || b.key === 'biblioteca') continue; const f = b.z + b.s*(b.d/2+.4), e = b.s > 0 ? -4 : 0; road([[b.x,f],[b.x,e]],3,0x8b7b66,0xa59680,.07); }
 flats.push(part(new THREE.CircleGeometry(1,28),0x7d705f,0,.09,-2,8.4,8.4,1,-Math.PI/2));
 flats.push(part(new THREE.CircleGeometry(1,28),0xb5a58c,0,.1,-2,7.7,7.7,1,-Math.PI/2));
 flats.push(part(new THREE.CircleGeometry(1,28),0x9c8d77,0,.11,-2,4.8,4.8,1,-Math.PI/2));
@@ -2281,7 +2282,7 @@ function spawnCamp(c){
 }
 function spawnGuards(){
   // a maioria fica no posto (pátio e quartel); poucos guardam os portões
-  const gates = [[-2.6,WR-4],[2.6,WR-4],[-2.6,4-WR],[2.6,4-WR],[WR-4,2.6],[4-WR,-2.6]];
+  const gates = [[-2.6,WR-4],[2.6,WR-4],[-2.6,4-WR],[2.6,4-WR],[WR-4,2.6+GZ],[4-WR,-2.6+GZ]];
   const post = [[-17,23.5],[-13,22],[-12,27],[-17,30],[-13,30],[-24,22.5],[-28,22.5],[-19,26.5]].map(([x,z]) => [x+PT.x, z+PT.z]);
   gates.forEach(([x,z]) => makeUnit({team:'guard', homeFace:Math.abs(x) > Math.abs(z) ? Math.atan2(Math.sign(x),0) : Math.atan2(0,Math.sign(z)), inv:{pao:1,kit:1}, name:'Guarda', x, z, home:{x,z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:x<0?5:2, armor:4, helm:3, pants:2, color:0x3f566a}));
   [[.9,1.9],[-2,.9]].map(([lx,lz]) => { const q = bw(bld('deposito'),lx,lz); return [q.x,q.z]; }).forEach(([x,z]) => { const p = nearestFree(x,z); makeUnit({team:'guard', inv:{pao:1,kit:1}, name:'Guarda do cofre', x:p.x, z:p.z, home:{x:p.x,z:p.z}, max:150, atk:38, def:34, tough:35, ath:14, weapon:2, armor:4, helm:3, pants:2, color:0x3f566a}); });
@@ -5348,8 +5349,8 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   BUILDINGS.filter(b => !b.city).forEach(b => { g.fillStyle = '#'+b.roofColor.toString(16).padStart(6,'0'); g.fillRect(X(b.x-b.w/2),X(b.z-b.d/2),b.w*k,b.d*k); g.strokeStyle = '#2d1f15'; g.lineWidth = 1.5; g.strokeRect(X(b.x-b.w/2),X(b.z-b.d/2),b.w*k,b.d*k);
     g.fillStyle = '#e9dfc6'; g.fillRect(X(b.x)-2.5,X(b.z+b.s*b.d/2)-1.5,5,3); });
   g.strokeStyle = '#4b3424'; g.lineWidth = 4;
-  for (const sg of [-1,1]) for (const t of [-1,1]){ g.beginPath(); g.moveTo(X(t*4.8+t*3),X(sg*WR)); g.lineTo(X(t*WR),X(sg*WR)); g.moveTo(X(sg*WR),X(t*4.8+t*3)); g.lineTo(X(sg*WR),X(t*WR)); g.stroke(); }
-  g.fillStyle = '#4b3424'; for (const sg of [-1,1]) for (const t of [-1,1]){ g.fillRect(X(t*4.8)-3,X(sg*WR)-3,6,6); g.fillRect(X(sg*WR)-3,X(t*4.8)-3,6,6); }
+  for (const sg of [-1,1]) for (const t of [-1,1]){ g.beginPath(); g.moveTo(X(t*4.8+t*3),X(sg*WR)); g.lineTo(X(t*WR),X(sg*WR)); g.moveTo(X(sg*WR),X(GZ+t*4.8+t*3)); g.lineTo(X(sg*WR),X(t*WR)); g.stroke(); }
+  g.fillStyle = '#4b3424'; for (const sg of [-1,1]) for (const t of [-1,1]){ g.fillRect(X(t*4.8)-3,X(sg*WR)-3,6,6); g.fillRect(X(sg*WR)-3,X(GZ+t*4.8)-3,6,6); }
   g.fillStyle = 'rgba(40,24,14,.8)'; g.font = '700 10px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText('VILA',X(0),X(-WR-2.6));
   // veios e acampamentos
   ores.filter(o => !o.city).forEach(o => { const x = X(o.x), y = X(o.z); g.fillStyle = o.kind==='ferro'?'#e3e8ea':'#58e6c1'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-6); g.lineTo(x+5,y); g.lineTo(x,y+6); g.lineTo(x-5,y); g.closePath(); g.fill(); g.stroke(); });

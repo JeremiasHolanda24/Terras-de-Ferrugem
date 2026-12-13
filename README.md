@@ -108,3 +108,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Celular: botões de câmera maiores e sem texto cortado; barra de construção com fundo sólido.
 - Nova sub-aba de construção "Estoque" (o Baú saiu de Móveis); abas da barra de construção quebram linha no celular.
 - Celular: ao posicionar uma construção a barra vira só uma faixa de ações (o mapa fica livre); tocar na aba ativa recolhe/abre a lista de itens.
+- Portões leste e oeste alinhados com a avenida principal; a biblioteca ganhou uma rua reta até a avenida (antes a rua passava por dentro da loja de armas).
