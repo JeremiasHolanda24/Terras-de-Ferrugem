@@ -106,3 +106,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Móveis novos: Baú (guarda qualquer item, 60 kg), Prateleira, Tapete (dá para andar e pôr móveis por cima) e Lamparina (luz fixa).
 - Vida na vila: no almoço e à tarde os moradores sentam nas cadeiras (do bar e as que você construir fora de casa) e comem pão.
 - Celular: botões de câmera maiores e sem texto cortado; barra de construção com fundo sólido.
+- Nova sub-aba de construção "Estoque" (o Baú saiu de Móveis); abas da barra de construção quebram linha no celular.

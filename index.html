@@ -291,7 +291,9 @@ button:disabled{opacity:.4}
 #buildbar[hidden]{display:none}
 #buildbar{background:rgb(18,12,8)!important;box-shadow:0 0 0 1px #0008,0 -8px 24px #0009}
 #buildbar .bh{display:flex;gap:6px;align-items:center}#buildbar .bh .sp{flex:1}#buildbar .bh small{opacity:.85}
-#buildbar .btab{padding:3px 10px}#buildbar .btab.on{background:var(--rust);color:#fff}
+#buildbar .btab{padding:3px 10px}
+#buildbar .bh{flex-wrap:wrap}#buildbar .btab,#buildbar .bh small{white-space:nowrap;flex:none}
+@media (max-width:760px){#buildbar .btab{padding:3px 7px;font-size:.78em;letter-spacing:.02em}#buildbar .bh small{font-size:.75em}}#buildbar .btab.on{background:var(--rust);color:#fff}
 #buildbar .tiles{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 #buildbar .tile{flex:none;width:76px;padding:3px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 #buildbar .tile svg{width:30px;height:30px}#buildbar .tile b{font-size:.78em;line-height:1.1}#buildbar .tile small{font-size:.66em;opacity:.8;line-height:1.1}
@@ -4503,7 +4505,7 @@ const BUILD_DEFS = {
   cama:{tab:'camp', name:'Cama improvisada', t:14, need:{material:3, pano:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'},
   balcao:{tab:'furn', name:'Balcão', t:10, need:{material:4}, drop:{material:3}, desc:'Balcão de madeira para a sua casa ou o acampamento. Ao desmontar, volta material. Dá para desmontar também o balcão que já vem na sua casa.'},
   balcaog:{tab:'furn', name:'Balcão grande', t:14, need:{material:7}, drop:{material:5}, desc:'O mesmo balcão, com o dobro do comprimento. Gira com o botão Girar. Ao desmontar, volta material.'},
-  bau:{tab:'furn', name:'Baú', t:10, need:{material:4}, drop:{material:3}, desc:'Guarda qualquer item (até 60 kg). Toque nele para abrir e trocar itens com a mochila. Ao desmontar, tudo que está dentro volta para o personagem.'},
+  bau:{tab:'stor', name:'Baú', t:10, need:{material:4}, drop:{material:3}, desc:'Guarda qualquer item (até 60 kg). Toque nele para abrir e trocar itens com a mochila. Ao desmontar, tudo que está dentro volta para o personagem.'},
   prateleira:{tab:'furn', name:'Prateleira', t:6, need:{material:2}, drop:{material:2}, desc:'Prateleira de parede com livros e potes, só de enfeite. Fica bem encostada na parede.'},
   tapete:{tab:'furn', name:'Tapete', t:5, need:{pano:3}, drop:{pano:2}, desc:'Tapete de pano para deixar o chão mais aconchegante. Dá para andar por cima e colocar móveis nele.'},
   lamparina:{tab:'furn', name:'Lamparina', t:4, need:{material:1}, drop:{material:1}, desc:'Luz pequena e fixa, boa para a casa ou o acampamento à noite. Não gasta nada.'},
@@ -4515,7 +4517,7 @@ const BUILD_DEFS = {
 };
 const SLEEPERS = ['saco','cama'];
 const BHIT = {bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
-const TABS = [['camp','Acampamento'],['furn','Móveis'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
+const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
 const GROUND_ONLY = ['fogueira','fogao'];
 const RESEARCH = {
   fogao:{name:'Fogão', books:6, t:60},
