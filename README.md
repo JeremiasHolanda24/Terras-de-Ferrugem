@@ -101,4 +101,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Balcão grande (o dobro do comprimento) na sub-aba Móveis.
 - Dá para construir e desmontar móveis encostados na parede ou grandes: o personagem escolhe um ponto livre ao redor em vez de ir ao centro.
 - Boneco de treino também treina a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15, além do Ataque.
-- No andar de cima da casa, tocar onde está o boneco/estante/fogão do térreo usa o item (o personagem desce a escada sozinho); aparece uma etiqueta no lugar.
+- Com o andar de cima da casa à mostra, itens construídos no térreo (estante, fogão, boneco...) não podem ser tocados nem usados; só pela visão do térreo.
