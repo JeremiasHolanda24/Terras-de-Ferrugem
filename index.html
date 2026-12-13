@@ -289,6 +289,13 @@ button:disabled{opacity:.4}
 .gaitbtn svg[viewBox="0 0 32 32"] path{fill:none}
 #buildbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100vw - 20px));display:flex;flex-direction:column;gap:4px;padding:4px 8px;font-size:.85em}
 #buildbar[hidden]{display:none}
+body.ui-edit [data-ui]{pointer-events:auto!important;outline:2px dashed #ffd9a0;outline-offset:2px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;min-width:70px;min-height:34px}
+body.ui-edit [data-ui] *{pointer-events:none!important}
+body.ui-edit [data-ui].sel{outline:3px solid #ff9a3c;box-shadow:0 0 18px #ff9a3c99}
+body.ui-edit #over,body.ui-edit #ctx,body.ui-edit #buildbar{pointer-events:none}
+#uedit{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(340px,calc(100vw - 24px));padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:rgb(18,12,8);text-align:center}
+#uedit[hidden]{display:none}#uedit small{opacity:.85;line-height:1.25}#uedit .ur{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}#uedit button{padding:6px 10px;min-height:36px}
+.kbrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 2px;border-top:1px solid #fff2}.kbrow button{min-width:120px}.kbrow button.cap{background:var(--rust);color:#fff}
 #buildbar{background:rgb(18,12,8)!important;box-shadow:0 0 0 1px #0008,0 -8px 24px #0009}
 #buildbar .bh{display:flex;gap:6px;align-items:center}#buildbar .bh .sp{flex:1}#buildbar .bh small{opacity:.85}
 #buildbar .btab{padding:3px 10px}
@@ -4055,7 +4062,20 @@ function draw(){
       body = row('Distância de visão', 'Quanto do mapa é desenhado', seg([[.7,'Curta'],[1,'Média'],[1.3,'Longa']], Q.view, 'set-view-'))
         + row('Outros nomes', 'Camas, moradores, escadas e objetos. Os do seu grupo sempre aparecem.', seg([['1','Mostrar'],['0','Esconder']], Q.labels ? '1' : '0', 'names-'));
     }
-    showWin(mhead('Configurações') + '<div class="mtabs">' + seg([['som','Som'],['graf','Gráficos'],['tela','Tela']], tab, 'tab-') + '</div>' + body, 'menu');
+    showWin(mhead('Configurações') + '<div class="mtabs">' + seg([['som','Som'],['graf','Gráficos'],['tela','Tela']], tab, 'tab-') + '</div>' + body + '<div class="mlist"><button class="wide" data-a="controls">Controles</button></div>', 'menu');
+  } else if (view === 'controls'){
+    const ct = ui.ctab || (matchMedia('(pointer:coarse)').matches ? 'cel' : 'pc'); let cb = '';
+    if (ct === 'cel'){
+      const moved = Object.keys(UIL).length;
+      cb = row('Posição dos botões', 'Arraste cada parte da tela (mapa, velocidade, câmera, grupo...) e mude o tamanho dela.', G.running ? '<button data-a="uiedit">Editar a tela</button>' : '<small>Disponível durante o jogo</small>')
+        + row('Voltar ao padrão', moved ? moved+' parte(s) mudada(s)' : 'Nada foi mudado', '<button data-a="uireset"'+(moved ? '' : ' disabled')+'>Restaurar</button>')
+        + '<p class="tale">Toque na tela: um dedo move a câmera, dois dedos dão zoom, giram e inclinam. Segure em personagens, portas e construções para abrir o menu deles.</p>';
+    } else {
+      cb = KEY_DEF.map(([id,name]) => '<div class="kbrow"><span>'+name+'</span><button data-a="kb-'+id+'"'+(ui.capture === id ? ' class="cap"' : '')+'>'+(ui.capture === id ? 'Aperte uma tecla…' : keyName(KB[id]))+'</button></div>').join('')
+        + '<p class="tale">As setas também movem a câmera. A rolagem do mouse dá zoom. Esc cancela e Enter confirma a construção. Se você escolher uma tecla que já é usada, as duas trocam de lugar.</p>'
+        + '<div class="mlist"><button class="wide" data-a="kbreset">Restaurar teclas padrão</button></div>';
+    }
+    showWin(mhead('Controles', 'Mude as teclas e a posição dos botões') + '<div class="mtabs">' + seg([['cel','Celular'],['pc','PC']], ct, 'ctab-') + '</div>' + cb + '<div class="mlist"><button class="wide" data-a="config">Voltar às configurações</button></div>', 'menu');
   } else if (view === 'story'){
     const d = ui.draft, cur = storyOf(d.story);
     showWin(mhead('Escolha a sua história', 'Passo 1 de 4'+(ui.slot ? ' · Jogo '+ui.slot : ''), true)
@@ -4356,7 +4376,13 @@ const onAct = e=>{
   if (a.startsWith('rep-')){ ui.slot = Number(a.slice(4)); return draw(); }
   if (a === 'begin'){ if (!ui.slot) return; if (G.running) save(); start(null, ui.slot, ui.draft); return save(); }
   if (a === 'load'){ if (G.running) save(); const d = readSave(sl || latestSlot()); return d ? start(d, sl || latestSlot()) : title(); }
-  if (a === 'config') return openWin('config', {tab:'som'});
+  if (a === 'config'){ ui.capture = null; return openWin('config', {tab:ui.tab || 'som'}); }
+  if (a === 'controls') return openWin('controls', {ctab:ui.ctab});
+  if (a.startsWith('ctab-')){ ui.ctab = a.slice(5); ui.capture = null; return draw(); }
+  if (a.startsWith('kb-')){ ui.capture = a.slice(3); return draw(); }
+  if (a === 'kbreset'){ for (const [id,,c] of KEY_DEF) KB[id] = c; saveKB(); ui.capture = null; return draw(); }
+  if (a === 'uiedit') return startUiEdit();
+  if (a === 'uireset'){ UIL = {}; try { localStorage.removeItem('ferrugem-ui'); } catch(e){} for (const [id] of UI_PARTS) applyUiPart(id,null); return draw(); }
   if (a.startsWith('tab-')){ ui.tab = a.slice(4); draw(); $('card').scrollTop = 0; return; }
   if (a.startsWith('sound-')){ if (SFX.on !== (a === 'sound-1')) SFX.toggle(); return draw(); }
   if (a.startsWith('vol-')){ const [,k,v] = a.split('-'); SFX.unlock(); SFX.setVolume(k, Number(v)); if (k === 'effects') SFX.play('block'); return draw(); }
@@ -5272,25 +5298,86 @@ over.addEventListener('pointerup', e => release(e,false));
 over.addEventListener('pointercancel', e => release(e,true));
 over.addEventListener('contextmenu', e => { e.preventDefault(); if (BUILD && matchMedia('(pointer:fine)').matches) cancelBuild(); });
 over.addEventListener('wheel', e=>{ e.preventDefault(); zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?30:1),-200,200)*.0015)); }, {passive:false});
+/* ---------- Controles: teclas (PC) e posição dos botões na tela (celular) ---------- */
+const KEY_DEF = [
+  ['up','Câmera: para frente','KeyW'], ['down','Câmera: para trás','KeyS'], ['left','Câmera: para a esquerda','KeyA'], ['right','Câmera: para a direita','KeyD'],
+  ['rotl','Girar a câmera para a esquerda','KeyQ'], ['rotr','Girar a câmera para a direita','KeyE'], ['tiltu','Inclinar a câmera (de cima)','PageUp'], ['tiltd','Inclinar a câmera (deitar)','PageDown'],
+  ['pause','Pausar / retomar','Space'], ['s1','Velocidade 1×','Digit1'], ['s2','Velocidade 2×','Digit2'], ['s4','Velocidade 4×','Digit3'],
+  ['all','Selecionar todos','KeyG'], ['follow','Seguir o grupo','KeyF'], ['gait','Andar / correr','KeyR'], ['build','Construir','KeyB'],
+  ['inv','Inventário','KeyI'], ['stats','Atributos','KeyC'], ['heal','Curar','KeyH']
+];
+const KB = Object.fromEntries(KEY_DEF.map(([id,,c]) => [id,c]));
+try { const sv = JSON.parse(localStorage.getItem('ferrugem-keys') || '{}'); for (const id in KB) if (typeof sv[id] === 'string' && /^[A-Za-z0-9]+$/.test(sv[id])) KB[id] = sv[id]; } catch(e){}
+const saveKB = () => { try { localStorage.setItem('ferrugem-keys', JSON.stringify(KB)); } catch(e){} };
+const KEYN = {Space:'Espaço', PageUp:'Page Up', PageDown:'Page Down', ArrowUp:'↑', ArrowDown:'↓', ArrowLeft:'←', ArrowRight:'→', ShiftLeft:'Shift', ShiftRight:'Shift', ControlLeft:'Ctrl', ControlRight:'Ctrl', AltLeft:'Alt', AltRight:'Alt', Backspace:'Backspace', Tab:'Tab', Home:'Home', End:'End', Insert:'Insert', Delete:'Delete'};
+const keyName = c => KEYN[c] || c.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ');
+function setKey(id,code){ const old = KB[id], other = Object.keys(KB).find(k => k !== id && KB[k] === code); if (other) KB[other] = old; KB[id] = code; saveKB(); }
+addEventListener('keydown', e => {   // escolhendo uma tecla nova nas configurações
+  if (!ui.capture) return; e.preventDefault(); e.stopImmediatePropagation();
+  if (e.code !== 'Escape' && e.code !== 'Enter' && !/^(Meta|OS|F\d)/.test(e.code)) setKey(ui.capture, e.code);
+  ui.capture = null; draw();
+}, true);
+const UI_PARTS = [['res','Moedas e hora','left top'],['topc','Menu e reputação','center top'],['speed','Velocidade do jogo','right top'],['map','Mapa','right top'],['tools','Botões da câmera','right top'],['sheet','Personagem','left bottom'],['squad','Grupo','left bottom'],['log','Mensagens','left bottom']];
+let UIL = {};
+try { const sv = JSON.parse(localStorage.getItem('ferrugem-ui') || '{}'); if (sv && typeof sv === 'object') for (const [id] of UI_PARTS){ const v = sv[id]; if (v && isFinite(v.x) && isFinite(v.y) && isFinite(v.s)) UIL[id] = {x:v.x, y:v.y, s:clamp(v.s,.6,1.6)}; } } catch(e){}
+function applyUiPart(id,v){ const el = $(id); if (!el) return; v = v || {x:0,y:0,s:1}; el.style.translate = v.x || v.y ? v.x+'px '+v.y+'px' : ''; el.style.scale = v.s && v.s !== 1 ? String(v.s) : ''; }
+function clampUiPart(id,v){ const el = $(id); if (!el) return; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+  let dx = 0, dy = 0; if (r.left < 0) dx = -r.left; else if (r.right > innerWidth) dx = innerWidth - r.right; if (r.top < 0) dy = -r.top; else if (r.bottom > innerHeight) dy = innerHeight - r.bottom;
+  if (dx || dy){ v.x += dx; v.y += dy; applyUiPart(id,v); } }
+for (const [id,,org] of UI_PARTS){ const el = $(id); if (el){ el.dataset.ui = id; el.style.transformOrigin = org; } applyUiPart(id,UIL[id]); }
+addEventListener('resize', () => { for (const id in UIL) clampUiPart(id,UIL[id]); });
+let UE = null;
+function startUiEdit(){
+  if (!G.running) return;
+  hideModal(); paused = true;
+  if (!selected.size && squad()[0]){ selected.add(squad()[0].id); hud(); }
+  UE = {draft:JSON.parse(JSON.stringify(UIL)), sel:null, drag:null};
+  document.body.classList.add('ui-edit'); renderUedit();
+}
+function endUiEdit(){ UE = null; document.body.classList.remove('ui-edit'); document.querySelectorAll('[data-ui].sel').forEach(e => e.classList.remove('sel')); $('uedit').hidden = true; openWin('controls', {ctab:'cel'}); }
+function renderUedit(){
+  const box = $('uedit'), cur = UE.sel && UI_PARTS.find(p => p[0] === UE.sel), v = UE.sel && UE.draft[UE.sel];
+  box.hidden = false;
+  box.innerHTML = '<b>Editar a tela</b><small>Arraste cada parte para onde preferir. Toque numa parte para escolhê-la e mudar o tamanho.</small>'
+    + '<small>'+(cur ? 'Escolhido: <b>'+cur[1]+'</b> · tamanho '+Math.round(((v && v.s) || 1)*100)+'%' : 'Nada escolhido ainda.')+'</small>'
+    + '<div class="ur"><button data-e="smaller"'+(cur ? '' : ' disabled')+'>Menor</button><button data-e="bigger"'+(cur ? '' : ' disabled')+'>Maior</button><button data-e="reset">Restaurar tudo</button></div>'
+    + '<div class="ur"><button data-e="cancel">Cancelar</button><button class="primary" data-e="save">Salvar</button></div>';
+}
+function uiEditAct(a){
+  if (!UE) return;
+  if (a === 'smaller' || a === 'bigger'){ if (!UE.sel) return; const v = UE.draft[UE.sel] || (UE.draft[UE.sel] = {x:0,y:0,s:1}); v.s = clamp(Math.round(((v.s || 1) + (a === 'bigger' ? .1 : -.1))*10)/10, .6, 1.6); applyUiPart(UE.sel,v); clampUiPart(UE.sel,v); return renderUedit(); }
+  if (a === 'reset'){ UE.draft = {}; for (const [id] of UI_PARTS) applyUiPart(id,null); return renderUedit(); }
+  if (a === 'cancel'){ for (const [id] of UI_PARTS) applyUiPart(id,UIL[id]); return endUiEdit(); }
+  if (a === 'save'){ UIL = {}; for (const [id] of UI_PARTS){ const v = UE.draft[id]; if (v && (v.x || v.y || (v.s && v.s !== 1))) UIL[id] = {x:Math.round(v.x), y:Math.round(v.y), s:v.s || 1}; } try { localStorage.setItem('ferrugem-ui', JSON.stringify(UIL)); } catch(e){} for (const [id] of UI_PARTS) applyUiPart(id,UIL[id]); return endUiEdit(); }
+}
+$('uedit') || (() => { const d = document.createElement('div'); d.id = 'uedit'; d.className = 'panel'; d.hidden = true; $('app').appendChild(d); d.addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) uiEditAct(b.dataset.e); }); })();
+addEventListener('pointerdown', e => { if (!UE) return; const el = e.target.closest && e.target.closest('[data-ui]'); if (!el) return;
+  e.preventDefault(); const id = el.dataset.ui, v = UE.draft[id] || (UE.draft[id] = {x:0,y:0,s:1});
+  UE.sel = id; UE.drag = {id, px:e.clientX, py:e.clientY, x:v.x, y:v.y, pid:e.pointerId};
+  document.querySelectorAll('[data-ui].sel').forEach(q => q.classList.remove('sel')); el.classList.add('sel'); renderUedit(); }, true);
+addEventListener('pointermove', e => { if (!UE || !UE.drag) return; const d = UE.drag, v = UE.draft[d.id]; v.x = d.x + e.clientX - d.px; v.y = d.y + e.clientY - d.py; applyUiPart(d.id,v); clampUiPart(d.id,v); }, true);
+addEventListener('pointerup', () => { if (UE) UE.drag = null; }, true);
+addEventListener('pointercancel', () => { if (UE) UE.drag = null; }, true);
 const keys = {};
 addEventListener('keydown', e=>{
+  if (UE) return;
   if (!G.running) return;
-  if (!$('modal').hidden){ if (e.code === 'Escape' || (e.code === 'KeyI' && ui.view === 'inv') || (e.code === 'KeyC' && ui.view === 'stats')) closeModal(); return; }
-  if ((e.code === 'KeyI' || e.code === 'KeyC') && chosen()[0]) return openWin(e.code === 'KeyI' ? 'inv' : 'stats', {who:chosen()[0].id});
-  if (/^(Arrow|Space|Page)/.test(e.code)) e.preventDefault();
+  if (!$('modal').hidden){ if (e.code === 'Escape' || (e.code === KB.inv && ui.view === 'inv') || (e.code === KB.stats && ui.view === 'stats')) closeModal(); return; }
+  if ((e.code === KB.inv || e.code === KB.stats) && chosen()[0]) return openWin(e.code === KB.inv ? 'inv' : 'stats', {who:chosen()[0].id});
+  if (/^(Arrow|Space|Page)/.test(e.code) || Object.values(KB).includes(e.code) && /^(Tab|Home|End)/.test(e.code)) e.preventDefault();
   keys[e.code] = true; if (e.repeat) return;
-  if (e.code === 'Space') setSpeed(G.speed ? 0 : G.last || 1);
-  if (e.code === 'Digit1') setSpeed(1);
-  if (e.code === 'Digit2') setSpeed(2);
-  if (e.code === 'Digit3') setSpeed(4);
-  if (e.code === 'KeyG') selectAll();
-  if (e.code === 'KeyF') toggleFollow();
-  if (e.code === 'KeyR' && G.running && !BUILD) cycleGait();
-  if (e.code === 'KeyB' && G.running) openBuildPanel();
-  if (BUILD && (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'KeyR')) rotateBuild();
+  if (e.code === KB.pause) setSpeed(G.speed ? 0 : G.last || 1);
+  if (e.code === KB.s1) setSpeed(1);
+  if (e.code === KB.s2) setSpeed(2);
+  if (e.code === KB.s4) setSpeed(4);
+  if (e.code === KB.all) selectAll();
+  if (e.code === KB.follow) toggleFollow();
+  if (e.code === KB.gait && G.running && !BUILD) cycleGait();
+  if (e.code === KB.build && G.running) openBuildPanel();
+  if (BUILD && (e.code === KB.rotl || e.code === KB.rotr || e.code === KB.gait)) rotateBuild();
   if (e.code === 'Escape' && BUILD) cancelBuild(); else if (e.code === 'Escape' && BP.open) openBuildPanel(false);
   if (BUILD && e.code === 'Enter') confirmBuild();
-  if (e.code === 'KeyH') heal();
+  if (e.code === KB.heal) heal();
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -5639,16 +5726,16 @@ function frame(now){
   }
   if (G.running && ui.view === 'machine' && ui.npc == null && !$('modal').hidden){ powerTick(dt); if ((PW.uiT += dt) > .25){ PW.uiT = 0; refreshMachine(); } }
   const pan = cam.d*.85*dt;
-  let ix = (keys.KeyD||keys.ArrowRight?1:0) - (keys.KeyA||keys.ArrowLeft?1:0);
-  let iz = (keys.KeyW||keys.ArrowUp?1:0) - (keys.KeyS||keys.ArrowDown?1:0);
+  let ix = (keys[KB.right]||keys.ArrowRight?1:0) - (keys[KB.left]||keys.ArrowLeft?1:0);
+  let iz = (keys[KB.up]||keys.ArrowUp?1:0) - (keys[KB.down]||keys.ArrowDown?1:0);
   if (ix || iz){
     cam.follow = false; const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
     cam.tx += (ix*c - iz*s)*pan; cam.tz += (-ix*s - iz*c)*pan;
   }
-  if (keys.PageUp) tilt(1.1*dt);
-  if (keys.PageDown) tilt(-1.1*dt);
-  if (keys.KeyQ) cam.tyaw += 1.8*dt;
-  if (keys.KeyE) cam.tyaw -= 1.8*dt;
+  if (keys[KB.tiltu]) tilt(1.1*dt);
+  if (keys[KB.tiltd]) tilt(-1.1*dt);
+  if (keys[KB.rotl]) cam.tyaw += 1.8*dt;
+  if (keys[KB.rotr]) cam.tyaw -= 1.8*dt;
   if (cam.follow){ const l = chosen().length ? chosen() : squad(); if (l.length){ cam.tx = l.reduce((s,u)=>s+u.x,0)/l.length; cam.tz = l.reduce((s,u)=>s+u.z,0)/l.length; } }
   cam.tx = clamp(cam.tx,-H,H); cam.tz = clamp(cam.tz,-H,H);
   if (introOn){ cam.follow = false; cam.tyaw += dt*.045; cam.tx = 0; cam.tz = -2; cam.tpitch = .2 + Math.sin(performance.now()*.00013)*.05; }
