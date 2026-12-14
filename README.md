@@ -115,4 +115,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Minério (ferro e cobre) ocupa 2x2 no inventário; balões de fala no estilo dos painéis (fundo escuro, borda e faixa laranja).
 - Conversas variadas (hora do dia, vento, reputação, nomes) e boatos com efeito: veio rico (+60% de minério por 1 dia), acampamento de saqueadores (marcado no mapa com tamanho e quantidade) e minério com preço em alta (+30% nas armarias por 1 dia).
 - Boatos (veio rico, marcações no mapa e preço em alta) agora são salvos junto com o jogo.
-- Aparência dos recrutados: botão Aparência na ficha de cada personagem abre o editor de visual já preenchido com o visual atual (pele, corpo, cabelo, barba, roupas, nome); salva junto com o jogo.
+- Recrutas agora vêm com aparência completa (cabelo, barba, porte, roupa) definida pelo mundo/save, igual aos moradores; o visual no jogo bate com o retrato. Saves antigos ganham o visual ao carregar.

@@ -2313,7 +2313,14 @@ function rollRecruit(){
   const name = pick(NAMES.filter(n=>!used.includes(n)));
   const color = COLORS.find(c => !units.some(u=>u.team==='player'&&u.color===c)) || pick(COLORS);
   return {name, color, skin:pick(SKINS), max:Math.round(rand(70,90)), atk:Math.round(rand(5,13)), def:Math.round(rand(5,13)),
-    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), lp:Math.round(rand(1,12)), cons:Math.round(rand(1,12)), res:Math.round(rand(1,12)), cook:Math.round(rand(1,12)), weapon:pick([0,0,3,1])};
+    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), lp:Math.round(rand(1,12)), cons:Math.round(rand(1,12)), res:Math.round(rand(1,12)), cook:Math.round(rand(1,12)), weapon:pick([0,0,3,1]), ...(()=>{ const l = randomLook(); delete l.color; delete l.skin; return l; })()};
+}
+// recrutas já vêm com aparência completa (cabelo, barba, porte, roupa), definida pelo mundo/save como a dos moradores
+function lookFill(o){
+  if (o.hair !== undefined) return o;
+  const l = randomLook(); for (const k of LOOK_KEYS) if (k !== 'skin' && k !== 'color') o[k] = l[k];
+  if (o.skin === undefined) o.skin = l.skin; if (o.color === undefined) o.color = l.color;
+  return o;
 }
 const recruitUnit = (x,z,data) => makeUnit(Object.assign({x,z}, data || rollRecruit()));
 
@@ -3920,7 +3927,8 @@ function start(data, slot, draft){
     G.money = storyOf(draft.story).money;
     newSquad(draft);
   }
-  if (data && Array.isArray(data.candidates)) G.candidates = data.candidates;
+  squad().forEach(u => { if (u.hair === undefined){ lookFill(u); dress(u); if (u.body) sizeBody(u.body,u); } });
+  if (data && Array.isArray(data.candidates)) G.candidates = data.candidates.map(c => c && lookFill(c));
   else for (let i=0;i<3;i++) G.candidates[i] = rollRecruit();
   Object.values(PLACES).forEach(q => { q.unit = null; q.fig.g.visible = true; }); Object.values(NPCS).forEach(n => { n.unit = null; n.fig.g.visible = true; });
   initWps(); syncPatrons(); spawnGuards(); spawnCivils(); spawnCity(); spawnShops(); CAMPS.forEach(spawnCamp); spawnLive();
@@ -4333,7 +4341,7 @@ function draw(){
       + `<div class="actions">${n < MAXSQUAD ? btn('hire','Contratar por '+hirePrice()+' moedas', G.money >= hirePrice(), 'class="primary"') : '<b>Grupo completo.</b>'}${back}</div>`, '');
   } else if (view === 'inv' || view === 'stats'){
     const u = squad().find(o => o.id === ui.who) || squad()[0]; ui.who = u.id;
-    const nav = `<div class="tabs">${btn('go-inv','Inventário',true,view==='inv'?'class="on"':'')}${btn('go-stats','Atributos',true,view==='stats'?'class="on"':'')}${btn('look-edit','Aparência')}</div>`;
+    const nav = `<div class="tabs">${btn('go-inv','Inventário',true,view==='inv'?'class="on"':'')}${btn('go-stats','Atributos',true,view==='stats'?'class="on"':'')}</div>`;
     let body;
     if (view === 'inv'){
       const gear = pre => { const [slot,,title] = SLOTS[pre], n = u[slot], id = pre+n+(ql(u,slot) ? 'q'+ql(u,slot) : ''), cls = 'ks '+slot+(ql(u,slot) ? ' q'+ql(u,slot) : '');
