@@ -1881,6 +1881,8 @@ const LOOK = {
 };
 const WEIGHT_S = [.88,1,1.15], MUSCLE_S = [.82,1,1.28], HEAD_S = [.86,1,1.16];
 const LD = (u,k,d) => u[k] === undefined ? d : u[k];
+// onde o ombro fica: acompanha a largura do tronco e da roupa por cima, para o braço nunca entrar nelas
+const armX = u => Math.max(.5, .39*WEIGHT_S[LD(u,'weight',1)] + .1*MUSCLE_S[LD(u,'muscle',1)] + .02);
 const BUILD_S = [.86,1,1.18], HEIGHT_S = [.92,1,1.08];
 const lookKey = u => u.hair === undefined ? '' : [u.hair,u.hairColor,u.beard,u.acc,u.weight,u.head,u.jacket,u.jacketColor,u.hat,u.hatColor].join('.');
 const sizeBody = (body,u) => { if (u.build !== undefined) body.scale.set(BUILD_S[u.build], HEIGHT_S[u.height], BUILD_S[u.build]); };
@@ -1948,11 +1950,14 @@ function trunkShape(u){
     const tw = WEIGHT_S[LD(u,'weight',1)], hs = HEAD_S[LD(u,'head',1)], heads = [list[1]];
     if (u.armor === 0 && u.jacket){   // peça por cima da camisa (só quando não há armadura)
       const jc = u.jacketColor === undefined ? LOOK.jacketColor[0] : u.jacketColor;
-      if (u.jacket === 1) list.push(cube(.78,.86,.48,jc,0,1.25,0), cube(.16,.74,.03,u.color,0,1.28,.245), cube(.4,.1,.5,jc,0,1.67,0));
+      if (u.jacket === 1) list.push(cube(.78,.86,.48,jc,0,1.25,0), cube(.16,.74,.03,u.color,0,1.28,.245), cube(.4,.08,.5,jc,0,1.62,0));
       if (u.jacket === 2) list.push(cube(.76,.7,.47,jc,0,1.3,0), cube(.14,.6,.03,u.color,0,1.3,.24));
-      if (u.jacket === 3) list.push(cube(.78,.12,.54,jc,0,1.65,0), cube(.78,.84,.1,jc,0,1.22,-.28), cube(.74,.5,.08,jc,0,.7,-.3));
+      if (u.jacket === 3){   // capa: com mochila, cai por trás dela em vez de atravessá-la
+        const pk = u.pack || 0, zb = pk ? -(.4+.055*pk)-.07 : -.3, zf = .27;
+        list.push(cube(.78,.1,zf-zb,jc,0,1.61,(zf+zb)/2), cube(.78,.84,.08,jc,0,1.2,zb), cube(.74,.5,.08,jc,0,.7,zb-.02));
+      }
     }
-    if (tw !== 1) for (let i = a.color === null ? 0 : 0; i < list.length; i++) if (i !== 1){ const p = list[i]; if (p.y < 1.7 && !(p.z < -.25 && u.pack)){ p.sx *= tw; p.sz *= 1 + (tw-1)*.8; p.x *= tw; } }
+    if (tw !== 1) for (let i = a.color === null ? 0 : 0; i < list.length; i++) if (i !== 1){ const p = list[i]; if (p.y < 1.7){ p.sx *= tw; p.sz *= 1 + (tw-1)*.8; p.x *= tw; } }
     if (u.hair !== undefined){ const lp = lookParts(u); heads.push(...lp); list.push(...lp); }
     if (u.hat && !h){
       const hc = u.hatColor === undefined ? LOOK.hatColor[0] : u.hatColor, from = list.length;
@@ -1999,7 +2004,7 @@ function idleShape(u){
   if (!shapes.has(key)){
     const root = new THREE.Group();
     const at = (geo,x,y) => { const m = new THREE.Mesh(geo, paint); m.position.set(x,y,0); root.add(m); return m; };
-    shapes.set(key, fuse([at(trunkShape(u),0,0), at(legOf(u),-.2,.85), at(legOf(u),.2,.85), at(armShape(u.color,u.held,u.muscle),.5,1.6), at(armShape(u.color,-1,u.muscle),-.5,1.6)], root));
+    shapes.set(key, fuse([at(trunkShape(u),0,0), at(legOf(u),-.2,.85), at(legOf(u),.2,.85), at(armShape(u.color,u.held,u.muscle),armX(u),1.6), at(armShape(u.color,-1,u.muscle),-armX(u),1.6)], root));
   }
   return shapes.get(key);
 }
@@ -2035,8 +2040,8 @@ function makeMesh(u){
   } else {
     u.trunk = piece(trunkShape(u), body, 0,0,0, true);
     for (const x of [-.2,.2]) u.legs.push(piece(legOf(u), body, x,.85,0));
-    u.arm = piece(armShape(u.color,u.weapon,u.muscle), body, .5,1.6,0);
-    u.arm2 = piece(armShape(u.color,-1,u.muscle), body, -.5,1.6,0);
+    u.arm = piece(armShape(u.color,u.weapon,u.muscle), body, armX(u),1.6,0);
+    u.arm2 = piece(armShape(u.color,-1,u.muscle), body, -armX(u),1.6,0);
     sizeBody(body,u);
     if (u.boss || u.big) body.scale.set(1.35,1.35,1.35);
   }
@@ -2062,6 +2067,7 @@ function dummyTick(dt){
 function dress(u){
   if (!u.trunk) return;
   u.trunk.geometry = trunkShape(u); u.arm.geometry = armShape(u.color,u.weapon,u.muscle); u.arm2.geometry = armShape(u.color,-1,u.muscle); u.held = u.weapon; u.legs.forEach(l => l.geometry = legOf(u));
+  u.arm.position.x = armX(u); u.arm2.position.x = -armX(u);
   u.still = false; u.lod = null; for (const m of [...u.legs, u.arm, u.arm2]) m.visible = true;
 }
 function makeUnit(o){
@@ -2372,7 +2378,7 @@ function figure(look, parent){
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   piece(trunkShape(look), body, 0,0,0, true);
   const legs = [-.2,.2].map(x => piece(legShape(0), body, x,.85,0));
-  piece(armShape(look.color,-1), body, .5,1.6,0); piece(armShape(look.color,-1), body, -.5,1.6,0); (parent||scene).add(g);
+  piece(armShape(look.color,-1,look.muscle), body, armX(look),1.6,0); piece(armShape(look.color,-1,look.muscle), body, -armX(look),1.6,0); (parent||scene).add(g);
   return {g, body, legs};
 }
 function setPose(body, legs, pose){
@@ -2752,7 +2758,7 @@ const SFX = (() => {
         nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
       } catch(e){ ac = null; return null; }
     }
-    if (ac.state !== 'running' && !document.hidden) ac.resume();
+    if (ac.state !== 'running' && !document.hidden && !window.__dead) ac.resume();
     return ac;
   }
   const env = (g, t0, a, r, peak) => { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0+a); g.gain.exponentialRampToValueAtTime(.0001, t0+a+r); };
@@ -2861,8 +2867,9 @@ const SFX = (() => {
     fight(now){ const t = performance.now(); hits = hits.filter(h => t-h < 5000); hits.push(t); if (now || hits.length >= 2){ fightUntil = t + 9000; if (musMode === 'game') apply(); } },
     toggle(){ on = !on; try { localStorage.setItem('ferrugem-som', on ? '1' : '0'); } catch(e){} if (on) this.unlock(); else { fadeOut(curT, .6); curT = null; wantT = null; token++; } if (mix) mix.params.master.value = on ? MASTER : 0; return on; },
     // fora da aba o áudio inteiro congela (vento e grilos tocam em laço e não parariam sozinhos)
-    sleep(away){ if (!ac) return; if (away) ac.suspend(); else if (on) ac.resume(); },
-    unlock(){ if (on && !document.hidden && ctx()){ mix.params.master.value = MASTER; startAmbience(); setTimeout(apply, 60); } },
+    // a página antiga (que ficou por baixo do jogo novo em tela cheia) nunca volta a tocar: só o quadro interno tem som
+    sleep(away){ if (!ac) return; if (away || window.__dead) ac.suspend(); else if (on) ac.resume(); },
+    unlock(){ if (on && !document.hidden && !window.__dead && ctx()){ mix.params.master.value = MASTER; startAmbience(); setTimeout(apply, 60); } },
     level(k){ return Math.round(vol[k]*100) + '%'; },
     volume(k){ return vol[k]; },
     setVolume(k,v){ if (!VOL.includes(v)) return; vol[k] = v; try { localStorage.setItem('ferrugem-vol-'+k, v); } catch(e){} if (mix) mix.params[k].value = v; },
@@ -3933,7 +3940,7 @@ function newSquad(d){
   if (st.mate){
     const b = recruitUnit(1.5,6);
     while (b.name === a.name) b.name = pick(NAMES);
-    b.weapon = 0; dress(b); b.inv = {pao:3, trapo:3, kit:1};
+    Object.assign(b, st.unit, {story:st.id, inv:{...st.inv}}); b.hp = b.max; dress(b);   // a história vale para os dois: mesma arma, mesmas provisões
   }
 }
 
@@ -4234,7 +4241,7 @@ function mountPreview(){
   if (PV.draft !== ui.draft){ PV.draft = ui.draft; PV.held = false; }
   const g = PV.g, body = new THREE.Group(); while (g.children.length) g.remove(g.children[0]); g.add(body);
   piece(trunkShape(u), body, 0,0,0); for (const x of [-.2,.2]) piece(legShape(0,u.pantsColor,u.boots,u.bootsColor,u.muscle), body, x,.85,0);
-  piece(armShape(u.color,u.weapon,u.muscle), body, .5,1.6,0); piece(armShape(u.color,-1,u.muscle), body, -.5,1.6,0); sizeBody(body,u);
+  piece(armShape(u.color,u.weapon,u.muscle), body, armX(u),1.6,0); piece(armShape(u.color,-1,u.muscle), body, -armX(u),1.6,0); sizeBody(body,u);
   if (!PV.on){ PV.on = true; requestAnimationFrame(spinPreview); }
 }
 function spinPreview(now){
