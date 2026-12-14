@@ -3829,6 +3829,8 @@ function randomLook(){
 function newDraft(){ return Object.assign({story:'sozinho', name:pick(NAMES), seed:String(!worldUsed && WSEED ? WSEED : 1 + Math.floor(Math.random()*900000))}, randomLook(), {acc:0, build:1, height:1, hair:1, beard:0}); }
 // roupa e equipamento com que o personagem da história aparece (usado na prévia e no jogo)
 function draftUnit(d){
+  const eu = d.edit != null && byId(d.edit);
+  if (eu){ const u = {team:'player', name:d.name, armor:eu.armor, helm:eu.helm, pants:eu.pants, pack:eu.pack, weapon:eu.weapon}; for (const k of LOOK_KEYS) u[k] = d[k]; return u; }
   const st = storyOf(d.story), u = {team:'player', name:cleanName(d.name).trim() || pick(NAMES), armor:st.unit.armor||0, helm:0, pants:0, pack:st.unit.pack === undefined ? 1 : st.unit.pack, weapon:st.unit.weapon||0};
   for (const k of LOOK_KEYS) u[k] = d[k];
   return u;
@@ -4222,14 +4224,14 @@ function draw(){
     const d = ui.draft;
     const swatch = k => '<div class="sw">' + LOOK[k].map((c,i) => `<button data-a="lk-${k}-${i}" style="background:${hex(c)}" aria-label="Cor ${i+1}" aria-pressed="${d[k] === c}"${d[k] === c ? ' class="on"' : ''}></button>`).join('') + '</div>';
     const list = k => seg(LOOK[k].map((n,i) => [i,n]), d[k], 'lk-'+k+'-');
-    showWin(mhead('Seu personagem', 'Passo 2 de 4 · '+storyOf(d.story).name, true)
+    showWin(mhead(d.edit != null ? 'Aparência' : 'Seu personagem', d.edit != null ? 'Altere o visual de '+d.name : 'Passo 2 de 4 · '+storyOf(d.story).name, true)
       + '<div class="crt"><div class="pv"><div id="pvbox"></div><button data-a="rnd">Sortear visual</button></div><div class="opts">'
       + row('Nome', '', `<div class="namebox"><input id="cname" type="text" maxlength="14" autocomplete="off" aria-label="Nome do personagem" value="${d.name}"><button data-a="rndname">Sortear</button></div>`)
       + row('Pele', '', swatch('skin')) + row('Corpo', '', list('build')) + row('Altura', '', list('height'))
       + row('Cabelo', '', list('hair')) + row('Cor do cabelo', 'Também vale para a barba', swatch('hairColor'))
       + row('Barba', '', list('beard')) + row('Acessório', '', list('acc'))
       + row('Camisa', '', swatch('color')) + row('Calça', '', swatch('pantsColor'))
-      + '</div></div><div class="cfoot"><button data-a="char-back">Voltar</button><button class="primary" data-a="char-save">Salvar personagem</button></div>', 'menu creator');
+      + '</div></div><div class="cfoot">' + (d.edit != null ? '<button data-a="look-cancel">Cancelar</button><button class="primary" data-a="look-save">Salvar aparência</button>' : '<button data-a="char-back">Voltar</button><button class="primary" data-a="char-save">Salvar personagem</button>') + '</div>', 'menu creator');
     mountPreview();
   } else if (view === 'seed'){
     const d = ui.draft, n = seedNum(d.seed);
@@ -4331,7 +4333,7 @@ function draw(){
       + `<div class="actions">${n < MAXSQUAD ? btn('hire','Contratar por '+hirePrice()+' moedas', G.money >= hirePrice(), 'class="primary"') : '<b>Grupo completo.</b>'}${back}</div>`, '');
   } else if (view === 'inv' || view === 'stats'){
     const u = squad().find(o => o.id === ui.who) || squad()[0]; ui.who = u.id;
-    const nav = `<div class="tabs">${btn('go-inv','Inventário',true,view==='inv'?'class="on"':'')}${btn('go-stats','Atributos',true,view==='stats'?'class="on"':'')}</div>`;
+    const nav = `<div class="tabs">${btn('go-inv','Inventário',true,view==='inv'?'class="on"':'')}${btn('go-stats','Atributos',true,view==='stats'?'class="on"':'')}${btn('look-edit','Aparência')}</div>`;
     let body;
     if (view === 'inv'){
       const gear = pre => { const [slot,,title] = SLOTS[pre], n = u[slot], id = pre+n+(ql(u,slot) ? 'q'+ql(u,slot) : ''), cls = 'ks '+slot+(ql(u,slot) ? ' q'+ql(u,slot) : '');
@@ -4536,6 +4538,13 @@ const onAct = e=>{
   if (a.startsWith('build-') && BUILD_DEFS[a.slice(6)]) return startBuild(a.slice(6));
   if (a === 'help') return help();
   if (a === 'title') return title();
+  if (a === 'look-edit'){ const u = squad().find(o => o.id === ui.who) || squad()[0]; if (!u) return;
+    const d = {edit:u.id, name:u.name, back:ui.view, skin:u.skin, color:u.color, hair:u.hair === undefined ? 1 : u.hair, hairColor:u.hairColor === undefined ? LOOK.hairColor[1] : u.hairColor, beard:u.beard || 0, acc:u.acc || 0, pantsColor:u.pantsColor === undefined ? LOOK.pantsColor[0] : u.pantsColor, build:u.build === undefined ? 1 : u.build, height:u.height === undefined ? 1 : u.height};
+    ui.draft = d; ui.view = 'creator'; draw(); $('card').scrollTop = 0; return; }
+  if (a === 'look-cancel' || a === 'look-save' || (a === 'close' && ui.draft && ui.draft.edit != null && ui.view === 'creator')){
+    const d = ui.draft, u = byId(d.edit);
+    if (a === 'look-save' && u){ for (const k of LOOK_KEYS) u[k] = d[k]; u.name = cleanName(d.name).trim() || u.name; dress(u); if (u.body) sizeBody(u.body,u); save(); }
+    ui.view = d.back || 'stats'; ui.draft = null; draw(); return; }
   if (a === 'close') return ['story','creator','seed','ready'].includes(ui.view) || (!G.running && !introOn) ? leaveNew() : closeModal();
   if (/^(fps|shadows|names|tex|gfx|cap|set)-/.test(a)){
     if (a.startsWith('fps-')) Q.fps = a === 'fps-1';
