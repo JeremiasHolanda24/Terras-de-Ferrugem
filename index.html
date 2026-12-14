@@ -2771,8 +2771,8 @@ const SFX = (() => {
   }
   // música (gerada com o Jazzerator): faixas embutidas, decodificadas sob demanda, com crossfade.
   // O tempo é o do relógio real: a velocidade do jogo (1x, 2x, 4x) não mexe na música.
-  const MUS = {title:{id:'mus-title', loop:true, vol:.5}, calm1:{id:'mus-calm1', loop:false, vol:.42}, calm2:{id:'mus-calm2', file:'mus/calm2.mp3', loop:false, vol:.42}, battle:{id:'mus-battle', loop:true, vol:.5}, deserto:{id:'mus-deserto', file:'mus/deserto.mp3', loop:false, vol:.42}, vila:{id:'mus-vila', file:'mus/vila.mp3', loop:false, vol:.42}, noite:{id:'mus-noite', file:'mus/noite.mp3', loop:false, vol:.42}, storm:{id:'mus-storm', file:'mus/tempestade.mp3', loop:true, vol:.42}};
-  const DAYT = ['calm1','deserto','calm2','vila'];
+  const MUS = {title:{id:'mus-title', loop:true, vol:.5}, calm1:{id:'mus-calm1', loop:false, vol:.42}, calm2:{id:'mus-calm2', file:'mus/calm2.mp3', loop:false, vol:.42}, battle:{id:'mus-battle', loop:true, vol:.5}, deserto:{id:'mus-deserto', file:'mus/deserto.mp3', loop:false, vol:.42}, vila:{id:'mus-vila', file:'mus/vila.mp3', loop:false, vol:.42}, noite:{id:'mus-noite', file:'mus/noite.mp3', loop:false, vol:.42}, noite2:{id:'mus-noite2', file:'mus/Noite_02.mp3', loop:false, vol:.42}, storm:{id:'mus-storm', file:'mus/tempestade.mp3', loop:true, vol:.42}};
+  const DAYT = ['calm1','deserto','calm2','vila'], NIGHTT = ['noite','noite2']; let nightI = 0;
   const bufP = {};
   let musMode = 'off', curT = null, wantT = null, calmI = 1, hits = [], fightUntil = 0, token = 0;
   function getBuf(n){
@@ -2814,11 +2814,12 @@ const SFX = (() => {
       // a faixa acompanha o momento: tempestade, noite ou dia (faixas calmas se revezam)
       const ok = k => !MUS[k].bad, pool = DAYT.filter(ok);
       let cx = (typeof STORM !== 'undefined' && STORM > .5) ? 'storm' : isNight() ? 'night' : 'day';
-      if ((cx === 'storm' && !ok('storm')) || (cx === 'night' && !ok('noite'))) cx = 'day';   // faixa que não carregou: cai nas calmas
-      const cur = wantT, cc = cur === 'storm' ? 'storm' : cur === 'noite' ? 'night' : DAYT.includes(cur) ? 'day' : null;
+      if ((cx === 'storm' && !ok('storm')) || (cx === 'night' && !NIGHTT.some(ok))) cx = 'day';   // faixa que não carregou: cai nas calmas
+      const cur = wantT, cc = cur === 'storm' ? 'storm' : NIGHTT.includes(cur) ? 'night' : DAYT.includes(cur) ? 'day' : null;
       if (cc === cx) return; // já tem uma faixa adequada tocando ou sendo carregada
       if (cx === 'day'){ if (!pool.length) return; calmI = (calmI + 1) % pool.length; }
-      return playTrack(cx === 'storm' ? 'storm' : cx === 'night' ? 'noite' : pool[calmI], 2.5, 3);
+      let nt = null; if (cx === 'night'){ const np = NIGHTT.filter(ok); nightI = (nightI + 1) % np.length; nt = np[nightI]; }   // as faixas da noite se revezam
+      return playTrack(cx === 'storm' ? 'storm' : cx === 'night' ? nt : pool[calmI], 2.5, 3);
     }
     fadeOut(curT, 1.4); curT = null; wantT = null; token++;
   }
