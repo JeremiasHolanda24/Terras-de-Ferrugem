@@ -1958,7 +1958,13 @@ function trunkShape(u){
       }
     }
     if (tw !== 1) for (let i = a.color === null ? 0 : 0; i < list.length; i++) if (i !== 1){ const p = list[i]; if (p.y < 1.7){ p.sx *= tw; p.sz *= 1 + (tw-1)*.8; p.x *= tw; } }
-    if (u.hair !== undefined){ const lp = lookParts(u); heads.push(...lp); list.push(...lp); }
+    if (u.hair !== undefined){
+      const lp = lookParts(u);
+      if (u.armor === 0 && u.jacket) for (const p of lp) if (p.z > .15 && p.y < 1.8){   // barba por cima da gola: corta na linha do queixo
+        const top = p.y + p.sy/2, bot = Math.max(p.y - p.sy/2, 1.69); if (top - bot > .03){ p.sy = top - bot; p.y = (top + bot)/2; } else p.sy = .001;
+      }
+      heads.push(...lp); list.push(...lp);
+    }
     if (u.hat && !h){
       const hc = u.hatColor === undefined ? LOOK.hatColor[0] : u.hatColor, from = list.length;
       if (u.hat === 1) list.push(cube(.92,.05,.92,hc,0,2.13,0), cube(.5,.2,.5,hc,0,2.25,0), cube(.52,.04,.52,0x2a1f18,0,2.2,0));
