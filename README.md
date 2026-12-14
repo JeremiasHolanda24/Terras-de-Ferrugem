@@ -117,3 +117,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Boatos (veio rico, marcações no mapa e preço em alta) agora são salvos junto com o jogo.
 - Recrutas agora vêm com aparência completa (cabelo, barba, porte, roupa) definida pelo mundo/save, igual aos moradores; o visual no jogo bate com o retrato. Saves antigos ganham o visual ao carregar.
 - Treino no boneco: o golpe com a arma equipada acerta o boneco no meio da animação, ele balança e o som toca no impacto; o treinador fica mais perto do boneco.
+- Animações de combate: bloqueio (impacto empurra para trás, braços cruzados, faíscas) e esquiva (passo lateral na direção contrária ao golpe, tronco para trás, pulinho e risco de vento).
