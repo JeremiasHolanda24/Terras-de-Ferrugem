@@ -2019,6 +2019,8 @@ function makeMesh(u){
 }
 const FXL = [];
 function fxAdd(u,kind){ if (FXL.length < 12) FXL.push({u, kind, t:kind === 'spark' ? .26 : .3, d:u.evd || [0,1], sg:u.dsg || 1}); }
+let SHK = 0;
+function camShake(u,k){ if (!Q.shake) return; if (u.team !== 'player' && Math.abs(u.x-cam.x) + Math.abs(u.z-cam.z) > 26) return; if (u.team === 'player' || Math.abs(u.x-cam.x) + Math.abs(u.z-cam.z) < 26) SHK = Math.max(SHK, k); }
 const SHAKING = [];
 function dummyHit(b,u){ b.shk = 1; b.shd = [Math.sin(u.face), Math.cos(u.face)]; if (!SHAKING.includes(b)) SHAKING.push(b); }
 function dummyTick(dt){
@@ -2873,7 +2875,7 @@ function strike(a,b){
   else dmg *= .65 + .35*limb(a,4);
   if (a.team==='player' && a.hunger <= 0) dmg *= .6;
   dmg *= 1 - protection(b);
-  b.hp -= dmg; b.hurt = .32; if (a.kind === 'scorpion'){ b.bleed = (b.bleed||0) + 1.1; if (b.team === 'player') pop(b,'veneno','#9acd6a'); }
+  b.hp -= dmg; b.hurt = .32; if (dmg >= 12){ a.hitP = {id:b.id, s:Math.min(.1, .04 + dmg*.0012), k:clamp(dmg/90, .08, .5)}; } if (a.kind === 'scorpion'){ b.bleed = (b.bleed||0) + 1.1; if (b.team === 'player') pop(b,'veneno','#9acd6a'); }
   SFX.play(a.weapon === 0 || a.team === 'beast' ? 'hit' : 'slash', b.x, b.z); if (b.team === 'player') SFX.play('hurt', b.x, b.z);
   if (a.team === 'bandit' && (b.team === 'guard' || b.team === 'civil')) a.alarm = 40;
   // moradores e criminosos presos pelos guardas são só derrubados, nunca mortos
@@ -3032,7 +3034,7 @@ const pops = [];
 function pop(u,text,color){ pops.push({x:u.x+rand(-.4,.4), z:u.z, y:unitY(u)+2.8, t:1, text, color}); if (pops.length>30) pops.shift(); }
 
 function findFoe(u, range){
-  let best = null, bd = range;
+  let best = null, bd = range*(1 - .45*STORM);
   for (const o of units){
     if (!standing(o) || o.floor !== u.floor || !hostile(u,o)) continue;
     const d = dist(u,o); if (d < bd){ bd = d; best = o; }
@@ -3069,6 +3071,7 @@ function think(u){
       if ((u.sitT -= .4) > 0 && !isNight()) return; standUp(u); u.civSit = false; u.pause = rand(2,5); return; }
     if (u.civSit && u.pose !== 'sit' && !u.order) u.civSit = false;
     if (u.order) return;
+    if (STORM > .5 && u.home){ u.act = 'abrigado da tempestade'; if (dist(u,u.home) > 4) order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
     if (u.stay){ if (dist(u,u.home) > .8) order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
     if (isNight() && !(u.hauler && u.hs)){ const bd = civBed(u); if (bd){ u.act = 'indo dormir'; order(u,{type:'bedto',bed:bd.id}); return; }
       const g = civilGoal(u); u.act = g ? 'indo dormir' : null; const t = g ? g.p : u.home; if (dist(u,t) > 3) order(u,{type:'move',x:t.x,z:t.z}); return; }
@@ -3307,7 +3310,7 @@ function act(u,dt){
     if (!room(u,n.kind)){ log(u.name+': mochila cheia. Venda o minério na loja.', GOLD); u.order = null; return; }
     u.face = Math.atan2(n.x-u.x, n.z-u.z);
     if (u.swing < .1){ u.swing = 1; setTimeout(() => SFX.play('pick', n.x, n.z), 260); }
-    u.work += dt*(1+u.mine/30)*(n.rich > G.day+G.time ? 1.6 : 1); gain(u,'mine',dt*.12);
+    u.work += dt*(1+u.mine/30)*(n.rich > G.day+G.time ? 1.6 : 1)*(1 - .4*STORM); gain(u,'mine',dt*.12);
     if (u.work >= 4){ u.work = 0; give(u,n.kind,1); pop(u,'+1 '+n.kind,'#bfeee0'); }
     return;
   }
@@ -3672,7 +3675,7 @@ function spawnLive(){
 function liveTick(dt){
   const L = G.live; if (!L) return;
   const dust = DUST || (DUST = document.getElementById('dust'));
-  STORM += ((L.ev && L.ev.type === 'storm' ? 1 : 0) - STORM)*Math.min(1, dt*.5);
+  STORM += ((L.ev && L.ev.type === 'storm' ? 1 : 0) - STORM)*Math.min(1, dt*.22);
   const want = L.ev && L.ev.type === 'storm' ? '.85' : '0'; if (dust && L.dustS !== want){ L.dustS = want; dust.style.opacity = want; }
   if (STORM > .01) PW.wind = Math.max(PW.wind, .55 + .4*STORM);
   const loud = STORM > .5 ? 1 : 0; if (loud !== L.sfxS){ L.sfxS = loud; SFX.storm(!!loud); }
@@ -3680,6 +3683,16 @@ function liveTick(dt){
     if (L.ev.type === 'raid' && !L.ev.ids.map(byId).filter(Boolean).some(standing)) L.ev.t = 0;
     if ((L.ev.t -= dt) <= 0) evEnd();
   } else if ((L.evT -= dt) <= 0) evStart();
+  if (isNight()){
+    if ((L.nbT = (L.nbT == null ? 40 : L.nbT) - dt) <= 0){
+      L.nbT = rand(40,70); const out = squad().filter(q => standing(q) && !q.floor && !inTown(q) && !inCityZone(q));
+      if (out.length && units.filter(q => q.team === 'beast' && q.night && standing(q)).length < 4){
+        const r = pick(out), an = rand(0,6.283), p = nearestFree(r.x+Math.cos(an)*28, r.z+Math.sin(an)*28), n = 2 + (G.day > 6 ? 1 : 0);
+        for (let i=0;i<n;i++){ const q = nearestFree(p.x+rand(-3,3), p.z+rand(-3,3)); makeUnit({team:'beast', kind:'jackal', night:true, name:'Chacal da noite', max:38, atk:11, def:6, tough:8, ath:22, x:q.x, z:q.z, home:{x:q.x,z:q.z}, loot:{money:0,food:1,kit:0}}); }
+        log('Uivos no escuro: chacais rondam o seu grupo.', BAD);
+      }
+    }
+  } else if (L.nbT != null){ L.nbT = null; units.filter(q => q.night && !squad().some(m => dist(m,q) < 22)).forEach(q => removeUnit(q)); }
   for (const u of squad()){
     if (u.dead) continue;
     if (STORM > .3 && !inTown(u) && !inCityZone(u)) u.hunger = Math.max(0, u.hunger - dt*.09);
@@ -3703,7 +3716,7 @@ function tick(dt){
   for (const u of units.slice()){
     if (u.team === 'player' && u.moving && u.run) { u.hunger = Math.max(0, u.hunger - dt*.12); gain(u,'ath',dt*.03); }
     u.run = false;
-    u.moving = false; u.cd -= dt; u.swing = Math.max(0, u.swing - dt*3.5); if (u.combatT > 0) u.combatT -= dt;
+    u.moving = false; u.cd -= dt; if (u.hs > 0) u.hs -= dt; else { const sw0 = u.swing; u.swing = Math.max(0, u.swing - dt*3.5); if (u.hitP && sw0 > .65 && u.swing <= .65){ const hp = u.hitP; u.hitP = null; u.hs = hp.s; const v = byId(hp.id); if (v) v.hs = hp.s; if (hp.k > 0) camShake(u, hp.k); } } if (u.combatT > 0) u.combatT -= dt;
     if (u.dead){ if (u.team!=='player' && (u.deadT += dt) > 150) removeUnit(u); continue; }
     if (u.far) continue;
     if (u.jailed != null){   // preso: os guardas tratam os ferimentos e dão de comer até a soltura
@@ -4212,7 +4225,8 @@ function draw(){
         + row('Sombras', 'Desligar alivia aparelhos fracos', seg([['1','Ligadas'],['0','Desligadas']], Q.noSh ? '0' : '1', 'shadows-'))
         + row('Texturas', 'Areia, ferrugem e materiais, no cenário e nas pessoas', seg([['1','Ligadas'],['0','Desligadas']], Q.noTex ? '0' : '1', 'tex-'))
         + row('Limite de FPS', 'Menos quadros gastam menos bateria', seg([[0,'Livre'],[60,'60'],[30,'30']], Q.cap, 'cap-'))
-        + row('Contador de FPS', '', seg([['1','Mostrar'],['0','Esconder']], Q.fps ? '1' : '0', 'fps-'));
+        + row('Contador de FPS', '', seg([['1','Mostrar'],['0','Esconder']], Q.fps ? '1' : '0', 'fps-'))
+        + row('Tremor de câmera', 'Nos golpes fortes', seg([['1','Ligado'],['0','Desligado']], Q.shake ? '1' : '0', 'shk-'));
     } else {
       body = row('Distância de visão', 'Quanto do mapa é desenhado', seg([[.7,'Curta'],[1,'Média'],[1.3,'Longa']], Q.view, 'set-view-'))
         + row('Outros nomes', 'Camas, moradores, escadas e objetos. Os do seu grupo sempre aparecem.', seg([['1','Mostrar'],['0','Esconder']], Q.labels ? '1' : '0', 'names-'))
@@ -4571,13 +4585,14 @@ const onAct = e=>{
     if (a.startsWith('fps-')) Q.fps = a === 'fps-1';
     else if (a.startsWith('shadows-')){ Q.noSh = a === 'shadows-0'; applyQuality(); }
     else if (a.startsWith('names-')) Q.labels = a === 'names-1';
+    else if (a.startsWith('shk-')) Q.shake = a === 'shk-1';
     else if (a.startsWith('tex-')){ Q.noTex = a === 'tex-0'; texOn(); }
     else if (a.startsWith('set-')){ const [,k,v] = a.split('-');
       if (k === 'res') Q.res = Number(v); else if (k === 'sh') Q.sh = Number(v); else if (k === 'view') Q.view = Number(v);
       applyQuality(); Q.dirty = true; }
     else if (a.startsWith('cap-')){ Q.cap = Number(a.slice(4)); Q.t = Q.n = Q.good = 0; Q.hold = 2; }
     else { const v = a.slice(4); Q.mode = v === 'auto' || v === 'custom' ? v : Number(v); Q.level = v === 'auto' || v === 'custom' ? 2 : Number(v); Q.ceil = 3; Q.scale = 1; Q.t = Q.n = Q.good = 0; applyQuality(); }
-    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, labels:Q.labels, nosh:Q.noSh, notex:Q.noTex})); } catch(e){}
+    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, labels:Q.labels, shake:Q.shake, nosh:Q.noSh, notex:Q.noTex})); } catch(e){}
     hud(); return draw();
   }
   if (a.startsWith('go-')){ ui.view = a.slice(3); ui.pick = null; if (ui.view==='talk') ui.say = 'Mais alguma coisa?'; $('card').scrollTop = 0; return draw(); }
@@ -5123,7 +5138,7 @@ function hud(){
   const hour = Math.floor(G.time*24);
   const chip = (id,n,label) => `<span class="chip" title="${label}">${icon(id)}<b>${n}</b></span>`;
   const res = chip('moeda',G.money,'Moedas')
-    + '<span>Dia '+G.day+', '+String(hour).padStart(2,'0')+'h</span>' + (Q.fps ? '<span>'+Q.rate+' FPS</span>' : '');
+    + '<span>Dia '+G.day+', '+String(hour).padStart(2,'0')+'h</span>' + (STORM > .3 ? '<span style="color:#ffb36b">Tempestade</span>' : '') + (Q.fps ? '<span>'+Q.rate+' FPS</span>' : '');
   if (res !== resKey){ resKey = res; $('res').innerHTML = res; }
   for (const [id,c] of cards){
     const u = byId(id); if (!u) continue;
@@ -5200,6 +5215,7 @@ function placeCamera(){
   cam.f = [-s*cp, -sp, -c*cp]; cam.r = [c, 0, -s]; cam.u = [-s*sp, cp, -c*sp];
   cam.foc = cam.h/2 / Math.tan(48*Math.PI/360);
   camera.position.set(cam.px,cam.py,cam.pz); camera.lookAt(cam.x,1+cam.gy,cam.z);
+  if (SHK > .01){ const q = SHK*SHK*.9*Math.max(.5,d/24); camera.position.x += (Math.random()-.5)*q; camera.position.y += (Math.random()-.5)*q; camera.position.z += (Math.random()-.5)*q; SHK *= .86; } else SHK = 0;
   /* tela mais larga mostra mais mapa de lado: encurta o alcance para compensar */ const vw = Q.view*(introOn ? .55 : 1)*clamp(1.6/(cam.w/cam.h), .72, 1); const zt = clamp((d-30)/70,0,1); // de longe, desenha menos além do ponto de foco
   scene.fog.near = d+(36-14*zt)*vw*(1-.92*STORM); scene.fog.far = d+(140-80*zt)*vw*(1-.8*STORM);
   return d;
@@ -5688,13 +5704,13 @@ function drawMap(){
 /* ---------- Qualidade gráfica ---------- */
 const GFX = 'ferrugem-gfx';
 const LEVELS = [ {pr:.8, shadow:0}, {pr:1.1, shadow:1024}, {pr:1.5, shadow:2048}, {pr:2, shadow:2048} ];
-const Q = {mode:'auto', level:2, ceil:3, t:0, n:0, good:0, fps:false, rate:0, ft:0, fn:0, frame:0, dirty:true, cap:0, hz:60, scale:1, hold:0, iv:[], res:1, sh:1024, view:1, labels:false};
+const Q = {mode:'auto', level:2, ceil:3, t:0, n:0, good:0, fps:false, rate:0, ft:0, fn:0, frame:0, dirty:true, cap:0, hz:60, scale:1, hold:0, iv:[], res:1, sh:1024, view:1, labels:false, shake:true};
 // celular (toque): começa mais leve e deixa a qualidade automática subir se der conta
 if (matchMedia('(pointer:coarse)').matches){ Q.level = 0; Q.ceil = 2; Q.scale = .9; Q.view = .85; }
 try {
   const p = JSON.parse(localStorage.getItem(GFX));
   if (p){ Q.fps = !!p.fps; if (p.cap === 30 || p.cap === 60) Q.cap = p.cap; if (LEVELS[p.mode]){ Q.mode = Q.level = p.mode; } else if (p.mode === 'custom'){ Q.mode = 'custom'; Q.level = 2; }
-    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.labels) Q.labels = true; if (p.nosh) Q.noSh = true; if (p.notex){ Q.noTex = true; TEXU.uOn.value = 0; } }
+    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.labels) Q.labels = true; if (p.shake === false) Q.shake = false; if (p.nosh) Q.noSh = true; if (p.notex){ Q.noTex = true; TEXU.uOn.value = 0; } }
 } catch(e){}
 function applyQuality(){
   const custom = Q.mode === 'custom', dpr = window.devicePixelRatio||1, L = custom ? {pr:Math.min(dpr*Q.res, 2.5), shadow:Q.sh} : LEVELS[Q.level];
@@ -5880,7 +5896,7 @@ function animate(dt){
     if (!quiet && u.lk > 0 && u.lk < 1){ const e = u.lk*u.lk*(3-2*u.lk); B.rotation.x = -Math.PI/2*e; B.position.y = .35*e; u.legs.forEach(l => l.rotation.x = 0); }
     // pose em pé: inclinação ao correr, balanço do tronco, respiração, golpe e dano
     let lean = 0, twist = 0, lunge = 0, roll = 0, bob = 0;
-    const t = 1 - u.swing, hurt = u.hurt > 0 ? (u.hurt -= dt, Math.max(0,u.hurt)/.32) : 0;
+    const t = 1 - u.swing, hurt = u.hurt > 0 ? ((u.hs > 0 ? 0 : (u.hurt -= dt)), Math.max(0,u.hurt)/.32) : 0;
     if (!quiet && !lying && u.lk === 0){
       if (mv){ lean = clamp((sp-3)*.05, 0, .16) + .03; roll = Math.sin(u.anim)*.05; twist = -Math.sin(u.anim)*.12; bob = Math.abs(Math.sin(u.anim))*.07; }
       else bob = Math.sin(performance.now()*0.0022 + u.id*1.7)*.018;
