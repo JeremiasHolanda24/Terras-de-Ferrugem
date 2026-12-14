@@ -116,3 +116,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Conversas variadas (hora do dia, vento, reputação, nomes) e boatos com efeito: veio rico (+60% de minério por 1 dia), acampamento de saqueadores (marcado no mapa com tamanho e quantidade) e minério com preço em alta (+30% nas armarias por 1 dia).
 - Boatos (veio rico, marcações no mapa e preço em alta) agora são salvos junto com o jogo.
 - Recrutas agora vêm com aparência completa (cabelo, barba, porte, roupa) definida pelo mundo/save, igual aos moradores; o visual no jogo bate com o retrato. Saves antigos ganham o visual ao carregar.
+- Treino no boneco: o golpe com a arma equipada acerta o boneco no meio da animação, ele balança e o som toca no impacto; o treinador fica mais perto do boneco.

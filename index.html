@@ -2017,6 +2017,16 @@ function makeMesh(u){
     u.ring = add(RING, 0xffa040, 0, .09, 0); u.ring.rotation.x = -Math.PI/2; u.ring.castShadow = false;
   }
 }
+const SHAKING = [];
+function dummyHit(b,u){ b.shk = 1; b.shd = [Math.sin(u.face), Math.cos(u.face)]; if (!SHAKING.includes(b)) SHAKING.push(b); }
+function dummyTick(dt){
+  for (let i = SHAKING.length-1; i >= 0; i--){
+    const b = SHAKING[i], m = b.mesh; if (!m || (b.shk -= dt*2.6) <= 0){ if (m){ m.rotation.x = m.rotation.z = 0; } b.shk = 0; SHAKING.splice(i,1); continue; }
+    m.rotation.order = 'YXZ'; const f = b.face || 0, c = Math.cos(f), sn = Math.sin(f), lx = b.shd[0]*c - b.shd[1]*sn, lz = b.shd[0]*sn + b.shd[1]*c;
+    const a = .28*b.shk*Math.cos((1-b.shk)*11);
+    m.rotation.z = -a*lx; m.rotation.x = a*lz;
+  }
+}
 function dress(u){
   if (!u.trunk) return;
   u.trunk.geometry = trunkShape(u); u.arm.geometry = armShape(u.color,u.weapon); u.arm2.geometry = armShape(u.color,-1); u.held = u.weapon; u.legs.forEach(l => l.geometry = legShape(u.pants,u.pantsColor));
@@ -3352,9 +3362,9 @@ function act(u,dt){
     if ((u.atk || 0) >= PRACTICE_CAP && wsOf(u) >= PRACTICE_CAP){ log(u.name+' já aprendeu tudo que esse boneco ensina com '+(ITEMS_W(u))+'.'); return finish(); }
     const t = b.floor ? {x:b.x, z:b.z, floor:1, b:'home'} : b;
     const here = b.floor ? (u.floor === 1 && u.b === 'home') : !u.floor;
-    if (!here || dist(u,b) > 1.7){ walk(u,t,1.3,dt); if (u.stuck){ log(u.name+' não consegue chegar ao boneco.', BAD); finish(); } return; }
+    if (!here || dist(u,b) > 1.5){ walk(u,t,1.05,dt); if (u.stuck){ log(u.name+' não consegue chegar ao boneco.', BAD); finish(); } return; }
     u.path = []; u.face = Math.atan2(b.x-u.x, b.z-u.z); u.act = 'treinando';
-    if (u.cd <= 0){ u.cd = 1.2*WEAPONS[u.weapon].cd; u.swing = 1; if ((u.atk || 0) < PRACTICE_CAP) gain(u,'atk',.12); if (wsOf(u) < PRACTICE_CAP) gainWs(u,.15); SFX.play('hit', b.x, b.z); }
+    if (u.cd <= 0){ u.cd = 1.2*WEAPONS[u.weapon].cd; u.swing = 1; if ((u.atk || 0) < PRACTICE_CAP) gain(u,'atk',.12); if (wsOf(u) < PRACTICE_CAP) gainWs(u,.15); setTimeout(() => { if (!b.mesh) return; SFX.play('hit', b.x, b.z); dummyHit(b,u); }, 110); }   // o golpe da arma acerta o boneco no meio da animação
     return;
   }
   if (o.type === 'rest'){   // dormir num saco de dormir (acampamento)
@@ -5799,6 +5809,7 @@ function drawOverlay(dt){
 const night = new THREE.Color(0x1c1d33), day = new THREE.Color(0xc99a6b);
 function animate(dt){
   SQ = squad();
+  if (SHAKING.length) dummyTick(dt);
   // luz da vila (brilho falso) e hélices das turbinas
   const lvT = LIGHT.want*PW.sat; LIGHT.level += (lvT-LIGHT.level)*Math.min(1,dt*2);
   if (Math.abs(LIGHT.level-LIGHT.shown) > .01){ LIGHT.shown = LIGHT.level; const l = LIGHT.level; poolMat.opacity = l*.8; poolMesh.visible = l > .02; bulbMat.color.setRGB(.29+.71*l, .29+.71*l, .29+.71*l); Q.dirty = true; }
