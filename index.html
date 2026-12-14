@@ -1872,10 +1872,17 @@ const LOOK = {
   acc:['Nenhum','Tapa-olho','Bandana','Óculos','Lenço','Cicatriz'],
   build:['Magro','Médio','Forte'], height:['Baixo','Médio','Alto'],
   color:[0x3d6f8f,0x8f3d6f,0x4f7f4a,0xc08a2e,0x5d5199,0x2f8a86,0xa6563a,0x3b3f45,0xd9ceb4,0x8f2a2a],
-  pantsColor:[0x3b2d24,0x1f1d1c,0x2e3540,0x4a5a38,0x6e5a3a,0x6a2f2a,0x8a8478]
+  pantsColor:[0x3b2d24,0x1f1d1c,0x2e3540,0x4a5a38,0x6e5a3a,0x6a2f2a,0x8a8478],
+  weight:['Estreito','Médio','Largo'], muscle:['Finos','Médios','Grossos'], head:['Pequena','Média','Grande'],
+  jacket:['Nenhum','Casaco','Colete','Capa'], boots:['Nenhuma','Botas','Cano alto'], hat:['Nenhum','Chapéu de aba','Boné','Turbante'],
+  jacketColor:[0x5a4632,0x3b3f45,0x6e3a2a,0x3d5a3a,0x2e4a66,0x8a7a58,0x2a2420,0x7a2a2a],
+  bootsColor:[0x2a1f18,0x4a3524,0x1f1d1c,0x6e5a3a,0x6a2f2a],
+  hatColor:[0x6e5a3a,0x3b3f45,0xa6362a,0xd9ceb4,0x2e4a66,0x4f7f4a]
 };
+const WEIGHT_S = [.88,1,1.15], MUSCLE_S = [.82,1,1.28], HEAD_S = [.86,1,1.16];
+const LD = (u,k,d) => u[k] === undefined ? d : u[k];
 const BUILD_S = [.86,1,1.18], HEIGHT_S = [.92,1,1.08];
-const lookKey = u => u.hair === undefined ? '' : [u.hair,u.hairColor,u.beard,u.acc].join('.');
+const lookKey = u => u.hair === undefined ? '' : [u.hair,u.hairColor,u.beard,u.acc,u.weight,u.head,u.jacket,u.jacketColor,u.hat,u.hatColor].join('.');
 const sizeBody = (body,u) => { if (u.build !== undefined) body.scale.set(BUILD_S[u.build], HEIGHT_S[u.height], BUILD_S[u.build]); };
 // aparência fixa dos NPCs (mesma em qualquer semente): [pele, cabelo, cor do cabelo, barba, acessório, porte, altura, calça]
 const NPC_LOOKS = {
@@ -1896,13 +1903,16 @@ function presetLook(o){
     const r = sm32(h), i = m => Math.floor(r()*m);
     a = [i(6), i(7), i(8), r() < .5 ? 0 : 1 + i(4), r() < .75 ? 0 : 1 + i(5), i(3), i(3), i(7)];
   }
+  { let h2 = 13; for (const ch of o.name + '~' + (PRESET_N[o.name] || 0)) h2 = Math.imul(h2 ^ ch.charCodeAt(0), 16777619) >>> 0; const r2 = sm32(h2), i2 = m => Math.floor(r2()*m);
+    o.jacket = r2() < .3 ? 1 + i2(3) : 0; o.jacketColor = LOOK.jacketColor[i2(8)]; o.boots = r2() < .45 ? 1 + i2(2) : 0; o.bootsColor = LOOK.bootsColor[i2(5)];
+    o.hat = r2() < .25 ? 1 + i2(3) : 0; o.hatColor = LOOK.hatColor[i2(6)]; o.weight = r2() < .6 ? 1 : i2(3); o.muscle = r2() < .6 ? 1 : i2(3); o.head = r2() < .7 ? 1 : i2(3); }
   o.skin = LOOK.skin[a[0]]; o.hair = a[1]; o.hairColor = LOOK.hairColor[a[2]]; o.beard = a[3]; o.acc = a[4]; o.build = a[5]; o.height = a[6]; o.pantsColor = LOOK.pantsColor[a[7]];
   return o;
 }
 function lookParts(u){
   const c = u.hairColor, out = [mk(0,cube(.06,.07,.02,0x17100b,-.1,1.95,.215)), mk(0,cube(.06,.07,.02,0x17100b,.1,1.95,.215))], k = u.hair;
   const top = () => out.push(cube(.48,.15,.46,c,0,2.15,0));
-  if (!u.helm){
+  if (!u.helm && !u.hat){
     if (k === 1 || k === 5){ top(); out.push(cube(.47,.26,.08,c,0,2.0,-.21)); }
     if (k === 2 || k === 3) top();
     if (k === 4) out.push(cube(.1,.26,.46,c,0,2.23,0));
@@ -1935,22 +1945,39 @@ function trunkShape(u){
     ];
     if (u.armor === 2 || u.armor === 5) for (const x of [-.48,.48]) list.push(mk(am, cube(.34,.22,.46,a.color,x,1.66,0)));
     if (u.armor === 4 || u.armor === 5) list.push(mk(4, cube(.86,.14,.54,0x2c2620,0,.94,0)));
-    if (u.hair !== undefined) list.push(...lookParts(u));
+    const tw = WEIGHT_S[LD(u,'weight',1)], hs = HEAD_S[LD(u,'head',1)], heads = [list[1]];
+    if (u.armor === 0 && u.jacket){   // peça por cima da camisa (só quando não há armadura)
+      const jc = u.jacketColor === undefined ? LOOK.jacketColor[0] : u.jacketColor;
+      if (u.jacket === 1) list.push(cube(.78,.86,.48,jc,0,1.25,0), cube(.16,.74,.03,u.color,0,1.28,.245), cube(.4,.1,.5,jc,0,1.67,0));
+      if (u.jacket === 2) list.push(cube(.76,.7,.47,jc,0,1.3,0), cube(.14,.6,.03,u.color,0,1.3,.24));
+      if (u.jacket === 3) list.push(cube(.78,.12,.54,jc,0,1.65,0), cube(.78,.84,.1,jc,0,1.22,-.28), cube(.74,.5,.08,jc,0,.7,-.3));
+    }
+    if (tw !== 1) for (let i = a.color === null ? 0 : 0; i < list.length; i++) if (i !== 1){ const p = list[i]; if (p.y < 1.7 && !(p.z < -.25 && u.pack)){ p.sx *= tw; p.sz *= 1 + (tw-1)*.8; p.x *= tw; } }
+    if (u.hair !== undefined){ const lp = lookParts(u); heads.push(...lp); list.push(...lp); }
+    if (u.hat && !h){
+      const hc = u.hatColor === undefined ? LOOK.hatColor[0] : u.hatColor, from = list.length;
+      if (u.hat === 1) list.push(cube(.92,.05,.92,hc,0,2.13,0), cube(.5,.2,.5,hc,0,2.25,0), cube(.52,.04,.52,0x2a1f18,0,2.2,0));
+      if (u.hat === 2) list.push(cube(.5,.14,.5,hc,0,2.19,0), cube(.46,.04,.3,hc,0,2.12,.3));
+      if (u.hat === 3) list.push(cube(.54,.2,.52,hc,0,2.2,0), cube(.42,.12,.42,hc,0,2.34,0), cube(.08,.08,.06,0xd8b45a,0,2.2,.27));
+      for (let i = from; i < list.length; i++){ list[i].mk = 5; heads.push(list[i]); }
+    }
     if (!h){ if (u.hair === undefined) list.push(mk(u.team==='guard'||u.team==='bandit' ? 1 : 5, cube(.52,.18,.5,u.team==='guard'?0x4a5a66:u.team==='bandit'?0x8f2a20:0x4a3524,0,2.15,0))); }
     else {
       const hm = [0,1,4,3][u.helm], from = list.length;
       list.push(cube(.56,.24,.54,h.color,0,2.15,0));
       if (u.helm === 1) list.push(cube(.56,.52,.2,h.color,0,1.9,-.2));
       if (u.helm === 3) list.push(cube(.1,.36,.06,h.color,0,1.94,.24), cube(.1,.14,.5,0x5f676d,0,2.32,0));
-      for (let i=from;i<list.length;i++) list[i].mk = hm;
+      for (let i=from;i<list.length;i++){ list[i].mk = hm; heads.push(list[i]); }
     }
     if (u.pack){ const k = u.pack; list.push(mk(k > 1 ? 4 : 1, cube(.3+k*.07,.4+k*.07,.2+k*.05,[0,0x8a7a58,0x6e5036,0x4f5f3c,0x3d4048][k],0,1.28,-.3-k*.03))); if (k>=3) list.push(cube(.4+k*.04,.14,.16,0x6a5a46,0,1.62+k*.03,-.3-k*.03)); }
+    if (hs !== 1) for (const p of heads){ p.x *= hs; p.z *= hs; p.y = 1.68 + (p.y-1.68)*hs; p.sx *= hs; p.sy *= hs; p.sz *= hs; }
     return list;
   });
 }
-const legShape = (pants, own) => shape('leg'+pants+(own === undefined ? '' : ':'+own), () => {
-  const c = PANTS[pants] ? PANTS[pants].color : own === undefined ? 0x3b2d24 : own, list = [mk([1,4,3][pants||0], cube(.27,.85,.3,c,0,-.42,0))];
+const legShape = (pants, own, boots, bc, mus) => shape('leg'+pants+(own === undefined ? '' : ':'+own)+(boots ? 'b'+boots+':'+bc : '')+(mus === undefined || mus === 1 ? '' : 'm'+mus), () => {
+  const c = PANTS[pants] ? PANTS[pants].color : own === undefined ? 0x3b2d24 : own, ms = MUSCLE_S[mus === undefined ? 1 : mus], list = [mk([1,4,3][pants||0], cube(.27*ms,.85,.3*ms,c,0,-.42,0))];
   if (pants === 2) list.push(mk(3, cube(.33,.3,.4,0x5f676d,0,-.72,.03)));
+  if (boots){ const k = bc === undefined ? LOOK.bootsColor[0] : bc; list.push(boots === 2 ? mk(2, cube(.31*ms,.5,.35*ms,k,0,-.6,.02)) : mk(2, cube(.3*ms,.26,.34*ms,k,0,-.72,.03))); }
   return list;
 }, .85);
 const BLADES = [
@@ -1964,14 +1991,15 @@ const BLADES = [
   [cube(.08,.17,1.8,0xe8ecef,0,-.7,.82), cube(.42,.1,.12,0x6a4a2a,0,-.7,-.04)],
   [cube(.1,.1,1.15,0x6b4a2c,0,-.7,.5), cube(.12,.8,.16,0x9aa2a8,0,-.72,1.08), cube(.08,.26,.1,0xd7dde0,0,-1.2,1.08), cube(.08,.2,.1,0xd7dde0,0,-.2,1.08)] // 8: picareta (cabeça no plano da batida, pontas em cima e embaixo)
 ];
-const armShape = (color,weapon) => shape(['arm',color,weapon].join(), () => [cube(.2,.75,.22,color,0,-.34,0), ...(BLADES[weapon]||[]).map(p => ({...p, mk: p.color === 0xe8dcc4 ? 0 : KIND.get(p.color) === 2 || p.color === 0x6a4a2a ? 4 : 3}))], 1.6);
+const armShape = (color,weapon,mus) => shape(['arm',color,weapon,mus].join(), () => [cube(.2*MUSCLE_S[mus === undefined ? 1 : mus],.75,.22*MUSCLE_S[mus === undefined ? 1 : mus],color,0,-.34,0), ...(BLADES[weapon]||[]).map(p => ({...p, mk: p.color === 0xe8dcc4 ? 0 : KIND.get(p.color) === 2 || p.color === 0x6a4a2a ? 4 : 3}))], 1.6);
 // pessoa parada em pé: corpo, pernas e braços num desenho só (em vez de cinco)
+const legOf = u => legShape(u.pants,u.pantsColor,u.boots,u.bootsColor,u.muscle);
 function idleShape(u){
-  const key = ['idle',u.team,u.color,u.skin,u.armor,u.helm,u.pack,u.pants,u.held,lookKey(u),u.pantsColor].join();
+  const key = ['idle',u.team,u.color,u.skin,u.armor,u.helm,u.pack,u.pants,u.held,lookKey(u),u.pantsColor,u.boots,u.bootsColor,u.muscle].join();
   if (!shapes.has(key)){
     const root = new THREE.Group();
     const at = (geo,x,y) => { const m = new THREE.Mesh(geo, paint); m.position.set(x,y,0); root.add(m); return m; };
-    shapes.set(key, fuse([at(trunkShape(u),0,0), at(legShape(u.pants,u.pantsColor),-.2,.85), at(legShape(u.pants,u.pantsColor),.2,.85), at(armShape(u.color,u.held),.5,1.6), at(armShape(u.color,-1),-.5,1.6)], root));
+    shapes.set(key, fuse([at(trunkShape(u),0,0), at(legOf(u),-.2,.85), at(legOf(u),.2,.85), at(armShape(u.color,u.held,u.muscle),.5,1.6), at(armShape(u.color,-1,u.muscle),-.5,1.6)], root));
   }
   return shapes.get(key);
 }
@@ -2006,9 +2034,9 @@ function makeMesh(u){
     body.scale.set(1.15,1.15,1.15);
   } else {
     u.trunk = piece(trunkShape(u), body, 0,0,0, true);
-    for (const x of [-.2,.2]) u.legs.push(piece(legShape(u.pants,u.pantsColor), body, x,.85,0));
-    u.arm = piece(armShape(u.color,u.weapon), body, .5,1.6,0);
-    u.arm2 = piece(armShape(u.color,-1), body, -.5,1.6,0);
+    for (const x of [-.2,.2]) u.legs.push(piece(legOf(u), body, x,.85,0));
+    u.arm = piece(armShape(u.color,u.weapon,u.muscle), body, .5,1.6,0);
+    u.arm2 = piece(armShape(u.color,-1,u.muscle), body, -.5,1.6,0);
     sizeBody(body,u);
     if (u.boss || u.big) body.scale.set(1.35,1.35,1.35);
   }
@@ -2033,7 +2061,7 @@ function dummyTick(dt){
 }
 function dress(u){
   if (!u.trunk) return;
-  u.trunk.geometry = trunkShape(u); u.arm.geometry = armShape(u.color,u.weapon); u.arm2.geometry = armShape(u.color,-1); u.held = u.weapon; u.legs.forEach(l => l.geometry = legShape(u.pants,u.pantsColor));
+  u.trunk.geometry = trunkShape(u); u.arm.geometry = armShape(u.color,u.weapon,u.muscle); u.arm2.geometry = armShape(u.color,-1,u.muscle); u.held = u.weapon; u.legs.forEach(l => l.geometry = legOf(u));
   u.still = false; u.lod = null; for (const m of [...u.legs, u.arm, u.arm2]) m.visible = true;
 }
 function makeUnit(o){
@@ -3827,7 +3855,7 @@ function tick(dt){
 }
 
 /* ================= Salvamento ================= */
-const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','cons','res','cook','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','lay','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','story'];
+const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','cons','res','cook','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','lay','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','weight','muscle','head','jacket','jacketColor','boots','bootsColor','hat','hatColor','story'];
 const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
 function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
@@ -3865,15 +3893,31 @@ const STORIES = [
 ];
 const storyOf = id => STORIES.find(o => o.id === id) || STORIES[1];
 const cleanName = t => String(t).replace(/[<>&"'`\\]/g,'').slice(0,14);
-const LOOK_KEYS = ['skin','color','hair','hairColor','beard','acc','pantsColor','build','height'];
-const isColor = k => k === 'skin' || k === 'color' || k === 'hairColor' || k === 'pantsColor';
+const LOOK_KEYS = ['skin','color','hair','hairColor','beard','acc','pantsColor','build','height','weight','muscle','head','jacket','jacketColor','boots','bootsColor','hat','hatColor'];
+const isColor = k => k === 'skin' || k === 'color' || k === 'hairColor' || k === 'pantsColor' || k === 'jacketColor' || k === 'bootsColor' || k === 'hatColor';
+const NEUTRAL_LOOK = {weight:1, muscle:1, head:1, jacket:0, boots:0, hat:0};
 function randomLook(){
   const o = {};
   for (const k of LOOK_KEYS) o[k] = isColor(k) ? pick(LOOK[k]) : Math.floor(Math.random()*LOOK[k].length);
   if (Math.random() < .6) o.acc = 0;
+  const w3 = () => Math.random() < .5 ? 1 : Math.random() < .5 ? 0 : 2;
+  o.weight = w3(); o.muscle = w3(); o.head = Math.random() < .6 ? 1 : w3();
+  o.jacket = Math.random() < .5 ? 0 : 1 + Math.floor(Math.random()*3); o.boots = Math.random() < .45 ? 0 : 1 + Math.floor(Math.random()*2); o.hat = Math.random() < .6 ? 0 : 1 + Math.floor(Math.random()*3);
   return o;
 }
-function newDraft(){ return Object.assign({story:'sozinho', name:pick(NAMES), seed:String(!worldUsed && WSEED ? WSEED : 1 + Math.floor(Math.random()*900000))}, randomLook(), {acc:0, build:1, height:1, hair:1, beard:0}); }
+// código curto do visual para compartilhar: versão + valores de cada item em base 36
+const lookCode = d => 'FERR1-' + LOOK_KEYS.map(k => (d[k] === undefined ? (NEUTRAL_LOOK[k] !== undefined ? NEUTRAL_LOOK[k] : 0) : d[k]).toString(36)).join('.');
+function parseLook(t){
+  t = String(t || '').trim(); if (!t.startsWith('FERR1-')) return null;
+  const v = t.slice(6).split('.'); if (v.length !== LOOK_KEYS.length) return null; const o = {};
+  for (let i = 0; i < v.length; i++){
+    const k = LOOK_KEYS[i], n = parseInt(v[i], 36); if (!isFinite(n)) return null;
+    if (isColor(k)){ if (!LOOK[k].includes(n)) return null; } else if (n < 0 || n >= LOOK[k].length) return null;
+    o[k] = n;
+  }
+  return o;
+}
+function newDraft(){ return Object.assign({story:'sozinho', name:pick(NAMES), seed:String(!worldUsed && WSEED ? WSEED : 1 + Math.floor(Math.random()*900000))}, randomLook(), {acc:0, build:1, height:1, hair:1, beard:0}, NEUTRAL_LOOK); }
 // roupa e equipamento com que o personagem da história aparece (usado na prévia e no jogo)
 function draftUnit(d){
   const eu = d.edit != null && byId(d.edit);
@@ -4189,8 +4233,8 @@ function mountPreview(){
   box.appendChild(PV.r.domElement);
   if (PV.draft !== ui.draft){ PV.draft = ui.draft; PV.held = false; }
   const g = PV.g, body = new THREE.Group(); while (g.children.length) g.remove(g.children[0]); g.add(body);
-  piece(trunkShape(u), body, 0,0,0); for (const x of [-.2,.2]) piece(legShape(0,u.pantsColor), body, x,.85,0);
-  piece(armShape(u.color,u.weapon), body, .5,1.6,0); piece(armShape(u.color,-1), body, -.5,1.6,0); sizeBody(body,u);
+  piece(trunkShape(u), body, 0,0,0); for (const x of [-.2,.2]) piece(legShape(0,u.pantsColor,u.boots,u.bootsColor,u.muscle), body, x,.85,0);
+  piece(armShape(u.color,u.weapon,u.muscle), body, .5,1.6,0); piece(armShape(u.color,-1,u.muscle), body, -.5,1.6,0); sizeBody(body,u);
   if (!PV.on){ PV.on = true; requestAnimationFrame(spinPreview); }
 }
 function spinPreview(now){
@@ -4279,7 +4323,12 @@ function draw(){
       + row('Pele', '', swatch('skin')) + row('Corpo', '', list('build')) + row('Altura', '', list('height'))
       + row('Cabelo', '', list('hair')) + row('Cor do cabelo', 'Também vale para a barba', swatch('hairColor'))
       + row('Barba', '', list('beard')) + row('Acessório', '', list('acc'))
+      + row('Tronco', '', list('weight')) + row('Braços e pernas', '', list('muscle')) + row('Cabeça', '', list('head'))
       + row('Camisa', '', swatch('color')) + row('Calça', '', swatch('pantsColor'))
+      + row('Por cima da camisa', '', list('jacket')) + (d.jacket ? row('Cor da peça', '', swatch('jacketColor')) : '')
+      + row('Botas', '', list('boots')) + (d.boots ? row('Cor das botas', '', swatch('bootsColor')) : '')
+      + row('Chapéu', 'Não aparece com capacete', list('hat')) + (d.hat ? row('Cor do chapéu', '', swatch('hatColor')) : '')
+      + row('Código do visual', 'Copie para compartilhar ou cole o de outra pessoa', `<div class="namebox"><input id="lcode" type="text" autocomplete="off" aria-label="Código do visual" value="${lookCode(d)}"><button data-a="lcopy">Copiar</button><button data-a="lapply">Aplicar</button></div>`)
       + '</div></div><div class="cfoot">' + (d.edit != null ? '<button data-a="look-cancel">Cancelar</button><button class="primary" data-a="look-save">Salvar aparência</button>' : '<button data-a="char-back">Voltar</button><button class="primary" data-a="char-save">Salvar personagem</button>') + '</div>', 'menu creator');
     mountPreview();
   } else if (view === 'seed'){
@@ -4559,6 +4608,11 @@ const onAct = e=>{
   if (a === 'char-save'){ ui.draft.name = cleanName(ui.draft.name).trim() || pick(NAMES); ui.view = 'seed'; draw(); $('card').scrollTop = 0; return; }
   if (a.startsWith('lk-')){ const [,k,i] = a.split('-'); ui.draft[k] = isColor(k) ? LOOK[k][Number(i)] : Number(i); return draw(); }
   if (a === 'rnd'){ Object.assign(ui.draft, randomLook()); return draw(); }
+  if (a === 'lcopy'){ const el = $('lcode'), t = lookCode(ui.draft), btn = el.nextElementSibling; el.value = t;
+    const done = () => { btn.textContent = 'Copiado!'; setTimeout(() => { if (btn.isConnected) btn.textContent = 'Copiar'; }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { el.select(); try { document.execCommand('copy'); } catch(e){} done(); });
+    else { el.select(); try { document.execCommand('copy'); } catch(e){} done(); } return; }
+  if (a === 'lapply'){ const el = $('lcode'), o = parseLook(el.value); if (!o){ el.style.outline = '2px solid #e0392a'; el.title = 'Código inválido'; setTimeout(() => { if (el.isConnected){ el.style.outline = ''; el.title = ''; } }, 1600); return; } Object.assign(ui.draft, o); return draw(); }
   if (a === 'rndname'){ let n = pick(NAMES); while (n === ui.draft.name) n = pick(NAMES); ui.draft.name = n; return draw(); }
   if (a.startsWith('rep-')){ ui.slot = Number(a.slice(4)); return draw(); }
   if (a === 'begin'){ if (!ui.slot) return; if (G.running) save(); start(null, ui.slot, ui.draft); return save(); }
@@ -5939,7 +5993,7 @@ function animate(dt){
       const o = u.order, fight = (o && o.type === 'attack') || u.combatT > 0 || u.hurt > 0;
       if (!fight){ if (o && o.type === 'mine') held = 8; else if (!o || o.type !== 'train') held = -1; }
     }
-    if (u.arm && u.held !== held){ u.held = held; u.arm.geometry = armShape(u.color, held); }
+    if (u.arm && u.held !== held){ u.held = held; u.arm.geometry = armShape(u.color, held, u.muscle); }
     if (u.arm){
       let ra, la;
       if (pose==='sit'){ ra = -.9; la = -.9; }
