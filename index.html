@@ -2471,7 +2471,7 @@ const CASH = {biblioteca:400, armas:700, armaduras:700, mochilas:500, bar:250, c
 const PRICEX = {cforja:{arma:.85, armadura:.9, 'minério':1.4}, cmercado:{comida:1.5, cura:1.35, mochila:.88}, cpousada:{comida:1.25, cura:1.25}};
 const mulOf = (place,id) => (PRICEX[place] && PRICEX[place][ITEMS[id].cat]) || 1;
 const priceOf = (place,id) => Math.max(1, Math.round(ITEMS[id].price*mulOf(place,id)*fairK(place)));
-const sellOf = (place,id) => Math.max(1, Math.round(ITEMS[id].sell*mulOf(place,id)));
+const sellOf = (place,id) => Math.max(1, Math.round(ITEMS[id].sell*mulOf(place,id)*tipK(place,id)));
 const isPost = k => k === 'posto' || k === 'cposto';
 const accepts = (place,id) => true;
 const BASELOAD = 30, MAXSQUAD = 6;
@@ -2889,7 +2889,7 @@ function die(u){
 }
 
 /* ---------- Conversas com balões (estilo Kenshi) ---------- */
-const TALK = {list:[], scan:0, clock:0, max:4};
+const TALK = {list:[], scan:0, clock:0, max:4}, RUM = {pings:[], next:0};
 const TALK_CIV = [
   ['Dia quente, hein?','Esse sol derrete até ferro.','Pelo menos o vento ajuda.'],
   ['Viu o preço do pão?','Subiu de novo. Absurdo.','É a seca. Tudo sobe.'],
@@ -2906,6 +2906,54 @@ const TALK_GUARD = [
 const TALK_MIX = [
   ['Bom dia, guarda.','Bom dia. Sem confusão, certo?','Prometo.'],
   ['Algum perigo hoje?','Por enquanto não. Vá com cuidado.','Obrigado.']];
+const TALK_AM = [['Bom dia, {b}.','Bom dia. Já tomou algo?','Só água. O pão acabou cedo.'],['Acordou cedo, {b}.','O sol não deixa dormir.','Pelo menos o ar ainda está fresco.']];
+const TALK_PM = [['Esse calor de meio-dia...','Nem a sombra salva.','Vou esperar o sol baixar.'],['Já almoçou, {b}?','Ainda não. E o bar?','Cheio. Vá cedo.']];
+const TALK_EVE = [['O dia rendeu?','Rendeu pouco. E o seu?','Também. Amanhã melhora.'],['Já vai se recolher?','Em breve. A noite aqui é fria.','E perigosa.']];
+const TALK_WIND = [['Que ventania!','As turbinas devem estar felizes.','Eu estou é com areia nos dentes.'],['Esse vento vira tudo.','Pelo menos gera luz.','Gera, mas arranca telhado.']];
+const TALK_GOOD = [['Os mineradores novos ajudam a vila.','É verdade. A loja nunca teve tanto movimento.','Que fiquem por aqui.'],['Viu aquele grupo de mineradores?','Gente de bem, dizem.','Tomara que fiquem.']];
+const TALK_BAD = [['Fique longe daquele grupo.','Por quê? O que fizeram?','Dizem que são encrenca.'],['Escutei coisas feias sobre os forasteiros.','Eu guardo minha bolsa por perto.','Faz bem.']];
+const TALK_MORE = [['{a}, você viu o poço hoje?','Vi. A água está baixando.','Isso me preocupa.','A mim também.'],['Meu filho quer ser guarda.','Que Deus o ajude.','Ele leva jeito para brigar.'],['Já ouviu a turbina à noite?','Parece um bicho gemendo.','Acostuma.'],['Tem pão de ontem sobrando?','Só migalha.','Migalha serve.'],['O carroceiro passou por aqui?','Passou de manhã cedo.','Sempre me escapa.'],['Sonhei com chuva.','Não sonhe alto, {a}.','Nem de graça ela vem.'],['Aquele minerador novo é forte.','Tem cara de quem carrega muito.','Vai precisar.']];
+const TALK_GMORE = [['Troca de turno quando?','Quando o sargento lembrar.','Ou seja, nunca.'],['A lança está pesada hoje.','Você é que está fraco, {b}.','Cala a boca.'],['Se vier saqueador, eu corro.','Você não corre.','Hoje corro.']];
+const capFirst = t => t[0].toUpperCase()+t.slice(1);
+const DIRS8 = ['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'];
+function dirName(f,t){ const an = Math.atan2(t.x-f.x, -(t.z-f.z)); return DIRS8[((Math.round(an/(Math.PI/4))%8)+8)%8]; }
+const nowT = () => G.day + G.time;
+const tipK = (place,id) => { const t = G.tip; return t && t.until > nowT() && t.places.includes(place) && ITEMS[id].cat === t.cat ? t.k : 1; };
+function rumorFor(ref){
+  const r = Math.random(), now = nowT();
+  if (r < .4){   // veio rico
+    const kind = Math.random() < .6 ? 'cobre' : 'ferro';
+    const cand = ores.filter(o => !o.city && o.kind === kind && !(o.rich > now)).sort((p,q) => dist(p,ref)-dist(q,ref)).slice(0,3);
+    if (!cand.length) return null; const o = pick(cand), d = Math.round(dist(o,ref)), dir = dirName(ref,o);
+    return {lines:['{a}, soube do veio de '+kind+'?','Qual? Onde?',capFirst(dirTxt(dir))+', uns '+d+' metros daqui. Dizem que está rico.','Quem for hoje volta com a mochila cheia.'],
+      apply(){ o.rich = nowT()+1; RUM.pings.push({x:o.x,z:o.z,col:'#58e6c1',until:nowT()+1}); log('Boato: veio de '+kind+' rico '+dirTxt(dir)+' (~'+d+' m). Rende mais minério por um dia. Marcado no mapa.', GOOD); }};
+  }
+  if (r < .75){  // acampamento de saqueadores
+    const cand = CAMPS.filter(c => c.members.some(m => standing(m))).sort((p,q) => dist(p,ref)-dist(q,ref)).slice(0,3);
+    if (!cand.length) return null; const c = pick(cand), n = c.members.filter(m => standing(m)).length, dir = dirName(ref,c), d = Math.round(dist(c,ref));
+    const tt = ['pequeno','médio','grande','muito perigoso'][c.tier] || 'médio';
+    return {lines:['Os saqueadores têm acampamento '+dirTxt(dir)+'.','Muitos?','Uns '+n+' homens. É um acampamento '+tt+'.','Não vá sozinho.'],
+      apply(){ RUM.pings.push({x:c.x,z:c.z,col:'#e0392a',until:nowT()+1}); log('Boato: acampamento '+tt+' de saqueadores '+dirTxt(dir)+' (~'+d+' m), uns '+n+' homens. Marcado no mapa.', BAD); }};
+  }
+  return {lines:['Ouvi que as armarias estão pagando bem por minério.','Quanto?','Uns 30% a mais, mas só até amanhã.'],   // preço em alta
+    apply(){ G.tip = {cat:'minério', places:['armas','armaduras','cforja'], k:1.3, until:nowT()+1}; log('Boato: lojas de armas e armaduras pagam +30% por minério até amanhã.', GOLD); }};
+}
+function talkScript(a,b){
+  const fn = n => { const w = n.split(' '); return /^(Dona|Seu|Tia|Tio|Velha|Velho|Mestre|Capitão|Sargento)$/.test(w[0]) && w[1] ? w[0]+' '+w[1] : w[0]; };
+  const sub = l => l.map(t => t.replace('{a}',fn(a.name)).replace('{b}',fn(b.name)));
+  const ref = squad().filter(standing).sort((p,q) => dist(p,a)-dist(q,a))[0];
+  if (ref && dist(ref,a) < 18 && nowT() >= RUM.next && Math.random() < .3){
+    const r = rumorFor(ref);
+    if (r){ RUM.next = nowT() + .25; return {lines:sub(r.lines), rum:r}; }
+  }
+  const pools = [];
+  const gg = a.team === 'guard' && b.team === 'guard', mix = a.team !== b.team;
+  if (gg) pools.push(TALK_GUARD, TALK_GMORE, TALK_GMORE); else if (mix) pools.push(TALK_MIX); else pools.push(TALK_CIV, TALK_MORE);
+  if (!gg || Math.random() < .3) pools.push(G.time < .4 ? TALK_AM : G.time < .62 ? TALK_PM : TALK_EVE);
+  if (PW.wind > .8) pools.push(TALK_WIND);
+  if (ref && dist(ref,a) < 18){ const rp = FAC.povo.rep; if (rp > 30) pools.push(TALK_GOOD); else if (rp < -30) pools.push(TALK_BAD); }
+  const pl = pick(pools); return {lines:sub(pick(pl))};
+}
 function talkOk(u){
   return !u.far && !u.dead && !u.down && !u.chat && !u.order && !u.shop && !u.cv && !u.refuge && !u.hauler && !u.floor && u.jailed == null
     && (u.team === 'civil' || u.team === 'guard') && u.pose !== 'sleep' && !u.alarm && (u.pose !== 'sit' || u.civSit);
@@ -2920,8 +2968,8 @@ function talkScan(){
     for (let j = i+1; j < c.length; j++){
       const b = c[j]; if (b.chat || Math.abs(a.x-b.x) > 3.2 || Math.abs(a.z-b.z) > 3.2 || Math.hypot(a.x-b.x,a.z-b.z) > 3.2) continue;
       if (Math.random() > .35) continue;
-      const g = a.team === 'guard' && b.team === 'guard' ? TALK_GUARD : a.team !== b.team ? TALK_MIX : TALK_CIV;
-      const ch = {a, b, lines:pick(g), i:0, t:rand(.2,1)};
+      const sc = talkScript(a,b);
+      const ch = {a, b, lines:sc.lines, rum:sc.rum, i:0, t:rand(.2,1)};
       a.chat = b.chat = ch; TALK.list.push(ch);
       a.face = Math.atan2(b.x-a.x, b.z-a.z); b.face = Math.atan2(a.x-b.x, a.z-b.z);
       if (TALK.list.length >= TALK.max) return; break;
@@ -2955,7 +3003,7 @@ function talkDraw(dt){
     c.t -= dt;
     const bad = !units.includes(a) || !units.includes(b) || !talkOk2(a) || !talkOk2(b) || G.alertT > 0 || Math.hypot(a.x-b.x,a.z-b.z) > 4.5;
     if (bad || (c.i >= c.lines.length && c.t <= 0)){ talkEnd(c); a.cool = b.cool = TALK.clock + 20 + Math.random()*20; TALK.list.splice(i,1); continue; }
-    if (c.t <= 0){ c.say = c.lines[c.i]; c.who = c.i % 2 ? b : a; c.i++; c.t = 2.4 + c.say.length*.045; }
+    if (c.t <= 0){ c.say = c.lines[c.i]; c.who = c.i % 2 ? b : a; c.i++; c.t = 2.4 + c.say.length*.045; if (c.rum && c.i >= c.lines.length){ c.rum.apply(); c.rum = null; } }
     if (c.say){ const w = c.who; if (!concealed(w)){ const p = project(w.x, unitY(w)+(w.pose==='sit'?2.7:3.1), w.z); if (p) bubble(c.say,p.x,p.y-4); } }
   }
 }
@@ -3239,7 +3287,7 @@ function act(u,dt){
     if (!room(u,n.kind)){ log(u.name+': mochila cheia. Venda o minério na loja.', GOLD); u.order = null; return; }
     u.face = Math.atan2(n.x-u.x, n.z-u.z);
     if (u.swing < .1){ u.swing = 1; setTimeout(() => SFX.play('pick', n.x, n.z), 260); }
-    u.work += dt*(1+u.mine/30); gain(u,'mine',dt*.12);
+    u.work += dt*(1+u.mine/30)*(n.rich > G.day+G.time ? 1.6 : 1); gain(u,'mine',dt*.12);
     if (u.work >= 4){ u.work = 0; give(u,n.kind,1); pop(u,'+1 '+n.kind,'#bfeee0'); }
     return;
   }
@@ -5594,6 +5642,7 @@ function drawMap(){
     mc.font = '700 15px Rajdhani, sans-serif'; mc.textAlign = 'center'; mc.lineWidth = 3.5; mc.strokeStyle = 'rgba(244,228,196,.9)'; mc.strokeText('PEDRALVA',x,y-q-4); mc.fillStyle = '#2a1a0e'; mc.fillText('PEDRALVA',x,y-q-4); mc.lineWidth = 2; mc.strokeStyle = '#4b3424';
   }
   mc.font = '700 15px Rajdhani, sans-serif'; mc.textAlign = 'center'; mc.lineWidth = 3.5; mc.strokeStyle = 'rgba(244,228,196,.9)'; mc.strokeText('AREIABERTA',X(0),X(VILL_LABEL_Z)); mc.fillStyle = '#2a1a0e'; mc.fillText('AREIABERTA',X(0),X(VILL_LABEL_Z));
+  for (let i = RUM.pings.length-1; i >= 0; i--){ const q = RUM.pings[i]; if (q.until < G.day+G.time){ RUM.pings.splice(i,1); continue; } mc.strokeStyle = q.col; mc.lineWidth = 2.5; mc.beginPath(); mc.arc(X(q.x),X(q.z),11+3*Math.sin(performance.now()/260),0,6.283); mc.stroke(); }
   crates.forEach(o => { if (!o.open) dot(o,4.5,'#ffd27a','#3b2a12'); });
   units.forEach(u => { if (standing(u) && u.team!=='guard' && u.team!=='civil') dot(u, u.team==='player'?5.5:3.8, u.team==='player'?'#ffffff':u.team==='beast'?'#b04fa0':'#e0392a', u.team==='player'?'#1d140c':'#2a0c08'); });
   mc.save(); mc.translate(X(cam.x),X(cam.z)); mc.rotate(-cam.yaw);

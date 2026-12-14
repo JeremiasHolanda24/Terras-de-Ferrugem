@@ -113,3 +113,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Configurações > Tela: tamanho do HUD e dos menus (Pequeno, Normal, Grande, Enorme); vale para mapa, botões, grupo, mensagens, janelas e barra de construção.
 - Estoque: armário de comida (240 kg, só comida), caixa de minério (400 kg, só minério) e depósito grande (500 kg, qualquer item). Layouts do HUD no celular (Jogar/Construir/Livre) com ocultar/mostrar partes e botões da câmera, e troca automática para Construir. Balões de conversa entre NPCs (máx. 4 ao mesmo tempo, só perto da câmera).
 - Minério (ferro e cobre) ocupa 2x2 no inventário; balões de fala no estilo dos painéis (fundo escuro, borda e faixa laranja).
+- Conversas variadas (hora do dia, vento, reputação, nomes) e boatos com efeito: veio rico (+60% de minério por 1 dia), acampamento de saqueadores (marcado no mapa com tamanho e quantidade) e minério com preço em alta (+30% nas armarias por 1 dia).
