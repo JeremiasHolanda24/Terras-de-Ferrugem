@@ -1798,18 +1798,38 @@ function unloadChunk(c){
   for (const k of ['mesh','fmesh']) if (c[k]){ scene.remove(c[k]); c[k].geometry.dispose(); c[k] = null; }
   c.crates.forEach(k => k.mesh.visible = false);
 }
+/* ---------- Horizonte distante: além dos blocos carregados, só as peças grandes (casas, ruínas, rochas), fundidas numa malha por bloco, sem sombra ---------- */
+let VIEWR = 160, HORR = 0, LODN = 0;
+function lodBuild(c){
+  c.lodDone = true; const l = [];
+  for (const p of c.parts){
+    const g = p.geo; if (!g.boundingSphere) g.computeBoundingSphere();
+    const r = g.boundingSphere.radius*Math.max(p.sx,p.sy,p.sz); if (r < 1.5) continue;
+    const h = p.hd ? 0 : hAt(p.x,p.z); l.push({...p, y:p.y+h, gh:p.hd ? p.gh : h, r});
+  }
+  if (!l.length) return;
+  l.sort((a,b) => b.r-a.r);
+  const m = new THREE.Mesh(bake(l.slice(0,160)), world); m.castShadow = false; m.receiveShadow = false; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); c.lod = m; LODN++;
+}
+function lodFree(c){ if (!c.lod) return; scene.remove(c.lod); c.lod.geometry.dispose(); c.lod = null; c.lodDone = false; LODN--; }
 let streamN = 0;
 function streamWorld(all){
   if (!all && (++streamN & 3)) return;
   // placas só existem na cena quando a câmera está perto
   for (const g of SIGNS) g.mesh.visible = g.b.level > 0 && Math.hypot(cam.px-g.x, cam.py, cam.pz-g.z) < 80; // com a parede aberta (visão do térreo) a placa sai junto
-  const R = scene.fog.far, list = [...CHUNKS.values()];
+  const R = VIEWR, list = [...CHUNKS.values()];
   for (const c of list) c.d = Math.hypot(c.x-cam.x, c.z-cam.z) - CHS*.71;
   list.sort((a,b) => a.d - b.d);
   let budget = all ? 999 : 1, n = 0;
   for (const c of list){
     if (c.d < R && n < (Q.view > 1 ? 60 : 40)){ n++; if (!c.on && budget > 0){ loadChunk(c); budget--; } }
     else if (c.on && (c.d > R+30 || n >= (Q.view > 1 ? 60 : 40))) unloadChunk(c);
+  }
+  let lb = all ? 999 : 1;
+  for (const c of list){
+    const want = HORR > 0 && !c.on && c.d < R + HORR + 25;
+    if (want){ if (!c.lodDone && lb > 0){ lodBuild(c); lb--; } if (c.lod) c.lod.visible = true; }
+    else if (c.lod){ c.lod.visible = false; if (HORR === 0 || c.d > R + HORR + 140) lodFree(c); }
   }
 }
 bakeScenery();
@@ -4297,7 +4317,8 @@ function draw(){
         + row('Texturas', 'Areia, ferrugem e materiais, no cenário e nas pessoas', seg([['1','Ligadas'],['0','Desligadas']], Q.noTex ? '0' : '1', 'tex-'))
         + row('Limite de FPS', 'Menos quadros gastam menos bateria', seg([[0,'Livre'],[60,'60'],[30,'30']], Q.cap, 'cap-'))
         + row('Contador de FPS', '', seg([['1','Mostrar'],['0','Esconder']], Q.fps ? '1' : '0', 'fps-'))
-        + row('Tremor de câmera', 'Nos golpes fortes', seg([['1','Ligado'],['0','Desligado']], Q.shake ? '1' : '0', 'shk-'));
+        + row('Tremor de câmera', 'Nos golpes fortes', seg([['1','Ligado'],['0','Desligado']], Q.shake ? '1' : '0', 'shk-'))
+        + row('Horizonte distante', 'Construções e rochas ao longe, simplificadas', seg([['1','Ligado'],['0','Desligado']], Q.hor ? '1' : '0', 'hor-'));
     } else {
       body = row('Distância de visão', 'Quanto do mapa é desenhado', seg([[.7,'Curta'],[1,'Média'],[1.3,'Longa']], Q.view, 'set-view-'))
         + row('Outros nomes', 'Camas, moradores, escadas e objetos. Os do seu grupo sempre aparecem.', seg([['1','Mostrar'],['0','Esconder']], Q.labels ? '1' : '0', 'names-'))
@@ -4667,13 +4688,14 @@ const onAct = e=>{
     else if (a.startsWith('shadows-')){ Q.noSh = a === 'shadows-0'; applyQuality(); }
     else if (a.startsWith('names-')) Q.labels = a === 'names-1';
     else if (a.startsWith('shk-')) Q.shake = a === 'shk-1';
+    else if (a.startsWith('hor-')) Q.hor = a === 'hor-1';
     else if (a.startsWith('tex-')){ Q.noTex = a === 'tex-0'; texOn(); }
     else if (a.startsWith('set-')){ const [,k,v] = a.split('-');
       if (k === 'res') Q.res = Number(v); else if (k === 'sh') Q.sh = Number(v); else if (k === 'view') Q.view = Number(v);
       applyQuality(); Q.dirty = true; }
     else if (a.startsWith('cap-')){ Q.cap = Number(a.slice(4)); Q.t = Q.n = Q.good = 0; Q.hold = 2; }
     else { const v = a.slice(4); Q.mode = v === 'auto' || v === 'custom' ? v : Number(v); Q.level = v === 'auto' || v === 'custom' ? 2 : Number(v); Q.ceil = 3; Q.scale = 1; Q.t = Q.n = Q.good = 0; applyQuality(); }
-    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, labels:Q.labels, shake:Q.shake, nosh:Q.noSh, notex:Q.noTex})); } catch(e){}
+    try { localStorage.setItem(GFX, JSON.stringify({mode:Q.mode, fps:Q.fps, cap:Q.cap, res:Q.res, sh:Q.sh, view:Q.view, labels:Q.labels, shake:Q.shake, hor:Q.hor, nosh:Q.noSh, notex:Q.noTex})); } catch(e){}
     hud(); return draw();
   }
   if (a.startsWith('go-')){ ui.view = a.slice(3); ui.pick = null; if (ui.view==='talk') ui.say = 'Mais alguma coisa?'; $('card').scrollTop = 0; return draw(); }
@@ -5298,7 +5320,9 @@ function placeCamera(){
   camera.position.set(cam.px,cam.py,cam.pz); camera.lookAt(cam.x,1+cam.gy,cam.z);
   if (SHK > .01){ const q = SHK*SHK*.9*Math.max(.5,d/24); camera.position.x += (Math.random()-.5)*q; camera.position.y += (Math.random()-.5)*q; camera.position.z += (Math.random()-.5)*q; SHK *= .86; } else SHK = 0;
   /* tela mais larga mostra mais mapa de lado: encurta o alcance para compensar */ const vw = Q.view*(introOn ? .55 : 1)*clamp(1.6/(cam.w/cam.h), .72, 1); const zt = clamp((d-30)/70,0,1); // de longe, desenha menos além do ponto de foco
-  scene.fog.near = d+(36-14*zt)*vw*(1-.92*STORM); scene.fog.far = d+(140-80*zt)*vw*(1-.8*STORM);
+  VIEWR = d+(140-80*zt)*vw*(1-.8*STORM);   // até onde o jogo desenha tudo (blocos, gente); além disso só o horizonte simplificado
+  HORR = Q.hor && !introOn ? (Q.level >= 2 ? 170 : Q.level === 1 ? 110 : 0)*Q.view*(1-.7*STORM) : 0;
+  scene.fog.near = d+(36-14*zt)*vw*(1-.92*STORM) + HORR*.3; scene.fog.far = VIEWR + HORR;
   return d;
 }
 function project(x,y,z){
@@ -5785,13 +5809,13 @@ function drawMap(){
 /* ---------- Qualidade gráfica ---------- */
 const GFX = 'ferrugem-gfx';
 const LEVELS = [ {pr:.8, shadow:0}, {pr:1.1, shadow:1024}, {pr:1.5, shadow:2048}, {pr:2, shadow:2048} ];
-const Q = {mode:'auto', level:2, ceil:3, t:0, n:0, good:0, fps:false, rate:0, ft:0, fn:0, frame:0, dirty:true, cap:0, hz:60, scale:1, hold:0, iv:[], res:1, sh:1024, view:1, labels:false, shake:true};
+const Q = {mode:'auto', level:2, ceil:3, t:0, n:0, good:0, fps:false, rate:0, ft:0, fn:0, frame:0, dirty:true, cap:0, hz:60, scale:1, hold:0, iv:[], res:1, sh:1024, view:1, labels:false, shake:true, hor:true};
 // celular (toque): começa mais leve e deixa a qualidade automática subir se der conta
 if (matchMedia('(pointer:coarse)').matches){ Q.level = 0; Q.ceil = 2; Q.scale = .9; Q.view = .85; }
 try {
   const p = JSON.parse(localStorage.getItem(GFX));
   if (p){ Q.fps = !!p.fps; if (p.cap === 30 || p.cap === 60) Q.cap = p.cap; if (LEVELS[p.mode]){ Q.mode = Q.level = p.mode; } else if (p.mode === 'custom'){ Q.mode = 'custom'; Q.level = 2; }
-    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.labels) Q.labels = true; if (p.shake === false) Q.shake = false; if (p.nosh) Q.noSh = true; if (p.notex){ Q.noTex = true; TEXU.uOn.value = 0; } }
+    if ([.5,.75,1].includes(p.res)) Q.res = p.res; if ([0,1024,2048].includes(p.sh)) Q.sh = p.sh; if ([.7,1,1.3].includes(p.view)) Q.view = p.view; if (p.labels) Q.labels = true; if (p.shake === false) Q.shake = false; if (p.hor === false) Q.hor = false; if (p.nosh) Q.noSh = true; if (p.notex){ Q.noTex = true; TEXU.uOn.value = 0; } }
 } catch(e){}
 function applyQuality(){
   const custom = Q.mode === 'custom', dpr = window.devicePixelRatio||1, L = custom ? {pr:Math.min(dpr*Q.res, 2.5), shadow:Q.sh} : LEVELS[Q.level];
@@ -5939,7 +5963,7 @@ function animate(dt){
   for (const p of Object.values(PLACES)) if (!alive(p.unit)) p.fig.g.visible = !shut(p.key);
   for (const n of Object.values(NPCS)) if (!alive(n.unit)) n.fig.g.visible = !shut(n.b);
   BEDS.forEach(k => { if (k.npc) k.npc.fig.g.visible = (k.npc.always || dark) && !shut(k.b); });
-  const view2 = scene.fog.far*scene.fog.far;
+  const view2 = VIEWR*VIEWR;
   for (const u of units){
     // fora da vista (adormecido ou além da neblina): sai do grafo da cena, sem custo de matriz nem de desenho
     const ddx = u.x-cam.x, ddz = u.z-cam.z, dd = ddx*ddx + ddz*ddz;

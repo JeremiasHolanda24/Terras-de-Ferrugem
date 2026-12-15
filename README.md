@@ -125,3 +125,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - Personalização ampliada: tronco, braços/pernas e cabeça (3 tamanhos cada), roupa por cima da camisa (casaco, colete, capa), botas (baixa e cano alto), chapéus (aba, boné, turbante) com cor por peça, e código do visual (FERR1-...) para copiar e colar no criador. Moradores e recrutas também recebem essas peças.
 - V167: parceiro de "Dois contra o deserto" recebe a história (arma, provisões); braços acompanham a largura do corpo e da roupa; capa passa atrás da mochila; página antiga em tela cheia não volta a tocar música
 - V168: barba comprida não atravessa mais casaco, colete ou capa (corta na linha do queixo)
+- V169: horizonte distante (estilo Distant Horizons): além dos blocos carregados, casas, ruínas e rochas grandes aparecem simplificadas, numa malha por bloco sem sombra; só liga em qualidade média ou alta, com opção em Configurações > Tela
