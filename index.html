@@ -1900,7 +1900,7 @@ if (!BIGT){ // malha do terreno: tons mais claros nos topos e mais escuros nas b
 /* ---------- Terreno em pedaços (mundo grande) ----------
    Em vez de uma malha única, o chão é feito de pedaços de 100 m criados perto da câmera, com menos detalhe quanto mais longe,
    e descartados quando ficam para trás. As alturas vêm de hAt(), então pedaços vizinhos sempre se encontram; uma saia vertical esconde frestas entre níveis. */
-const TT = 100, TLOD = [25,12,6], TLOD_D = [160,320], TILES = new Map();
+const TT = 100, TLOD = matchMedia('(pointer:coarse)').matches ? [20,10,5] : [25,12,6], TLOD_D = [160,320], TILES = new Map();
 const TC = {base:new THREE.Color(0xbd8a58), hi:new THREE.Color(0xd7b184), lo:new THREE.Color(0x9a6a43), rock:new THREE.Color(0x8a5f43), dry:new THREE.Color(0xd2ac78), iron:new THREE.Color(0xa8663f), t:new THREE.Color()};
 function tileBuild(tx,tz,lod){
   BM.tb++;
@@ -2315,7 +2315,7 @@ const zoneHit = (g,o) => g.city ? inCityZone(o) : inZone(o);
 function alertFoe(g){
   let best = null, bd = 170;
   for (const o of units){
-    if (!standing(o) || o.floor !== g.floor || !hostile(g,o) || (o.team === 'player' && !o.wanted) || o.ruin) continue;
+    if (Math.abs(o.x-g.x) > 170 || Math.abs(o.z-g.z) > 170 || !standing(o) || o.floor !== g.floor || !hostile(g,o) || (o.team === 'player' && !o.wanted) || o.ruin) continue;
     if (!(zoneHit(g,o) || (o.team === 'player' && !o.floor && dist(g,o) < 55) || (o.alarm > 0 && (g.city ? nearCity(o,60) : !nearCity(o,60))))) continue;
     const d = dist(g,o); if (d < bd){ bd = d; best = o; }
   }
@@ -3200,8 +3200,8 @@ function rumorFor(ref){
       apply(){ o.rich = nowT()+1; RUM.pings.push({x:o.x,z:o.z,col:'#58e6c1',until:nowT()+1}); log('Boato: veio de '+kind+' rico '+dirTxt(dir)+' (~'+d+' m). Rende mais minério por um dia. Marcado no mapa.', GOOD); }};
   }
   if (r < .75){  // acampamento de saqueadores
-    const cand = CAMPS.filter(c => c.members.some(m => standing(m))).sort((p,q) => dist(p,ref)-dist(q,ref)).slice(0,3);
-    if (!cand.length) return null; const c = pick(cand), n = c.members.filter(m => standing(m)).length, dir = dirName(ref,c), d = Math.round(dist(c,ref));
+    const cand = CAMPS.filter(c => c.dorm || c.members.some(m => standing(m))).sort((p,q) => dist(p,ref)-dist(q,ref)).slice(0,3);
+    if (!cand.length) return null; const c = pick(cand), n = c.dorm ? c.n : c.members.filter(m => standing(m)).length, dir = dirName(ref,c), d = Math.round(dist(c,ref));
     const tt = ['pequeno','médio','grande','muito perigoso'][c.tier] || 'médio';
     return {lines:['Os saqueadores têm acampamento '+dirTxt(dir)+'.','Muitos?','Uns '+n+' homens. É um acampamento '+tt+'.','Não vá sozinho.'],
       apply(){ RUM.pings.push({x:c.x,z:c.z,col:'#e0392a',until:nowT()+1}); log('Boato: acampamento '+tt+' de saqueadores '+dirTxt(dir)+' (~'+d+' m), uns '+n+' homens. Marcado no mapa.', BAD); }};
@@ -3960,6 +3960,13 @@ function tick(dt){
   if ((G.farT -= dt) <= 0){
     G.farT = .5; const fp = squad(); fp.push({x:cam.x, z:cam.z});
     for (const u of units) u.far = u.team !== 'player' && !u.dead && !u.cv && (Math.abs(u.x) > 112 || Math.abs(u.z) > 112) && fp.every(q => Math.hypot(q.x-u.x, q.z-u.z) > 135);
+    if (BIGT){   // mundo grande: acampamentos só existem como gente quando alguém chega perto; ao se afastar, quem estiver inteiro some e volta quando houver motivo
+      let woke = false;
+      for (const c of CAMPS){
+        if (c.dorm){ if (!woke && fp.some(q => Math.hypot(q.x-c.x, q.z-c.z) < 170)){ c.dorm = false; spawnCamp(c); woke = true; } }
+        else if (c.members.length && fp.every(q => Math.hypot(q.x-c.x, q.z-c.z) > 300) && c.members.every(m => units.includes(m) && !m.dead && !m.down && m.jailed == null && !m.carriedBy && !m.cv)){ c.members.forEach(removeUnit); c.members = []; c.dorm = true; }
+      }
+    }
   }
   if (G.gait === 'group') paceTick();
   for (const u of units.slice()){
@@ -4051,6 +4058,7 @@ function tick(dt){
   liveTick(dt);
   if ((SHOPT -= dt) <= 0){ SHOPT = .4; shopTick(); }
   for (const c of CAMPS){
+    if (c.dorm) continue;
     if (c.members.every(m => m.dead || m.down || m.jailed != null || !units.includes(m))){
       c.timer += dt;
       if (c.timer > (c.tier===2?420:180) && !squad().some(u => dist(u,c) < 40)){
@@ -4226,7 +4234,7 @@ function start(data, slot, draft){
   if (data && Array.isArray(data.candidates)) G.candidates = data.candidates.map(c => c && lookFill(c));
   else for (let i=0;i<3;i++) G.candidates[i] = rollRecruit();
   Object.values(PLACES).forEach(q => { q.unit = null; q.fig.g.visible = true; }); Object.values(NPCS).forEach(n => { n.unit = null; n.fig.g.visible = true; });
-  initWps(); syncPatrons(); spawnGuards(); spawnCivils(); spawnCity(); spawnShops(); CAMPS.forEach(spawnCamp); spawnLive();
+  initWps(); syncPatrons(); spawnGuards(); spawnCivils(); spawnCity(); spawnShops(); CAMPS.forEach(c => { if (BIGT){ c.dorm = true; c.members = []; } else spawnCamp(c); }); spawnLive();
   bld('home').label = G.owned ? 'Sua casa' : 'Casa à venda';
   selected.add(squad()[0].id);
   cam.tx = squad()[0].x; cam.tz = squad()[0].z; cam.x = cam.tx; cam.z = cam.tz; cam.follow = false; streamWorld(true);
