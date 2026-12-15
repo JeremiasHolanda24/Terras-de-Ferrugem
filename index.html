@@ -662,6 +662,14 @@ const WSEED = (() => {
   return 1 + Math.floor(Math.random()*900000);
 })();
 try { localStorage.setItem('ferrugem-seed', String(WSEED)); } catch(e){}
+/* Tamanho do mundo: 1 = 660 m (mapas e saves antigos), 2 = 2,5 km, 3 = 5 km. Semente 0 (mapa clássico) fica sempre no 1. */
+const WTIER = [0, 330, 1250, 2500];
+const WSZ = WSEED === 0 ? 1 : (() => {
+  if (BOOT && BOOT.wsz) return BOOT.wsz;
+  try { const v = +localStorage.getItem('ferrugem-wsz'); if (v === 1 || v === 2 || v === 3) return v; } catch(e){}
+  return 1;
+})();
+try { localStorage.setItem('ferrugem-wsz', String(WSZ)); } catch(e){}
 const LEGACY_WORLD = {
   H:250, city:{x:182,z:118}, ph:[1.3,.4,2,4],
   oresIn:[[-56,14,'ferro'],[-60,24,'ferro'],[52,48,'ferro'],[58,42,'ferro'],[70,-20,'cobre'],[75,-27,'cobre'],[-68,-62,'cobre'],[18,-66,'ferro']],
@@ -673,15 +681,15 @@ const LEGACY_WORLD = {
 };
 function genWorld(seed){
   if (!seed) return LEGACY_WORLD;
-  const r = sm32(seed*2654435761 >>> 0), H = 330, R = 34, GATES = [[-49,-2],[49,-2],[0,-49],[0,49]];
+  const r = sm32(seed*2654435761 >>> 0), H = WTIER[WSZ], BIGW = WSZ > 1, FX = Math.pow(H/330, 1.25), R = 34, GATES = [[-49,-2],[49,-2],[0,-49],[0,49]];
   const W = {H, ph:[r()*6.28, r()*6.28, r()*6.28, r()*6.28], oresIn:[], campsIn:[], roads:[], campsFar:[], oresFar:[], ruins:[]};
   const placed = [], lim = H-40;
   const ok = (x,z,rad) => Math.abs(x) < lim && Math.abs(z) < lim && Math.hypot(x,z) > 56+rad*.3 && placed.every(q => Math.hypot(x-q.x,z-q.z) >= q.r+rad);
-  const spot = (r0,r1,rad) => { for (let i=0;i<400;i++){ const a = r()*6.2832, d = r0+r()*(r1-r0), x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (ok(x,z,rad)){ placed.push({x,z,r:rad}); return {x,z}; } } return null; };
+  const spot = (r0,r1,rad) => { for (let i=0;i<400;i++){ const a = r()*6.2832, d = BIGW ? Math.sqrt(r0*r0+r()*(r1*r1-r0*r0)) : r0+r()*(r1-r0), x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (ok(x,z,rad)){ placed.push({x,z,r:rad}); return {x,z}; } } return null; };
   // cidade: longe da vila, num canto sorteado do mapa
   for (let i=0;i<600 && !W.city;i++){ const a = r()*6.2832, d = 225+r()*40, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (Math.abs(x) < H-R-26 && Math.abs(z) < H-R-26){ W.city = {x,z}; placed.push({x,z,r:R+34}); } }
   if (!W.city){ W.city = {x:230,z:150}; placed.push({x:230,z:150,r:R+34}); }
-  for (let i=0;i<6;i++){ const q = spot(130,H-55,34); if (q) W.ruins.push([q.x,q.z]); }
+  for (let i=0, n=Math.round(6*FX); i<n; i++){ const q = spot(130,H-55,34); if (q) W.ruins.push([q.x,q.z]); }
   // miolo: veios de ferro perto (trabalho de quem começa) e cobre mais longe
   const pair = (q,k,list) => { list.push([q.x,q.z,k],[q.x+(r()<.5?-1:1)*(5+r()*3),q.z+(r()<.5?-1:1)*(4+r()*3),k]); };
   for (const [k,a,b] of [['ferro',58,72],['ferro',60,76],['cobre',76,92]]){ const q = spot(a,b,15); if (q) pair(q,k,W.oresIn); }
@@ -692,10 +700,16 @@ function genWorld(seed){
   const seen = []; for (const [x,z] of W.oresIn) if (!seen.some(q => Math.hypot(q[0]-x,q[1]-z) < 14)){ seen.push([x,z]); road(x,z); }
   for (const c of W.campsIn) road(c.x,c.z);
   // veios distantes
-  for (let i=0;i<9;i++){ const q = spot(115,H-48,13), k = r() < .5 ? 'ferro' : 'cobre'; if (q) pair(q,k,W.oresFar); }
+  for (let i=0, n=Math.round(9*FX); i<n; i++){ const q = spot(115,H-48,13), k = r() < .5 ? 'ferro' : 'cobre'; if (q) pair(q,k,W.oresFar); }
   // acampamentos distantes: mais perigosos com a distância; o chefão fica perto da cidade
   { const a0 = Math.atan2(W.city.z,W.city.x), c = {x:W.city.x+Math.round(Math.cos(a0+.6)*66), z:W.city.z+Math.round(Math.sin(a0+.6)*66)}; if (ok(c.x,c.z,16)){ placed.push({x:c.x,z:c.z,r:16}); W.campsFar.push({x:c.x,z:c.z,tier:2,n:4,chief:'Capataz Ferro-Velho'}); } }
-  for (const t of [4,4,5,5,5,3,3,2,2,2,1,1,0,0,2,1]){ const q = spot(t >= 4 ? 120 : t === 3 ? 140 : t === 2 ? 125 : 100, H-42, 22); if (q) W.campsFar.push({x:q.x,z:q.z,tier:t,n:t >= 4 ? 3+(r()<.5?1:0) : 2+((r()*4)|0)}); }
+  const TIERS = [4,4,5,5,5,3,3,2,2,2,1,1,0,0,2,1]; if (BIGW){ TIERS.length = Math.round(16*FX); TIERS.fill(0); }
+  for (let t of TIERS){
+    let q;
+    if (BIGW){ q = spot(100,H-42,22); if (q) t = Math.max(0, Math.min(5, Math.round((Math.hypot(q.x,q.z)-100)/(H-142)*5.4 + (r()-.5)*1.6))); }   // mundo grande: quanto mais longe, mais perigoso
+    else q = spot(t >= 4 ? 120 : t === 3 ? 140 : t === 2 ? 125 : 100, H-42, 22);
+    if (q) W.campsFar.push({x:q.x,z:q.z,tier:t,n:t >= 4 ? 3+(r()<.5?1:0) : 2+((r()*4)|0)});
+  }
   return W;
 }
 const WORLD = genWorld(WSEED);
@@ -726,21 +740,27 @@ const dirTxt = d => (d === 'norte' || d === 'sul' ? 'ao ' : 'a ') + d;
 const dirOf = (x,z) => { const a = Math.atan2(z,x)*180/Math.PI, names = ['leste','sudeste','sul','sudoeste','oeste','noroeste','norte','nordeste']; return names[((Math.round(a/45)%8)+8)%8]; };
 
 const H = WORLD.H, CELL = 1.25, N = Math.round(H*2/CELL);
-const blocked = new Uint8Array(N*N);
+/* Grade de colisão esparsa: só existem os ladrilhos (32×32 células, 40 m) que algo ocupa, então o custo não cresce com o tamanho do mapa. */
+const TN = Math.ceil(N/32), btiles = new Map(), stiles = new Map();
+function bget(i,j){ const t = btiles.get((j>>5)*TN+(i>>5)); return t ? t[((j&31)<<5)+(i&31)] : 0; }
+function bset(i,j,v){ const k = (j>>5)*TN+(i>>5); let t = btiles.get(k); if (!t){ if (!v) return; t = new Uint8Array(1024); btiles.set(k,t); } t[((j&31)<<5)+(i&31)] = v; }
+const sgetK = k => sget(k%N, (k/N)|0), bgetK = k => bget(k%N, (k/N)|0), bsetK = (k,v) => bset(k%N, (k/N)|0, v);
+function sget(i,j){ const t = stiles.get((j>>5)*TN+(i>>5)); return t ? t[((j&31)<<5)+(i&31)] : undefined; }
+function spush(i,j,r){ const k = (j>>5)*TN+(i>>5); let t = stiles.get(k); if (!t) stiles.set(k, t = new Array(1024)); const q = ((j&31)<<5)+(i&31); (t[q] || (t[q] = [])).push(r); }
 const ci = v => clamp(Math.floor((v+H)/CELL), 0, N-1);
 const cw = i => -H + (i+.5)*CELL;
-const free = (x,z) => Math.abs(x) < H-1 && Math.abs(z) < H-1 && !blocked[ci(z)*N+ci(x)];
+const free = (x,z) => Math.abs(x) < H-1 && Math.abs(z) < H-1 && !bget(ci(x),ci(z));
 // sólidos de verdade (sem folga): usados para empurrar os personagens para fora dos objetos
-const RAD = .42, solids = new Array(N*N);
+const RAD = .42;
 function blockRect(x,z,w,d,pad=.35){
   x += TX; z += TZ;
   pad = Math.max(pad, RAD+.08); // folga do corpo; a soma com paredes finas precisa passar de uma célula, senão o caminho vaza pela parede
   const r = {x0:x-w/2, x1:x+w/2, z0:z-d/2, z1:z+d/2};
   for (let j=ci(r.z0-RAD); j<=ci(r.z1+RAD); j++)
-    for (let i=ci(r.x0-RAD); i<=ci(r.x1+RAD); i++) (solids[j*N+i] || (solids[j*N+i] = [])).push(r);
+    for (let i=ci(r.x0-RAD); i<=ci(r.x1+RAD); i++) spush(i,j,r);
   for (let j=ci(z-d/2-pad); j<=ci(z+d/2+pad); j++)
     for (let i=ci(x-w/2-pad); i<=ci(x+w/2+pad); i++)
-      if (Math.abs(cw(i)-x) <= w/2+pad && Math.abs(cw(j)-z) <= d/2+pad) blocked[j*N+i] = 1;
+      if (Math.abs(cw(i)-x) <= w/2+pad && Math.abs(cw(j)-z) <= d/2+pad) bset(i,j,1);
 }
 function nearestFree(x,z){
   if (free(x,z)) return {x,z};
@@ -753,7 +773,7 @@ function nearestFree(x,z){
 // ponto onde o corpo cabe de verdade (sem tocar em nenhum sólido)
 function room1(x,z){
   if (Math.abs(x) >= H-1 || Math.abs(z) >= H-1) return false;
-  const list = solids[ci(z)*N+ci(x)]; if (!list) return true;
+  const list = sget(ci(x),ci(z)); if (!list) return true;
   for (const r of list){
     const dx = x-clamp(x,r.x0,r.x1), dz = z-clamp(z,r.z0,r.z1);
     if (dx*dx+dz*dz < (RAD-.02)*(RAD-.02)) return false;
@@ -765,55 +785,74 @@ function clear(a,b){
   for (let i=1;i<=n;i++){ const t=i/n; if (!room1(a.x+(b.x-a.x)*t, a.z+(b.z-a.z)*t)) return false; }
   return true;
 }
-const gScore = new Float32Array(N*N), came = new Int32Array(N*N), seen = new Uint8Array(N*N);
+// busca de caminho numa janela de no máximo WMAX células em volta da rota; rota mais longa é cortada na borda e continua a cada novo cálculo
+const WMAX = 640, WB = new Uint8Array(WMAX*WMAX), gScore = new Float32Array(WMAX*WMAX), came = new Int32Array(WMAX*WMAX), seen = new Uint32Array(WMAX*WMAX);
+let SSTAMP = 0;
 function findPath(from, to){
   if (!room1(to.x,to.z)) to = nearestFree(to.x, to.z);
   if (clear(from,to)) return [to];
-  let s = ci(from.z)*N+ci(from.x), lead = null;
-  if (blocked[s]){ // quem está numa célula bloqueada (colado numa parede fina) sai primeiro para a célula livre mais próxima do MESMO lado
+  const PAD = 40, SPAN = 240;   // rota longa: planeja só os próximos ~300 m (barato) e refaz a cada segundo
+  const fi = ci(from.x), fj = ci(from.z); let ti = ci(to.x), tj = ci(to.z), cut = false;
+  const far = Math.max(Math.abs(ti-fi), Math.abs(tj-fj));
+  if (far > SPAN){ const k = SPAN/far; to = nearestFree(cw(fi + Math.round((ti-fi)*k)), cw(fj + Math.round((tj-fj)*k))); ti = ci(to.x); tj = ci(to.z); cut = true; }
+  const i0 = Math.max(0, Math.min(fi,ti)-PAD), i1 = Math.min(N-1, Math.max(fi,ti)+PAD), j0 = Math.max(0, Math.min(fj,tj)-PAD), j1 = Math.min(N-1, Math.max(fj,tj)+PAD);
+  const WI = i1-i0+1, WJ = j1-j0+1;
+  WB.fill(0, 0, WI*WJ);
+  for (let tj2 = j0>>5; tj2 <= j1>>5; tj2++) for (let ti2 = i0>>5; ti2 <= i1>>5; ti2++){
+    const t = btiles.get(tj2*TN+ti2); if (!t) continue;
+    const bi = ti2<<5, bj = tj2<<5, ya = Math.max(j0,bj), yb = Math.min(j1,bj+31), xa = Math.max(i0,bi), xb = Math.min(i1,bi+31);
+    for (let y=ya; y<=yb; y++){ const row = (y-bj)<<5, o = (y-j0)*WI-i0; for (let x=xa; x<=xb; x++) WB[o+x] = t[row+x-bi]; }
+  }
+  const wb = (a,b) => WB[(b-j0)*WI+(a-i0)];   // a,b em células do mapa; fora da janela conta como bloqueado
+  const inW = (a,b) => a >= i0 && a <= i1 && b >= j0 && b <= j1;
+  const toL = (a,b) => (b-j0)*WI+(a-i0);
+  let s = toL(fi,fj), lead = null;
+  if (wb(fi,fj)){ // quem está numa célula bloqueada (colado numa parede fina) sai primeiro para a célula livre mais próxima do MESMO lado
     let best = 1e9;
     for (let dz=-2;dz<=2;dz++) for (let dx=-2;dx<=2;dx++){
-      const a = ci(from.x)+dx, b = ci(from.z)+dz; if (a<0||b<0||a>=N||b>=N||blocked[b*N+a]) continue;
+      const a = fi+dx, b = fj+dz; if (!inW(a,b) || wb(a,b)) continue;
       const c = {x:cw(a), z:cw(b)}, d = dist(c,from);
-      if (d < best && clear(from,c)){ best = d; s = b*N+a; lead = c; }
+      if (d < best && clear(from,c)){ best = d; s = toL(a,b); lead = c; }
     }
   }
-  let goal = ci(to.z)*N+ci(to.x), exact = null;
-  if (blocked[goal]){ // alvo cabe no chão mas a célula é apertada: vai até a célula livre mais próxima com vista direta
+  let goal = toL(ti,tj), exact = null;
+  if (wb(ti,tj)){ // alvo cabe no chão mas a célula é apertada: vai até a célula livre mais próxima com vista direta
     let best = 1e9, bi = -1;
     for (let dz=-2;dz<=2;dz++) for (let dx=-2;dx<=2;dx++){
-      const a = ci(to.x)+dx, b = ci(to.z)+dz; if (a<0||b<0||a>=N||b>=N||blocked[b*N+a]) continue;
+      const a = ti+dx, b = tj+dz; if (!inW(a,b) || wb(a,b)) continue;
       const c = {x:cw(a), z:cw(b)}, d = dist(c,to);
-      if (d < best && clear(c,to)){ best = d; bi = b*N+a; }
+      if (d < best && clear(c,to)){ best = d; bi = toL(a,b); }
     }
-    if (bi < 0){ to = nearestFree(to.x,to.z); goal = ci(to.z)*N+ci(to.x); } else { exact = to; goal = bi; }
+    if (bi < 0){ to = nearestFree(to.x,to.z); ti = ci(to.x); tj = ci(to.z); goal = toL(ti,tj); } else { exact = to; goal = bi; }
   }
-  seen.fill(0);
+  const SB = (SSTAMP += 4), OPEN = SB+1, DONE = SB+2;
   const heap = [];
   const push = (n,f) => { heap.push([f,n]); let i=heap.length-1; while(i>0){ const p=(i-1)>>1; if(heap[p][0]<=heap[i][0])break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p; } };
   const pop = () => { const top=heap[0], last=heap.pop(); if(heap.length){ heap[0]=last; let i=0; for(;;){ let l=i*2+1, r=l+1, m=i; if(l<heap.length&&heap[l][0]<heap[m][0])m=l; if(r<heap.length&&heap[r][0]<heap[m][0])m=r; if(m===i)break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m; } } return top[1]; };
-  const h = n => { const dx=Math.abs(n%N-goal%N), dz=Math.abs((n/N|0)-(goal/N|0)); return Math.max(dx,dz)+.414*Math.min(dx,dz); };
-  seen[s]=1; gScore[s]=0; came[s]=-1; push(s,h(s));
-  let expn = 0, capped = false, bestN = s, bestH = h(s);
+  const gx = goal%WI, gz = (goal/WI)|0;
+  const h = n => { const dx=Math.abs(n%WI-gx), dz=Math.abs((n/WI|0)-gz); return Math.max(dx,dz)+.414*Math.min(dx,dz); };
+  seen[s]=OPEN; gScore[s]=0; came[s]=-1; push(s,h(s));
+  let expn = 0, capped = cut, bestN = s, bestH = h(s);
   while (heap.length){
     const n = pop();
     if (n === goal) break;
-    if (seen[n] === 2) continue; seen[n] = 2;
+    if (seen[n] === DONE) continue; seen[n] = DONE;
     const hn = h(n); if (hn < bestH){ bestH = hn; bestN = n; }
     if (++expn > 45000){ capped = true; break; } // mapa grande: rota longa demais vai até o ponto mais próximo
-    const x=n%N, z=n/N|0;
+    const x=n%WI, z=(n/WI)|0;
     for (let dz=-1;dz<=1;dz++) for (let dx=-1;dx<=1;dx++){
       if (!dx && !dz) continue;
-      const a=x+dx, b=z+dz; if (a<0||b<0||a>=N||b>=N) continue;
-      const m=b*N+a; if (blocked[m] || seen[m]===2) continue;
-      if (dx && dz && (blocked[z*N+a] || blocked[b*N+x])) continue;
+      const a=x+dx, b=z+dz; if (a<0||b<0||a>=WI||b>=WJ) continue;
+      const m=b*WI+a; if (WB[m] || seen[m]===DONE) continue;
+      if (dx && dz && (WB[z*WI+a] || WB[b*WI+x])) continue;
       const g = gScore[n] + (dx&&dz?1.414:1);
-      if (!seen[m] || g < gScore[m]){ seen[m]=1; gScore[m]=g; came[m]=n; push(m, g+h(m)); }
+      if (seen[m] <= SB || g < gScore[m]){ seen[m]=OPEN; gScore[m]=g; came[m]=n; push(m, g+h(m)); }
     }
   }
-  if (!seen[goal]){ if (!capped || bestN === s) return []; goal = bestN; exact = null; to = {x:cw(bestN%N), z:cw(bestN/N|0)}; }
+  const W2 = n => ({x:cw(i0 + n%WI), z:cw(j0 + ((n/WI)|0))});
+  if (seen[goal] <= SB){ if (!capped || bestN === s) return []; goal = bestN; exact = null; to = W2(bestN); }
   const raw = [];
-  for (let n=goal; n!==s && n>=0; n=came[n]) raw.push({x:cw(n%N), z:cw(n/N|0)});
+  for (let n=goal; n!==s && n>=0; n=came[n]) raw.push(W2(n));
   raw.reverse(); if (exact) raw.push(exact); else if (raw.length) raw[raw.length-1] = to;
   if (lead) raw.unshift(lead);
   const out = []; let cur = from, i = 0;
@@ -1787,10 +1826,16 @@ WORLD.oresFar.forEach(([x,z,k]) => oreVein(x,z,k));
   bulbMesh.geometry.dispose(); bulbMesh.geometry = bake(LIGHT.bulbs); poolMesh.geometry.dispose(); poolMesh.geometry = poolGeo(LIGHT.pools);
 }
 
-// decoração de cada bloco: rochas, árvores secas, tufos, manchas de areia e marcas de vento
-for (let cz=0; cz<CHN; cz++) for (let cx=0; cx<CHN; cx++){
-  if (cx >= 3 && cx <= CHN-4 && cz >= 3 && cz <= CHN-4) continue; // miolo
-  const r = mulberry(cx*7919 + cz*104729 + 13), x0 = -H+cx*CHS, z0 = -H+cz*CHS, c = getChunk(cx,cz);
+// decoração de cada bloco: rochas, árvores secas, tufos, manchas de areia e marcas de vento.
+// Mundo padrão: tudo de uma vez na partida. Mundo grande: cada bloco é decorado só quando chega perto da câmera (genChunk).
+const BIGT = H > 400; // mundo grande: terreno em pedaços e blocos sob demanda
+function genChunk(c){
+  if (c.gen) return; c.gen = true;
+  const cx = c.cx, cz = c.cz;
+  if (BIGT){ const xa = -H+cx*CHS, za = -H+cz*CHS; if (xa >= -100 && xa+CHS <= 100 && za >= -100 && za+CHS <= 100) return; } // miolo da vila
+  else if (cx >= 3 && cx <= CHN-4 && cz >= 3 && cz <= CHN-4) return; // miolo
+  const keep = SINK; SINK = q => chunkOf(q.x,q.z).parts.push(q);
+  const r = mulberry(cx*7919 + cz*104729 + 13), x0 = -H+cx*CHS, z0 = -H+cz*CHS;
   const spot = (m=2) => { for (let k=0;k<8;k++){ const x = x0+m+r()*(CHS-2*m), z = z0+m+r()*(CHS-2*m); if (!clearAreas.some(a => Math.hypot(x-a.x,z-a.z) < a.r)) return {x,z}; } return null; };
   // relevo novo: o relevo do bloco define a vegetação (alto e rochoso, baixo e com mais mato seco)
   const rv = FNZ ? clamp(reliefN(x0+CHS/2, z0+CHS/2)*.5+.55, 0, 1.2) : .5, nRock = FNZ ? Math.round(3+10*rv) : 9, nTrunk = FNZ ? Math.round(1+5*(1.1-rv)) : 4, nTuft = FNZ ? Math.round(3+9*(1.1-rv)) : 8;
@@ -1807,7 +1852,9 @@ for (let cz=0; cz<CHN; cz++) for (let cx=0; cx<CHN; cx++){
     const px = ax ? (ex>0 ? H-d : -H+d) : x0+a, pz = ax ? z0+a : (ez>0 ? H-d : -H+d);
     put(part(ROCK,0x8f6244,px,sz*.35,pz,sz,sz*.8,sz,0,r()*6)); blockRect(px,pz,sz*1.3,sz*1.3,.1); } };
   if (cx===0) edge(-1,0,true); if (cx===CHN-1) edge(1,0,true); if (cz===0) edge(0,-1,false); if (cz===CHN-1) edge(0,1,false);
+  SINK = keep;
 }
+if (!BIGT) for (let cz=0; cz<CHN; cz++) for (let cx=0; cx<CHN; cx++) genChunk(getChunk(cx,cz));
 SINK = null;
 
 /* ---------- Relevo ---------- */
@@ -1817,15 +1864,15 @@ const hMem = new Map();
 function hAt(x,z){
   const m = Math.max(Math.abs(x),Math.abs(z));
   if (m < 100) return 0;
-  const k = (Math.round(x*2)*1000 + Math.round(z*2)); let h = hMem.get(k); if (h !== undefined) return h;
+  const k = (Math.round(x*2)+10000)*20001 + (Math.round(z*2)+10000); let h = hMem.get(k); if (h !== undefined) return h;
   const P = WORLD.ph, n = FNZ ? reliefN(x,z) : Math.sin(x*.021+P[0])*Math.cos(z*.017+P[1])*.5 + Math.sin((x+z)*.045)*Math.sin((x-z)*.038+P[2])*.3 + Math.sin(x*.09+z*.07)*.1 + Math.sin(x*.012-z*.015+P[3])*.45;
   let f = sstep(100,170,m) * (1 - sstep(H-34,H-6,m));
   for (const a of clearAreas){ if (f <= 0) break; const dx = x-a.x, dz = z-a.z; if (dx*dx+dz*dz < (a.r+36)*(a.r+36)) f = Math.min(f, sstep(a.r+3,a.r+34,Math.hypot(dx,dz))); }
   h = f > 0 ? f * Math.pow(clamp(n*.5+.55,0,1.4),1.4) * 9 : 0;
-  if (hMem.size > 60000) hMem.clear(); hMem.set(k,h); return h;
+  if (hMem.size > 250000) hMem.clear(); hMem.set(k,h); return h;
 }
 const TSEG = Math.round(H*2/4);
-{ // malha do terreno: tons mais claros nos topos e mais escuros nas baixadas, para o relevo aparecer
+if (!BIGT){ // malha do terreno: tons mais claros nos topos e mais escuros nas baixadas, para o relevo aparecer
   const g = new THREE.PlaneGeometry(H*2,H*2,TSEG,TSEG), pa = g.attributes.position.array, n = pa.length/3;
   const col = new Float32Array(n*3), base = new THREE.Color(0xbd8a58), hi = new THREE.Color(0xd7b184), lo = new THREE.Color(0x9a6a43), tmp = new THREE.Color();
   for (let i=0;i<n;i++){
@@ -1848,8 +1895,62 @@ const TSEG = Math.round(H*2/4);
   ground.position.y = -.08; // fora do mapa
 }
 
+
+/* ---------- Terreno em pedaços (mundo grande) ----------
+   Em vez de uma malha única, o chão é feito de pedaços de 100 m criados perto da câmera, com menos detalhe quanto mais longe,
+   e descartados quando ficam para trás. As alturas vêm de hAt(), então pedaços vizinhos sempre se encontram; uma saia vertical esconde frestas entre níveis. */
+const TT = 100, TLOD = [25,12,6], TLOD_D = [160,320], TILES = new Map();
+const TC = {base:new THREE.Color(0xbd8a58), hi:new THREE.Color(0xd7b184), lo:new THREE.Color(0x9a6a43), rock:new THREE.Color(0x8a5f43), dry:new THREE.Color(0xd2ac78), iron:new THREE.Color(0xa8663f), t:new THREE.Color()};
+function tileBuild(tx,tz,lod){
+  const n = TLOD[lod], W = n+1, x0 = -H+tx*TT, z0 = -H+tz*TT, st = TT/n, G2 = n+3;
+  const hh = new Float32Array(G2*G2);   // alturas com uma volta a mais em redor, para as normais
+  for (let j=0;j<G2;j++) for (let i=0;i<G2;i++) hh[j*G2+i] = hAt(x0+(i-1)*st, z0+(j-1)*st);
+  const nv = W*W + 4*W, pos = new Float32Array(nv*3), nor = new Float32Array(nv*3), col = new Float32Array(nv*3), c = TC, t = c.t;
+  const put1 = (vi, x, z, y, nx, ny, nz, r, g, b) => { pos[vi*3] = x; pos[vi*3+1] = y; pos[vi*3+2] = z; nor[vi*3] = nx; nor[vi*3+1] = ny; nor[vi*3+2] = nz; col[vi*3] = r; col[vi*3+1] = g; col[vi*3+2] = b; };
+  for (let j=0;j<W;j++) for (let i=0;i<W;i++){
+    const x = x0+i*st, z = z0+j*st, k = (j+1)*G2+i+1, h = hh[k];
+    let nx = (hh[k-1]-hh[k+1])/(2*st), nz = (hh[k-G2]-hh[k+G2])/(2*st); const il = 1/Math.hypot(nx,1,nz); nx *= il; nz *= il; const ny = il;
+    t.copy(c.base).lerp(h > 3 ? c.hi : c.lo, Math.min(1, Math.abs(h-3)/(h > 3 ? 8 : 5)) * (h > 3 ? .55 : .35));
+    const cell = FNZ.soil.GetNoise(x,z), tn = FNZ.tone.GetNoise(x,z), steep = clamp((.95-ny)*6, 0, 1);
+    t.lerp(cell > .25 ? c.dry : c.iron, Math.abs(cell)*.22*(.6+tn*.5)).lerp(c.rock, steep*.55);
+    const q = 1 + tn*.07; put1(j*W+i, x, z, h, nx, ny, nz, t.r*q, t.g*q, t.b*q);
+  }
+  const idx = []; let vi = W*W;
+  for (let j=0;j<n;j++) for (let i=0;i<n;i++){ const a = j*W+i, b = a+1, d = a+W, e = d+1; idx.push(a,d,b, b,d,e); }
+  const skirt = (ids) => { const s0 = vi; for (const id of ids){ put1(vi++, pos[id*3], pos[id*3+2], pos[id*3+1]-4, nor[id*3], nor[id*3+1], nor[id*3+2], col[id*3], col[id*3+1], col[id*3+2]); }
+    for (let m=0;m<ids.length-1;m++){ const a = ids[m], b = ids[m+1], a2 = s0+m, b2 = s0+m+1; idx.push(a,a2,b, b,a2,b2, a,b,a2, b,b2,a2); } };
+  const e1 = [], e2 = [], e3 = [], e4 = [];
+  for (let m=0;m<W;m++){ e1.push(m); e2.push((W-1)*W+m); e3.push(m*W); e4.push(m*W+W-1); }
+  skirt(e1); skirt(e2); skirt(e3); skirt(e4);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setAttribute('normal', new THREE.BufferAttribute(nor,3)); g.setAttribute('color', new THREE.BufferAttribute(col,3));
+  g.setIndex(idx); asGround(g);
+  const m = new THREE.Mesh(g, world); m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; scene.add(m);
+  return {m, lod};
+}
+function tileStream(all){
+  if (!BIGT) return;
+  ground.position.set(cam.x, -.08, cam.z);
+  const reach = Math.max(VIEWR+HORR, 220)+60, nt = Math.round(H*2/TT);
+  const t0x = clamp(Math.floor((cam.x-reach+H)/TT),0,nt-1), t1x = clamp(Math.floor((cam.x+reach+H)/TT),0,nt-1), t0z = clamp(Math.floor((cam.z-reach+H)/TT),0,nt-1), t1z = clamp(Math.floor((cam.z+reach+H)/TT),0,nt-1);
+  const want = [];
+  for (let tz=t0z;tz<=t1z;tz++) for (let tx=t0x;tx<=t1x;tx++){
+    const d = Math.hypot(-H+(tx+.5)*TT-cam.x, -H+(tz+.5)*TT-cam.z) - TT*.5; if (d > reach) continue; want.push({tx,tz,d,k:tz*nt+tx});
+  }
+  want.sort((a,b) => a.d-b.d);
+  let budget = all ? 999 : 1; const seen = new Set();
+  for (const w of want){
+    seen.add(w.k); const cur = TILES.get(w.k); let lod = 0; while (lod < 2 && w.d > TLOD_D[lod]) lod++;
+    if (cur && (cur.lod === lod || (cur.lod < lod && w.d < TLOD_D[cur.lod]+40))) continue;
+    if (budget <= 0) continue; budget--;
+    if (cur){ scene.remove(cur.m); cur.m.geometry.dispose(); }
+    TILES.set(w.k, tileBuild(w.tx,w.tz,lod));
+  }
+  for (const [k,t] of TILES) if (!seen.has(k)){ scene.remove(t.m); t.m.geometry.dispose(); TILES.delete(k); }
+}
+
 function loadChunk(c){
-  if (c.on) return; c.on = true;
+  if (c.on) return; c.on = true; genChunk(c); ACTIVE.add(c);
   for (const L of [c.parts, c.flats]) for (const p of L) if (!p.hd){ p.hd = 1; const h = hAt(p.x,p.z); if (h){ p.y += h + (L === c.flats ? .1 : 0); p.gh = h; } }
   const mk = (list,cast) => { const m = new THREE.Mesh(bake(list), world); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; };
   if (c.parts.length) c.mesh = mk(c.parts,false); // o mundo aberto não projeta sombra: poupa a passada de sombras
@@ -1864,7 +1965,7 @@ function unloadChunk(c){
 /* ---------- Horizonte distante: além dos blocos carregados, só as peças grandes (casas, ruínas, rochas), fundidas numa malha por bloco, sem sombra ---------- */
 let VIEWR = 160, HORR = 0, LODN = 0;
 function lodBuild(c){
-  c.lodDone = true; const l = [];
+  c.lodDone = true; genChunk(c); ACTIVE.add(c); const l = [];
   for (const p of c.parts){
     const g = p.geo; if (!g.boundingSphere) g.computeBoundingSphere();
     const r = g.boundingSphere.radius*Math.max(p.sx,p.sy,p.sz); if (r < 1.5) continue;
@@ -1876,23 +1977,31 @@ function lodBuild(c){
 }
 function lodFree(c){ if (!c.lod) return; scene.remove(c.lod); c.lod.geometry.dispose(); c.lod = null; c.lodDone = false; LODN--; }
 let streamN = 0;
+let STAMP = 0; const ACTIVE = new Set(); // blocos com malha ou horizonte na cena
 function streamWorld(all){
   if (!all && (++streamN & 3)) return;
   // placas só existem na cena quando a câmera está perto
   for (const g of SIGNS) g.mesh.visible = g.b.level > 0 && Math.hypot(cam.px-g.x, cam.py, cam.pz-g.z) < 80; // com a parede aberta (visão do térreo) a placa sai junto
-  const R = VIEWR, list = [...CHUNKS.values()];
-  for (const c of list) c.d = Math.hypot(c.x-cam.x, c.z-cam.z) - CHS*.71;
+  tileStream(all); const stamp = ++STAMP;
+  const R = VIEWR, reach = R + (HORR > 0 ? HORR+25 : 0) + CHS, list = [];
+  const x0 = cIdx(cam.x-reach), x1 = cIdx(cam.x+reach), z0 = cIdx(cam.z-reach), z1 = cIdx(cam.z+reach);
+  for (let cz=z0; cz<=z1; cz++) for (let cx=x0; cx<=x1; cx++){ const c = getChunk(cx,cz); c.d = Math.hypot(c.x-cam.x, c.z-cam.z) - CHS*.71; c.st = stamp; if (c.d < reach) list.push(c); }
   list.sort((a,b) => a.d - b.d);
-  let budget = all ? 999 : 1, n = 0;
+  const cap = Q.view > 1 ? 60 : 40; let budget = all ? 999 : 1, n = 0;
   for (const c of list){
-    if (c.d < R && n < (Q.view > 1 ? 60 : 40)){ n++; if (!c.on && budget > 0){ loadChunk(c); budget--; } }
-    else if (c.on && (c.d > R+30 || n >= (Q.view > 1 ? 60 : 40))) unloadChunk(c);
+    if (c.d < R && n < cap){ n++; if (!c.on && budget > 0){ loadChunk(c); budget--; } }
+    else if (c.on && (c.d > R+30 || n >= cap)) unloadChunk(c);
   }
   let lb = all ? 999 : 1;
   for (const c of list){
     const want = HORR > 0 && !c.on && c.d < R + HORR + 25;
     if (want){ if (!c.lodDone && lb > 0){ lodBuild(c); lb--; } if (c.lod) c.lod.visible = true; }
     else if (c.lod){ c.lod.visible = false; if (HORR === 0 || c.d > R + HORR + 140) lodFree(c); }
+  }
+  // blocos que saíram da janela perto da câmera
+  for (const c of ACTIVE){
+    if (c.st !== stamp || c.d >= reach){ c.d = Math.hypot(c.x-cam.x, c.z-cam.z) - CHS*.71; if (c.on) unloadChunk(c); if (c.lod) lodFree(c); }
+    if (!c.on && !c.lod) ACTIVE.delete(c);
   }
 }
 bakeScenery();
@@ -2318,16 +2427,16 @@ function spawnShops(){
 // porta trancada de verdade: à noite as células da soleira ficam bloqueadas para todo mundo (jogador e NPCs)
 function shopDoorCells(b){
   const c = bw(b,0,b.d/2), out = [];
-  for (let j = ci(c.z-.7); j <= ci(c.z+.7); j++) for (let i = ci(c.x-1.6); i <= ci(c.x+1.6); i++) if (!blocked[j*N+i]) out.push(j*N+i);
+  for (let j = ci(c.z-.7); j <= ci(c.z+.7); j++) for (let i = ci(c.x-1.6); i <= ci(c.x+1.6); i++) if (!bget(i,j)) out.push(j*N+i);
   return out;
 }
 function setDoor(S,on){
   if (!S.dcells){ S.dcells = shopDoorCells(S.b); const c = bw(S.b,0,S.b.d/2); S.drect = {x0:c.x-1.6, x1:c.x+1.6, z0:c.z-.25, z1:c.z+.25}; }
-  for (const k of S.dcells) blocked[k] = on ? 1 : 0;
+  for (const k of S.dcells) bsetK(k, on ? 1 : 0);
   const r = S.drect;   // porta fechada também é um sólido: ninguém atravessa em linha reta
   for (let j = ci(r.z0-RAD); j <= ci(r.z1+RAD); j++) for (let i = ci(r.x0-RAD); i <= ci(r.x1+RAD); i++){
-    const k = j*N+i, l = solids[k];
-    if (on){ if (!l) solids[k] = [r]; else if (!l.includes(r)) l.push(r); } else if (l){ const x = l.indexOf(r); if (x >= 0) l.splice(x,1); }
+    const l = sget(i,j);
+    if (on){ if (!l) spush(i,j,r); else if (!l.includes(r)) l.push(r); } else if (l){ const x = l.indexOf(r); if (x >= 0) l.splice(x,1); }
   }
   S.shut = on;
 }
@@ -2782,7 +2891,7 @@ function walk(u, target, stop, dt){
 }
 function pushOut(u){
   for (let pass=0; pass<2; pass++){
-    const list = solids[ci(u.z)*N+ci(u.x)]; if (!list) return;
+    const list = sget(ci(u.x),ci(u.z)); if (!list) return;
     let moved = false;
     for (const r of list){
       const cx = clamp(u.x, r.x0, r.x1), cz = clamp(u.z, r.z0, r.z1);
@@ -3959,7 +4068,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {terv:TERV, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -4013,7 +4122,8 @@ function parseLook(t){
   }
   return o;
 }
-function newDraft(){ return Object.assign({story:'sozinho', name:pick(NAMES), seed:String(!worldUsed && WSEED ? WSEED : 1 + Math.floor(Math.random()*900000))}, randomLook(), {acc:0, build:1, height:1, hair:1, beard:0}, NEUTRAL_LOOK); }
+const DEFAULT_WSZ = 1;
+function newDraft(){ return Object.assign({wsz:DEFAULT_WSZ, story:'sozinho', name:pick(NAMES), seed:String(!worldUsed && WSEED ? WSEED : 1 + Math.floor(Math.random()*900000))}, randomLook(), {acc:0, build:1, height:1, hair:1, beard:0}, NEUTRAL_LOOK); }
 // roupa e equipamento com que o personagem da história aparece (usado na prévia e no jogo)
 function draftUnit(d){
   const eu = d.edit != null && byId(d.edit);
@@ -4033,10 +4143,10 @@ function newSquad(d){
   }
 }
 
-const REBOOT = (seed, act, msg, terv) => {
+const REBOOT = (seed, act, msg, terv, wsz) => {
   const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;z-index:99;background:#120d09;color:#d9b88a;display:grid;place-items:center;font:600 18px var(--display,sans-serif);letter-spacing:.2em;text-transform:uppercase'; v.textContent = msg || 'Gerando o mundo…'; document.body.appendChild(v);
-  try { sessionStorage.setItem('ferrugem-boot', JSON.stringify({seed, act, terv:terv || TERV})); } catch(e){}
-  try { localStorage.setItem('ferrugem-seed', String(seed)); localStorage.setItem('ferrugem-terv', String(terv || TERV)); } catch(e){}
+  try { sessionStorage.setItem('ferrugem-boot', JSON.stringify({seed, act, terv:terv || TERV, wsz:wsz || WSZ})); } catch(e){}
+  try { localStorage.setItem('ferrugem-seed', String(seed)); localStorage.setItem('ferrugem-terv', String(terv || TERV)); localStorage.setItem('ferrugem-wsz', String(wsz || WSZ)); } catch(e){}
   setTimeout(() => {
     // em tela cheia, recarregar a página sai dela: o jogo novo sobe num quadro interno e a tela cheia continua
     if (!INNER && document.fullscreenElement){
@@ -4056,11 +4166,12 @@ let worldUsed = false;
 function start(data, slot, draft){
   // o mundo é montado ao abrir a página, a partir da semente: jogo novo sorteia outra, jogo salvo volta à sua
   const dtv = data && ((data.seed || 0) === 0 ? 1 : (data.terv || 1));   // saves antigos não têm versão de relevo: ficam com o relevo de senos
-  if (data && ((data.seed || 0) !== WSEED || dtv !== TERV)) return REBOOT(data.seed || 0, {kind:'load', slot}, 'Carregando o mundo…', dtv);
+  const dws = data && ((data.seed || 0) === 0 ? 1 : (data.wsz || 1));
+  if (data && ((data.seed || 0) !== WSEED || dtv !== TERV || dws !== WSZ)) return REBOOT(data.seed || 0, {kind:'load', slot}, 'Carregando o mundo…', dtv, dws);
   if (!data){
     const want = draft && draft.seed != null ? seedNum(draft.seed) : ((BOOT && BOOT.keep) || (WSEED !== 0 && !worldUsed)) ? WSEED : 1 + Math.floor(Math.random()*900000);
-    const wtv = want === 0 ? 1 : 2;
-    if (worldUsed || want !== WSEED || wtv !== TERV) return REBOOT(want, {kind:'begin', slot, draft}, undefined, wtv);
+    const wtv = want === 0 ? 1 : 2, wws = want === 0 ? 1 : ((draft && draft.wsz) || 1);
+    if (worldUsed || want !== WSEED || wtv !== TERV || wws !== WSZ) return REBOOT(want, {kind:'begin', slot, draft}, undefined, wtv, wws);
   }
   worldUsed = true;
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = ''; BP.open = false; cancelBuild(); paintBuildBar(); clearBuilt(); G.furnGone = data && Array.isArray(data.furnGone) ? data.furnGone.slice() : []; spawnOrigFurn(); BEDS.forEach(k => { k.gone = false; if (k.grp) k.grp.visible = true; });
@@ -4440,6 +4551,8 @@ function draw(){
             <button data-a="rndseed" style="padding:0 22px;white-space:nowrap">🎲 Aleatória</button>
           </div>
           <p class="tale" id="seedinfo" style="margin:0">${seedInfo(d.seed)}</p>
+          <div style="font-weight:700;font-size:15px">Tamanho do mundo</div>
+          ${n === 0 ? '<p class="tale" style="margin:0">O mapa clássico tem só um tamanho (660 m de lado).</p>' : seg([[1,'Padrão · 0,7 km'],[2,'Grande · 2,5 km'],[3,'Enorme · 5 km']], d.wsz || 1, 'wsz-') + '<p class="tale" id="wszinfo" style="margin:0">'+['','O mapa de sempre: tudo perto.','Cerca de 14 vezes a área: dá para andar bastante e achar muita coisa.','Cerca de 57 vezes a área: viagens longas, com muito deserto no caminho.'][d.wsz || 1]+'</p>'}
           <p style="margin:0;opacity:.7;font-size:13px;line-height:1.4">Digite um número ou uma palavra. A mesma semente sempre gera o mesmo mapa. Use 0 para o mapa clássico.</p>
         </div>`
       + '<div class="cfoot"><button data-a="seed-back">Voltar</button><button class="primary" data-a="seed-save">Continuar</button></div>', 'menu creator');
@@ -4699,6 +4812,7 @@ const onAct = e=>{
   if (a === 'cancel-new') return leaveNew();
   if (a.startsWith('st-')){ ui.draft.story = a.slice(3); return draw(); }
   if (a === 'story-next' || a === 'edit'){ ui.view = 'creator'; draw(); $('card').scrollTop = 0; return; }
+  if (a.startsWith('wsz-')){ ui.draft.wsz = +a.slice(4); return draw(); }
   if (a === 'rndseed'){ ui.draft.seed = String(1 + Math.floor(Math.random()*900000)); return draw(); }
   if (a === 'seed-back2'){ ui.view = 'seed'; draw(); $('card').scrollTop = 0; return; }
   if (a === 'seed-back'){ ui.view = 'creator'; draw(); $('card').scrollTop = 0; return; }
@@ -5022,7 +5136,7 @@ const footOf = (kind,face) => { let [w,d] = FOOT[kind] || [.8,.8]; if (Math.roun
 const overlap = (x0,x1,z0,z1,r,e=.03) => x0 < r.x1-e && r.x0 < x1-e && z0 < r.z1-e && r.z0 < z1-e;
 function hitsSolid(x,z,w,d){   // a pegada do objeto contra os sólidos de verdade: pode encostar, não pode entrar
   const x0 = x-w/2, x1 = x+w/2, z0 = z-d/2, z1 = z+d/2;
-  for (let j=ci(z0); j<=ci(z1); j++) for (let i=ci(x0); i<=ci(x1); i++){ const l = solids[j*N+i]; if (l) for (const r of l) if (overlap(x0,x1,z0,z1,r)) return true; }
+  for (let j=ci(z0); j<=ci(z1); j++) for (let i=ci(x0); i<=ci(x1); i++){ const l = sget(i,j); if (l) for (const r of l) if (overlap(x0,x1,z0,z1,r)) return true; }
   return false;
 }
 const gapOf = (a,b) => a === 'cadeira' || b === 'cadeira' ? (a === 'mesa' || b === 'mesa' ? 1.0 : .9) : 1.7;   // cadeira pode ficar junto da mesa
@@ -5052,12 +5166,12 @@ function whyNot(x,z,floor,kind,face){
 // mesa: sólido na grade de caminhos; cadeira: lugar para sentar
 function blockTracked(x,z,w,d,pad){
   pad = Math.max(pad, RAD+.08); const r = {x0:x-w/2, x1:x+w/2, z0:z-d/2, z1:z+d/2}, cs = [], cb = [];
-  for (let j=ci(r.z0-RAD); j<=ci(r.z1+RAD); j++) for (let i=ci(r.x0-RAD); i<=ci(r.x1+RAD); i++){ const k = j*N+i; (solids[k] || (solids[k] = [])).push(r); cs.push(k); }
+  for (let j=ci(r.z0-RAD); j<=ci(r.z1+RAD); j++) for (let i=ci(r.x0-RAD); i<=ci(r.x1+RAD); i++){ spush(i,j,r); cs.push(j*N+i); }
   for (let j=ci(z-d/2-pad); j<=ci(z+d/2+pad); j++) for (let i=ci(x-w/2-pad); i<=ci(x+w/2+pad); i++){ const k = j*N+i;
-    if (Math.abs(cw(i)-x) <= w/2+pad && Math.abs(cw(j)-z) <= d/2+pad && !blocked[k]){ blocked[k] = 1; cb.push(k); } }
+    if (Math.abs(cw(i)-x) <= w/2+pad && Math.abs(cw(j)-z) <= d/2+pad && !bget(i,j)){ bset(i,j,1); cb.push(k); } }
   return {r, cs, cb};
 }
-function unblockTracked(t){ for (const k of t.cs){ const l = solids[k], i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) blocked[k] = 0; }
+function unblockTracked(t){ for (const k of t.cs){ const l = sgetK(k), i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) bsetK(k, 0); }
 const BLOCK = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9]};
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
@@ -5843,16 +5957,21 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   g.fillStyle = '#4b3424'; for (const sg of [-1,1]) for (const t of [-1,1]){ g.fillRect(X(t*4.8)-3,X(sg*WR)-3,6,6); g.fillRect(X(sg*WR)-3,X(GZ+t*4.8)-3,6,6); }
   g.fillStyle = 'rgba(40,24,14,.8)'; g.font = '700 10px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText('VILA',X(0),X(-WR-2.6));
   // veios e acampamentos
-  ores.filter(o => !o.city).forEach(o => { const x = X(o.x), y = X(o.z); g.fillStyle = o.kind==='ferro'?'#e3e8ea':'#58e6c1'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-6); g.lineTo(x+5,y); g.lineTo(x,y+6); g.lineTo(x-5,y); g.closePath(); g.fill(); g.stroke(); });
-  LANDMARKS.filter(l => !l.hidden).forEach(l => { const x = X(l.x), y = X(l.z); g.fillStyle = '#d9c9a6'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.4; g.fillRect(x-4,y-4,8,8); g.strokeRect(x-4,y-4,8,8); });
-  CAMPS.forEach(c => { const x = X(c.x), y = X(c.z); g.fillStyle = c.tier>=3?'#8a2b7a':c.tier===2?'#a2231a':'#c8442b'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-7); g.lineTo(x+6.5,y+5); g.lineTo(x-6.5,y+5); g.closePath(); g.fill(); g.stroke(); });
+  if (!BIGT) poiDraw(g,X,() => true);
   const vg = g.createRadialGradient(150,150,120,150,150,215); vg.addColorStop(0,'rgba(30,18,10,0)'); vg.addColorStop(1,'rgba(30,18,10,.5)'); g.fillStyle = vg; g.fillRect(0,0,300,300);
   g.strokeStyle = 'rgba(20,12,6,.8)'; g.lineWidth = 3; g.strokeRect(1.5,1.5,297,297);
 })();
+function poiDraw(g,X,ok){
+  ores.filter(o => !o.city && ok(o)).forEach(o => { const x = X(o.x), y = X(o.z); g.fillStyle = o.kind==='ferro'?'#e3e8ea':'#58e6c1'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-6); g.lineTo(x+5,y); g.lineTo(x,y+6); g.lineTo(x-5,y); g.closePath(); g.fill(); g.stroke(); });
+  LANDMARKS.filter(l => !l.hidden && ok(l)).forEach(l => { const x = X(l.x), y = X(l.z); g.fillStyle = '#d9c9a6'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.4; g.fillRect(x-4,y-4,8,8); g.strokeRect(x-4,y-4,8,8); });
+  CAMPS.filter(ok).forEach(c => { const x = X(c.x), y = X(c.z); g.fillStyle = c.tier>=3?'#8a2b7a':c.tier===2?'#a2231a':'#c8442b'; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x,y-7); g.lineTo(x+6.5,y+5); g.lineTo(x-6.5,y+5); g.closePath(); g.fill(); g.stroke(); });
+}
 const VILL_LABEL_Z = -46;
 function drawMap(){
   const k = 300/(H*2), X = v => (v+H)*k;
   mc.drawImage(mapBase,0,0);
+  const sq0 = BIGT ? squad() : null, nearSq = (o,r) => sq0.some(u => Math.abs(u.x-o.x) < r && Math.abs(u.z-o.z) < r);
+  if (BIGT) poiDraw(mc,X,o => nearSq(o,650));   // mundo grande: só aparece o que está perto de alguém do grupo
   const dot = (o,r,c,line) => { mc.fillStyle = c; mc.beginPath(); mc.arc(X(o.x),X(o.z),r,0,6.283); mc.fill(); if (line){ mc.strokeStyle = line; mc.lineWidth = 1.6; mc.stroke(); } };
   if (G.cityKnown){ // a cidade só aparece depois de descoberta
     const x = X(CITY.x), y = X(CITY.z), q = CITY.R*k;
@@ -5863,8 +5982,8 @@ function drawMap(){
   }
   mc.font = '700 15px Rajdhani, sans-serif'; mc.textAlign = 'center'; mc.lineWidth = 3.5; mc.strokeStyle = 'rgba(244,228,196,.9)'; mc.strokeText('AREIABERTA',X(0),X(VILL_LABEL_Z)); mc.fillStyle = '#2a1a0e'; mc.fillText('AREIABERTA',X(0),X(VILL_LABEL_Z));
   for (let i = RUM.pings.length-1; i >= 0; i--){ const q = RUM.pings[i]; if (q.until < G.day+G.time){ RUM.pings.splice(i,1); continue; } mc.strokeStyle = q.col; mc.lineWidth = 2.5; mc.beginPath(); mc.arc(X(q.x),X(q.z),11+3*Math.sin(performance.now()/260),0,6.283); mc.stroke(); }
-  crates.forEach(o => { if (!o.open) dot(o,4.5,'#ffd27a','#3b2a12'); });
-  units.forEach(u => { if (standing(u) && u.team!=='guard' && u.team!=='civil') dot(u, u.team==='player'?5.5:3.8, u.team==='player'?'#ffffff':u.team==='beast'?'#b04fa0':'#e0392a', u.team==='player'?'#1d140c':'#2a0c08'); });
+  crates.forEach(o => { if (!o.open && (!BIGT || nearSq(o,330))) dot(o,4.5,'#ffd27a','#3b2a12'); });
+  units.forEach(u => { if (standing(u) && u.team!=='guard' && u.team!=='civil' && (!BIGT || u.team==='player' || nearSq(u,330))) dot(u, u.team==='player'?5.5:3.8, u.team==='player'?'#ffffff':u.team==='beast'?'#b04fa0':'#e0392a', u.team==='player'?'#1d140c':'#2a0c08'); });
   mc.save(); mc.translate(X(cam.x),X(cam.z)); mc.rotate(-cam.yaw);
   const w = cam.d*.55*k; mc.beginPath(); mc.moveTo(-w,-w*.8); mc.lineTo(w,-w*.8); mc.lineTo(w*.55,w*.6); mc.lineTo(-w*.55,w*.6); mc.closePath();
   mc.fillStyle = 'rgba(255,255,255,.14)'; mc.fill(); mc.strokeStyle = '#fff'; mc.lineWidth = 2; mc.stroke(); mc.restore();
