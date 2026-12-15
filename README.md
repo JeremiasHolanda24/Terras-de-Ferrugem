@@ -128,3 +128,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V169: horizonte distante (estilo Distant Horizons): além dos blocos carregados, casas, ruínas e rochas grandes aparecem simplificadas, numa malha por bloco sem sombra; só liga em qualidade média ou alta, com opção em Configurações > Tela
 - V170: abas e janelas no estilo da tela inicial (títulos em degradê de cobre, filete que se apaga, abas sublinhadas em letras espaçadas, botões do menu em texto espaçado, caixas com barra lateral)
 - V171: ao sair para a tela inicial, o esquadrão e os civis somem da cena (ninguém fica andando parado); só a guarda volta
+- V172: relevo novo com FastNoiseLite (MIT): dunas alongadas e cristas com deformação, encostas mais escuras, manchas de solo e rochas/mato por região; saves antigos e a semente 0 mantêm o relevo de senos (campo terv no save)
