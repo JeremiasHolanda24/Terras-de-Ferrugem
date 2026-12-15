@@ -1620,6 +1620,7 @@ for (const key of SIGNED) makeSign(key);
 // Fora do miolo (±100 m, vila e arredores) o mapa é gerado por blocos de 50 m com semente fixa.
 // O layout e as colisões de todos os blocos existem sempre (barato: só números); a malha 3D de cada
 // bloco só é criada quando ele chega perto da câmera e é descartada quando se afasta.
+const BM = {on:false, tb:0, gc:0, cl:0, lb:0, tile:0};   // contadores do teste de desempenho
 const CHS = 50, CHN = Math.round(H*2/CHS), CHUNKS = new Map();
 const cIdx = v => clamp(Math.floor((v+H)/CHS), 0, CHN-1);
 function getChunk(cx,cz){
@@ -1830,7 +1831,7 @@ WORLD.oresFar.forEach(([x,z,k]) => oreVein(x,z,k));
 // Mundo padrão: tudo de uma vez na partida. Mundo grande: cada bloco é decorado só quando chega perto da câmera (genChunk).
 const BIGT = H > 400; // mundo grande: terreno em pedaços e blocos sob demanda
 function genChunk(c){
-  if (c.gen) return; c.gen = true;
+  if (c.gen) return; c.gen = true; BM.gc++;
   const cx = c.cx, cz = c.cz;
   if (BIGT){ const xa = -H+cx*CHS, za = -H+cz*CHS; if (xa >= -100 && xa+CHS <= 100 && za >= -100 && za+CHS <= 100) return; } // miolo da vila
   else if (cx >= 3 && cx <= CHN-4 && cz >= 3 && cz <= CHN-4) return; // miolo
@@ -1902,6 +1903,7 @@ if (!BIGT){ // malha do terreno: tons mais claros nos topos e mais escuros nas b
 const TT = 100, TLOD = [25,12,6], TLOD_D = [160,320], TILES = new Map();
 const TC = {base:new THREE.Color(0xbd8a58), hi:new THREE.Color(0xd7b184), lo:new THREE.Color(0x9a6a43), rock:new THREE.Color(0x8a5f43), dry:new THREE.Color(0xd2ac78), iron:new THREE.Color(0xa8663f), t:new THREE.Color()};
 function tileBuild(tx,tz,lod){
+  BM.tb++;
   const n = TLOD[lod], W = n+1, x0 = -H+tx*TT, z0 = -H+tz*TT, st = TT/n, G2 = n+3;
   const hh = new Float32Array(G2*G2);   // alturas com uma volta a mais em redor, para as normais
   for (let j=0;j<G2;j++) for (let i=0;i<G2;i++) hh[j*G2+i] = hAt(x0+(i-1)*st, z0+(j-1)*st);
@@ -1950,7 +1952,7 @@ function tileStream(all){
 }
 
 function loadChunk(c){
-  if (c.on) return; c.on = true; genChunk(c); ACTIVE.add(c);
+  if (c.on) return; c.on = true; BM.cl++; genChunk(c); ACTIVE.add(c);
   for (const L of [c.parts, c.flats]) for (const p of L) if (!p.hd){ p.hd = 1; const h = hAt(p.x,p.z); if (h){ p.y += h + (L === c.flats ? .1 : 0); p.gh = h; } }
   const mk = (list,cast) => { const m = new THREE.Mesh(bake(list), world); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; };
   if (c.parts.length) c.mesh = mk(c.parts,false); // o mundo aberto não projeta sombra: poupa a passada de sombras
@@ -1965,7 +1967,7 @@ function unloadChunk(c){
 /* ---------- Horizonte distante: além dos blocos carregados, só as peças grandes (casas, ruínas, rochas), fundidas numa malha por bloco, sem sombra ---------- */
 let VIEWR = 160, HORR = 0, LODN = 0;
 function lodBuild(c){
-  c.lodDone = true; genChunk(c); ACTIVE.add(c); const l = [];
+  c.lodDone = true; BM.lb++; genChunk(c); ACTIVE.add(c); const l = [];
   for (const p of c.parts){
     const g = p.geo; if (!g.boundingSphere) g.computeBoundingSphere();
     const r = g.boundingSphere.radius*Math.max(p.sx,p.sy,p.sz); if (r < 1.5) continue;
@@ -1982,7 +1984,7 @@ function streamWorld(all){
   if (!all && (++streamN & 3)) return;
   // placas só existem na cena quando a câmera está perto
   for (const g of SIGNS) g.mesh.visible = g.b.level > 0 && Math.hypot(cam.px-g.x, cam.py, cam.pz-g.z) < 80; // com a parede aberta (visão do térreo) a placa sai junto
-  tileStream(all); const stamp = ++STAMP;
+  const q0 = BM.on ? performance.now() : 0; tileStream(all); if (BM.on) BM.tile += performance.now()-q0; const stamp = ++STAMP;
   const R = VIEWR, reach = R + (HORR > 0 ? HORR+25 : 0) + CHS, list = [];
   const x0 = cIdx(cam.x-reach), x1 = cIdx(cam.x+reach), z0 = cIdx(cam.z-reach), z1 = cIdx(cam.z+reach);
   for (let cz=z0; cz<=z1; cz++) for (let cx=x0; cx<=x1; cx++){ const c = getChunk(cx,cz); c.d = Math.hypot(c.x-cam.x, c.z-cam.z) - CHS*.71; c.st = stamp; if (c.d < reach) list.push(c); }
@@ -4494,7 +4496,8 @@ function draw(){
         + row('Limite de FPS', 'Menos quadros gastam menos bateria', seg([[0,'Livre'],[60,'60'],[30,'30']], Q.cap, 'cap-'))
         + row('Contador de FPS', '', seg([['1','Mostrar'],['0','Esconder']], Q.fps ? '1' : '0', 'fps-'))
         + row('Tremor de câmera', 'Nos golpes fortes', seg([['1','Ligado'],['0','Desligado']], Q.shake ? '1' : '0', 'shk-'))
-        + row('Horizonte distante', 'Construções e rochas ao longe, simplificadas', seg([['1','Ligado'],['0','Desligado']], Q.hor ? '1' : '0', 'hor-'));
+        + row('Horizonte distante', 'Construções e rochas ao longe, simplificadas', seg([['1','Ligado'],['0','Desligado']], Q.hor ? '1' : '0', 'hor-'))
+        + row('Teste de desempenho', G.running ? 'Leva uns 17 s e gera um relatório para copiar' : 'Entre num jogo para testar', G.running ? '<button data-a="bench">Rodar</button>' : '');
     } else {
       body = row('Distância de visão', 'Quanto do mapa é desenhado', seg([[.7,'Curta'],[1,'Média'],[1.3,'Longa']], Q.view, 'set-view-'))
         + row('Outros nomes', 'Camas, moradores, escadas e objetos. Os do seu grupo sempre aparecem.', seg([['1','Mostrar'],['0','Esconder']], Q.labels ? '1' : '0', 'names-'))
@@ -4541,6 +4544,10 @@ function draw(){
       + row('Código do visual', 'Copie para compartilhar ou cole o de outra pessoa', `<div class="namebox"><input id="lcode" type="text" autocomplete="off" aria-label="Código do visual" value="${lookCode(d)}"><button data-a="lcopy">Copiar</button><button data-a="lapply">Aplicar</button></div>`)
       + '</div></div><div class="cfoot">' + (d.edit != null ? '<button data-a="look-cancel">Cancelar</button><button class="primary" data-a="look-save">Salvar aparência</button>' : '<button data-a="char-back">Voltar</button><button class="primary" data-a="char-save">Salvar personagem</button>') + '</div>', 'menu creator');
     mountPreview();
+  } else if (view === 'bench'){
+    showWin(mhead('Teste de desempenho', 'Copie e cole o relatório na conversa')
+      + `<div style="padding:12px 16px;flex:1 1 auto;overflow:auto"><textarea id="benchtxt" readonly rows="16" style="width:100%;box-sizing:border-box;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#0e0a07;color:#e9dcc3;border:1px solid #4b3424;padding:10px;resize:vertical">${(ui.benchText||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea></div>`
+      + '<div class="cfoot"><button data-a="pause">Voltar</button><button class="primary" data-a="benchcopy">Copiar relatório</button></div>', 'menu');
   } else if (view === 'seed'){
     const d = ui.draft, n = seedNum(d.seed);
     showWin(mhead('Seu mundo', 'Passo 3 de 4 · A semente define o mapa: onde ficam a cidade, os minérios, os acampamentos e as ruínas.', true)
@@ -4821,6 +4828,11 @@ const onAct = e=>{
   if (a === 'char-save'){ ui.draft.name = cleanName(ui.draft.name).trim() || pick(NAMES); ui.view = 'seed'; draw(); $('card').scrollTop = 0; return; }
   if (a.startsWith('lk-')){ const [,k,i] = a.split('-'); ui.draft[k] = isColor(k) ? LOOK[k][Number(i)] : Number(i); return draw(); }
   if (a === 'rnd'){ Object.assign(ui.draft, randomLook()); return draw(); }
+  if (a === 'bench'){ benchStart(); return; }
+  if (a === 'benchcopy'){ const el = $('benchtxt'), btn = el.parentNode.nextElementSibling.lastElementChild, t = ui.benchText || '';
+    const done = () => { btn.textContent = 'Copiado!'; setTimeout(() => { if (btn.isConnected) btn.textContent = 'Copiar relatório'; }, 1400); };
+    el.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { try { document.execCommand('copy'); } catch(e){} done(); });
+    else { try { document.execCommand('copy'); } catch(e){} done(); } return; }
   if (a === 'lcopy'){ const el = $('lcode'), t = lookCode(ui.draft), btn = el.nextElementSibling; el.value = t;
     const done = () => { btn.textContent = 'Copiado!'; setTimeout(() => { if (btn.isConnected) btn.textContent = 'Copiar'; }, 1400); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { el.select(); try { document.execCommand('copy'); } catch(e){} done(); });
@@ -6244,6 +6256,48 @@ function animate(dt){
 
 let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
+
+/* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
+const BENCH_PH = [{n:'Parado', t:5}, {n:'Câmera correndo pelo mapa', t:7}, {n:'Câmera alta', t:5}];
+const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
+function benchStart(){
+  if (!G.running) return;
+  const sv = {follow:cam.follow, td:cam.td, tx:cam.tx, tz:cam.tz};
+  Object.assign(BM, {on:true, tb:0, gc:0, cl:0, lb:0, tile:0, t0:performance.now(), ph:-1, sv, rec:BENCH_PH.map(() => ({dt:[], sec:BENCH_SEC.map(() => 0), tile:0, tb:0, gc:0, cl:0, lb:0})), dir:[cam.x < H-700 ? 1 : -1, cam.z < H-700 ? .5 : -.5], q0:{level:Q.level, scale:Q.scale, pr:renderer.getPixelRatio()}});
+  hideModal(); paused = false; ui.view = null;
+}
+function benchDrive(dt){
+  const el = (performance.now()-BM.t0)/1000; let acc = 0, ph = BENCH_PH.length;
+  for (let i=0;i<BENCH_PH.length;i++){ acc += BENCH_PH[i].t; if (el < acc){ ph = i; break; } }
+  if (ph >= BENCH_PH.length){ return benchEnd(); }
+  if (ph !== BM.ph){ BM.ph = ph; BM.mark = {tb:BM.tb, gc:BM.gc, cl:BM.cl, lb:BM.lb, tile:BM.tile}; if (ph === 0) cam.follow = true; if (ph === 1) cam.follow = false; if (ph === 2){ cam.follow = true; cam.td = 110; } }
+  if (ph === 1){ cam.tx = clamp(cam.tx + BM.dir[0]*70*dt, -H+20, H-20); cam.tz = clamp(cam.tz + BM.dir[1]*70*dt, -H+20, H-20); }
+}
+function benchRec(raw, sec){
+  const r = BM.rec[BM.ph]; if (!r || BM.ph < 0) return;
+  r.dt.push(raw*1000); sec.forEach((v,i) => r.sec[i] += v);
+  Object.assign(r, {tb:BM.tb-BM.mark.tb, gc:BM.gc-BM.mark.gc, cl:BM.cl-BM.mark.cl, lb:BM.lb-BM.mark.lb, tile:BM.tile-BM.mark.tile});
+}
+function benchEnd(){
+  BM.on = false; Object.assign(cam, {follow:BM.sv.follow, td:BM.sv.td}); if (!BM.sv.follow){ cam.tx = BM.sv.tx; cam.tz = BM.sv.tz; }
+  const f = (v,n=1) => v.toFixed(n), L = [];
+  L.push('TERRAS DE FERRUGEM · teste de desempenho');
+  let gpu = '?'; try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); if (e) gpu = g.getParameter(e.UNMASKED_RENDERER_WEBGL); } catch(e){}
+  const inf = renderer.info, mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize/1e6)+' MB' : '?';
+  L.push('Mundo: '+(H*2/1000).toFixed(1).replace('.',',')+' km · semente '+WSEED+' · relevo v'+TERV+' · '+units.length+' personagens');
+  L.push('Aparelho: '+gpu+' · '+(navigator.hardwareConcurrency||'?')+' núcleos · '+(navigator.deviceMemory ? navigator.deviceMemory+' GB' : '? GB')+' · tela '+innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1)+'x · '+(matchMedia('(pointer:coarse)').matches ? 'toque' : 'mouse'));
+  L.push('Qualidade: modo '+Q.mode+' nível '+BM.q0.level+'→'+Q.level+' · resolução '+f(BM.q0.pr,2)+'→'+f(renderer.getPixelRatio(),2)+' · visão '+Q.view+' · sombras '+(Q.noSh ? 'off' : 'on')+' · horizonte '+(Q.hor ? 'on' : 'off')+' · limite '+(Q.cap||'livre')+' FPS · tela cheia '+(document.fullscreenElement ? 'sim' : 'não'));
+  L.push('Cena agora: '+inf.render.calls+' desenhos · '+Math.round(inf.render.triangles/1000)+'k triângulos · '+inf.memory.geometries+' geometrias · '+inf.memory.textures+' texturas · memória JS '+mem+' · blocos '+CHUNKS.size+' · pedaços de terreno '+(BIGT ? TILES.size : '-'));
+  BENCH_PH.forEach((ph,i) => {
+    const r = BM.rec[i], n = r.dt.length; if (!n){ L.push('', ph.n+': sem quadros'); return; }
+    const a = r.dt.slice().sort((x,y) => x-y), q = p => a[Math.min(n-1, Math.floor(n*p))], tot = r.dt.reduce((x,y) => x+y, 0);
+    L.push('', ph.n+' ('+ph.t+' s): '+f(n/(tot/1000))+' FPS médio · quadro p50 '+f(q(.5),0)+' ms · p95 '+f(q(.95),0)+' ms · pior '+f(a[n-1],0)+' ms · travadas >80 ms: '+r.dt.filter(v => v > 80).length);
+    L.push('  CPU por quadro (ms): '+BENCH_SEC.map((s,k) => s+' '+f(r.sec[k]/n,1)).join(' · '));
+    L.push('  criados: terreno '+r.tb+' ('+f(r.tile,0)+' ms no total) · blocos decorados '+r.gc+' · blocos carregados '+r.cl+' · horizonte '+r.lb);
+  });
+  L.push('', 'Leitura: se "desenho (CPU)" + o resto somam bem menos que o quadro, o gargalo é a GPU; se "blocos e terreno" é alto, é a criação do mapa.');
+  ui.benchText = L.join('\n'); openWin('bench');
+}
 function frame(now){
   if (window.__dead) return;
   if (lastRaf && !document.hidden) sampleHz(now - lastRaf); lastRaf = now;
@@ -6253,14 +6307,16 @@ function frame(now){
   // com um menu aberto, 10 quadros por segundo bastam (poupa bateria)
   if (!$('modal').hidden && now - lastDraw < 100){ requestAnimationFrame(frame); return; }
   const raw = (now-last)/1000, dt = clamp(raw, 0, .05); last = lastDraw = now; buildAnim(now);
-  measure(raw);
+  measure(raw); const b0 = BM.on ? performance.now() : 0;
   if (G.running && !paused && $('modal').hidden){
     let left = dt*G.speed;
     while (left > 1e-5 && G.running){ const s = Math.min(.05,left); tick(s); left -= s; }
     if ((G.saveT += dt) > 8){ G.saveT = 0; save(); }
     for (const d of [...$('log').children]) if ((d.ttl -= dt) <= 0) d.remove();
   }
+  const b1 = BM.on ? performance.now() : 0;
   if (G.running && ui.view === 'machine' && ui.npc == null && !$('modal').hidden){ powerTick(dt); if ((PW.uiT += dt) > .25){ PW.uiT = 0; refreshMachine(); } }
+  if (BM.on) benchDrive(dt);
   const pan = cam.d*.85*dt;
   let ix = (keys[KB.right]||keys.ArrowRight?1:0) - (keys[KB.left]||keys.ArrowLeft?1:0);
   let iz = (keys[KB.up]||keys.ArrowUp?1:0) - (keys[KB.down]||keys.ArrowDown?1:0);
@@ -6296,12 +6352,14 @@ function frame(now){
   if (orderMark.visible && (orderMark.life -= dt) <= 0) orderMark.visible = false;
   moveArrow();
 
-  streamWorld();
-  animate(dt);
-  renderer.render(scene,camera);
+  const b2 = BM.on ? performance.now() : 0;
+  streamWorld(); const b3 = BM.on ? performance.now() : 0;
+  animate(dt); const b4 = BM.on ? performance.now() : 0;
+  renderer.render(scene,camera); const b5 = BM.on ? performance.now() : 0;
   drawOverlay(G.speed && !paused ? dt : 0);
   if ((mapT += raw) > .12){ mapT = 0; drawMap(); }
   if ((G.hudT += raw) > .25){ G.hudT = 0; hud(); SFX.scene(isNight()); }
+  if (BM.on) benchRec(raw, [b1-b0, b2-b1, b3-b2, b4-b3, b5-b4, performance.now()-b5]);
   requestAnimationFrame(frame);
 }
 addEventListener('pagehide', save);
