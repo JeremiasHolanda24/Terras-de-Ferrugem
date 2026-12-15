@@ -4692,7 +4692,7 @@ const onAct = e=>{
   if (a.startsWith('vol-')){ const [,k,v] = a.split('-'); SFX.unlock(); SFX.setVolume(k, Number(v)); if (k === 'effects') SFX.play('block'); return draw(); }
   if (a === 'pause'){ ui.saved = false; return openWin('pause'); }
   if (a === 'savenow'){ save(); ui.saved = true; return draw(); }
-  if (a === 'quit'){ save(); G.running = false; hideModal(); return title(); }
+  if (a === 'quit'){ save(); G.running = false; hideModal(); units.slice().forEach(removeUnit); selected.clear(); spawnGuards(); return title(); }   // a tela inicial volta só com a guarda parada, sem ninguém do jogo andando no lugar
   if (a === 'slots'){ ui.delAsk = 0; return openWin('slots'); }
   if (a === 'delask'){ ui.delAsk = sl; return draw(); }
   if (a === 'delno'){ ui.delAsk = 0; return draw(); }
