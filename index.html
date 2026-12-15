@@ -325,6 +325,32 @@ body.ui-edit #over,body.ui-edit #ctx,body.ui-edit #buildbar{pointer-events:none}
 .facrow{margin:12px 4px}.facn{display:flex;justify-content:space-between;font:600 14px var(--body);margin-bottom:5px}.facn span{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .facbar{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#8a2f22 0%,#8a2f22 20%,#6a5a3a 40%,#6a5a3a 60%,#4f7a3a 100%);box-shadow:inset 0 0 0 1px #000a}
 .facbar i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;border-radius:2px;box-shadow:0 0 0 1px #000}
+
+/* ===== Abas no estilo da tela inicial: títulos em degradê de cobre, filete que se apaga, abas sublinhadas, botões em texto espaçado ===== */
+@keyframes wfade{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+.card.panel{background:radial-gradient(120% 80% at 90% 0%,rgba(200,105,58,.11),transparent 58%),linear-gradient(90deg,rgba(28,17,9,.985),rgba(14,9,5,.985));animation:wfade .22s ease-out both}
+.card.menu{background:radial-gradient(120% 80% at 90% 0%,rgba(200,105,58,.11),transparent 58%),linear-gradient(90deg,rgba(28,17,9,.985),rgba(14,9,5,.985));border-top:1px solid rgba(240,197,138,.18)}
+.whead h2,.mhead h2,.card h1{background:linear-gradient(180deg,#f0c58a 0%,#c8693a 62%,#8a4220 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #120c07);letter-spacing:.12em;text-transform:uppercase}
+.mhead h2{font-size:22px}
+.whead small{display:block;font:600 10.5px var(--display);letter-spacing:.2em;text-transform:uppercase;color:#a8906a}
+.mhead small{font:italic 12px/1.35 var(--body);color:#b9ab8c}
+.whead{border-bottom:0;padding-bottom:9px;background:linear-gradient(90deg,#c8693a,rgba(200,105,58,0) 85%) no-repeat bottom/100% 2px}
+.mhead{border-bottom:0;padding-bottom:10px;background:#1a1109 linear-gradient(90deg,#c8693a,rgba(200,105,58,0) 85%) no-repeat bottom/100% 2px}
+.card h3{font:700 12px var(--display);letter-spacing:.16em;text-transform:uppercase;color:#d6c6a4}
+.card .tabs{gap:2px;border-bottom:1px solid rgba(200,105,58,.28)}
+.card .tabs button,.mtabs .seg button,#buildbar .bh .btab{background:transparent;border:0;border-bottom:2px solid transparent;text-transform:uppercase;letter-spacing:.14em;color:#b9ab8c}
+.card .tabs button:hover,.mtabs .seg button:hover,#buildbar .bh .btab:hover{background:linear-gradient(180deg,transparent,rgba(200,105,58,.2));color:#ffe2b0;border-bottom-color:rgba(224,137,79,.6)}
+.card .tabs button.on,.mtabs .seg button.on,.mtabs .seg button.on:hover,#buildbar .bh .btab.on{background:linear-gradient(180deg,transparent,rgba(200,105,58,.34));color:#ffe2b0;border-bottom-color:#e0894f}
+.mtabs .seg{background:transparent;border:0;border-bottom:1px solid rgba(200,105,58,.28);padding:0}
+#buildbar .bh .btab{letter-spacing:.06em;padding:3px 8px}
+@media (max-width:760px){#buildbar .bh .btab{letter-spacing:.02em;padding:3px 6px}}
+#buildbar{background:radial-gradient(120% 120% at 90% 0%,rgba(200,105,58,.1),transparent 60%),linear-gradient(90deg,rgb(28,17,9),rgb(14,9,5))!important;border-top:1px solid rgba(240,197,138,.18)}
+.mlist button{text-transform:uppercase;letter-spacing:.16em;font-size:14px}
+.mlist .primary{font-size:17px;letter-spacing:.22em;background:linear-gradient(90deg,#c8693a,#8a4220);color:#fff1d6;border-left-color:#ffd9a0}
+.seg button.on,.seg button.on:hover{background:linear-gradient(90deg,#c8693a,#8a4220);color:#fff1d6;border-color:transparent}
+.opt b{letter-spacing:.06em}
+.info,.speech,.mstate,.save,.topic{border:0;border-left:2px solid rgba(200,105,58,.45);background:rgba(8,5,3,.72)}
+.topic summary{letter-spacing:.1em;text-transform:uppercase;font-size:14px}
 </style>
 
 <div id="app">

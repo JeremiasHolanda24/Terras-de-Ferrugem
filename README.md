@@ -126,3 +126,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V167: parceiro de "Dois contra o deserto" recebe a história (arma, provisões); braços acompanham a largura do corpo e da roupa; capa passa atrás da mochila; página antiga em tela cheia não volta a tocar música
 - V168: barba comprida não atravessa mais casaco, colete ou capa (corta na linha do queixo)
 - V169: horizonte distante (estilo Distant Horizons): além dos blocos carregados, casas, ruínas e rochas grandes aparecem simplificadas, numa malha por bloco sem sombra; só liga em qualidade média ou alta, com opção em Configurações > Tela
+- V170: abas e janelas no estilo da tela inicial (títulos em degradê de cobre, filete que se apaga, abas sublinhadas em letras espaçadas, botões do menu em texto espaçado, caixas com barra lateral)
