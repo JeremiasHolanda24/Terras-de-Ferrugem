@@ -2699,6 +2699,7 @@ const ITEMS = {
   livro:{name:'Livro comum', cat:'livro', w:1, price:30, sell:12, stack:6, desc:'Histórias e anotações de quem passou por aqui. Servem de base para pesquisas na estante de pesquisa.'},
   pgcul:{name:'Página de culinária', cat:'pagina', w:.1, price:120, sell:50, stack:1, desc:'Esquema de um fogão a energia. Necessária para pesquisar o Fogão.'},
   pgtre:{name:'Página de treino', cat:'pagina', w:.1, price:90, sell:40, stack:1, desc:'Esboço de um boneco de treino. Necessária para pesquisar o Boneco de treinamento improvisado.'},
+  eletronico:{name:'Eletrônico', cat:'material', w:.3, price:24, sell:10, stack:10, desc:'Fios, lâmpada e pilha de sucata. Serve para montar a lamparina e outras peças que precisam de eletricidade.'},
   pano:{name:'Pano', cat:'material', w:.3, price:6, sell:3, stack:10, desc:'Retalho de tecido grosso. Serve para montar camas e bonecos de treino. Não estanca sangue: para isso, use curativo improvisado.'},
   material:{name:'Material de construção', cat:'material', w:2, price:16, sell:8, stack:5, desc:'Tábuas, pregos e cordas. Vêm de desmontar construções.'},
   trapo:{name:'Curativo improvisado', cat:'cura', w:1, price:10, hp:14, stack:5},
@@ -2758,11 +2759,11 @@ for (const id of Object.keys(ITEMS)){
 const STOCK = {
   armas:{w0:3,w3:3,w1:2,w4:2,w5:1,w7:1,w2:1,w6:1},
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1},
-  mochilas:{saco:2,material:6,pano:10,k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
+  mochilas:{saco:2,material:6,eletronico:5,pano:10,k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
   bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
   biblioteca:{livro:14},
   cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1},
-  cmercado:{saco:2,material:6,pano:8,k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
+  cmercado:{saco:2,material:6,eletronico:4,pano:8,k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
   cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
 };
 // cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja de Pedralva tem mais sorte)
@@ -4132,7 +4133,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -4252,11 +4253,12 @@ function start(data, slot, draft){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
-    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor); if (d.inv) nb.inv = d.inv; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; } });
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor,null,d.lift); if (d.inv) nb.inv = d.inv; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; } });
     BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
     G.unlocked = data.unlocked && typeof data.unlocked === 'object' ? data.unlocked : {};
+    if (Array.isArray(data.built)) for (const d of data.built) if (['armario','caixa','depgrande'].includes(d.kind)) G.unlocked[d.kind] = 1;   // saves antigos já tinham esses móveis
     if (typeof data.batt === 'number') PW.batt = clamp(data.batt, 0, MT.bank.kwh);
     const oldMach = Array.isArray(data.mach) && data.mach.length < MACH.length;
     if (Array.isArray(data.mach)) data.mach.forEach((d,i) => { const m = MACH[i]; if (m && d){ m.inv = d.inv || {}; m.prog = d.prog || 0; m.n = d.n || 0; m.own = d.own || {}; if (typeof d.money === 'number') m.money = d.money; } });
@@ -4338,6 +4340,7 @@ Object.assign(ICON, {
   material: `<path d="M6 30l20-8 16 6-20 9z" fill="#a8763f" ${S}/><path d="M8 22l20-8 14 5-20 8z" fill="#c08a4c" ${S}/><path d="M12 36l-4-6M40 28l2 6" stroke="#5a4a32" stroke-width="3"/><path d="M14 18l22 10" stroke="#d8d2c0" stroke-width="2"/>`,
   carneassada: `<path d="M9 31C5 21 15 9 27 10s17 10 12 18-12 3-16 9-11 4-14-6z" fill="#7a4a24" ${S}/><path d="M16 16c5-3 12-2 17 2M14 24c4 0 7 1 10-1" stroke="#d9a35a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="33" cy="26" r="3" fill="#e8dcc4"/>`,
   cama: `<rect x="5" y="22" width="38" height="12" rx="2" fill="#6a4a2c" ${S}/><rect x="8" y="16" width="32" height="10" rx="3" fill="#cdbf94" ${S}/><rect x="8" y="14" width="11" height="8" rx="3" fill="#f0e8d0"/><path d="M7 34v8M41 34v8" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/>`,
+  eletronico: `<rect x="7" y="12" width="34" height="24" rx="3" fill="#2f6b4a" ${S}/><rect x="13" y="18" width="9" height="9" fill="#222" ${S}/><path d="M27 19h8M27 24h8M27 29h8" stroke="#d9b04a" stroke-width="2"/><circle cx="12" cy="31" r="2" fill="#d9b04a"/>`,
   pano: `<path d="M7 14h34v20H7z" fill="#b9a27a" ${S}/><path d="M7 22h34M7 28h34" stroke="#8a7650" stroke-width="2"/><path d="M13 34l-3 6M24 34l1 6M35 34l3 5" stroke="#b9a27a" stroke-width="3"/>`,
   trapo: `<path d="M8 16l24-8 8 22-24 10z" fill="#e4ddc9" ${S}/><path d="M12 22l23-8M15 31l23-9" stroke="#a99f85" stroke-width="2"/>`,
   pomada: `<path d="M10 20h28v18c0 3-2 4-4 4H14c-2 0-4-1-4-4z" fill="#5f8a54" ${S}/><rect x="8" y="10" width="32" height="10" rx="2" fill="#b9954f" ${S}/><path d="M17 32c4-8 12-8 14-6-3 8-10 9-14 6z" fill="#d8e8b0"/>`,
@@ -5081,10 +5084,10 @@ const BUILD_DEFS = {
   bau:{tab:'stor', name:'Baú', t:10, need:{material:4}, drop:{material:3}, desc:'Guarda qualquer item (até 60 kg). Toque nele para abrir e trocar itens com a mochila. Ao desmontar, tudo que está dentro volta para o personagem.'},
   prateleira:{tab:'furn', name:'Prateleira', t:6, need:{material:2}, drop:{material:2}, desc:'Prateleira de parede com livros e potes, só de enfeite. Fica bem encostada na parede.'},
   tapete:{tab:'furn', name:'Tapete', t:5, need:{pano:3}, drop:{pano:2}, desc:'Tapete de pano para deixar o chão mais aconchegante. Dá para andar por cima e colocar móveis nele.'},
-  lamparina:{tab:'furn', name:'Lamparina', t:4, need:{material:1}, drop:{material:1}, desc:'Luz pequena e fixa, boa para a casa ou o acampamento à noite. Não gasta nada.'},
-  armario:{tab:'stor', name:'Armário de comida', t:12, need:{material:5}, drop:{material:3}, desc:'Armário alto que guarda só comida, até 240 kg. Toque nele para abrir e trocar comida com a mochila. Esvazie antes de desmontar.'},
-  caixa:{tab:'stor', name:'Caixa de minério', t:12, need:{material:6}, drop:{material:4}, desc:'Caixa larga que guarda só minério (ferro e cobre), até 400 kg. Toque nela para abrir. Esvazie antes de desmontar.'},
-  depgrande:{tab:'stor', name:'Depósito grande', t:18, need:{material:10}, drop:{material:7}, desc:'Depósito reforçado que guarda qualquer item, até 500 kg. Toque nele para abrir. Esvazie antes de desmontar.'},
+  lamparina:{tab:'furn', name:'Lamparina', t:4, need:{material:1, eletronico:1}, drop:{material:1, eletronico:1}, desc:'Luz pequena e fixa, boa para a casa ou o acampamento à noite. Não gasta nada. Pode ficar em cima de mesas, balcões, baús e outros móveis. Gasta 1 material de construção e 1 eletrônico.'},
+  armario:{tab:'stor', name:'Armário de comida', t:12, need:{material:5}, drop:{material:3}, lock:'armario', desc:'Armário alto que guarda só comida, até 240 kg. Toque nele para abrir e trocar comida com a mochila. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  caixa:{tab:'stor', name:'Caixa de minério', t:12, need:{material:6}, drop:{material:4}, lock:'caixa', desc:'Caixa larga que guarda só minério (ferro e cobre), até 400 kg. Toque nela para abrir. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  depgrande:{tab:'stor', name:'Depósito grande', t:18, need:{material:10}, drop:{material:7}, lock:'depgrande', desc:'Depósito reforçado que guarda qualquer item, até 500 kg. Toque nele para abrir. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   mesa:{tab:'furn', name:'Mesa', t:8, need:{material:3}, drop:{material:3}, desc:'Mesa de madeira para a sua casa ou o acampamento. Ao desmontar, volta o material. Dá para desmontar também a mesa que já vem na sua casa.'},
   cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'},
   estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma quantidade de livros comuns (compre na biblioteca) e algum tempo. Toque nela para abrir: guarde os livros e escolha a pesquisa.'},
@@ -5097,7 +5100,10 @@ const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci
 const GROUND_ONLY = ['fogueira','fogao'];
 const RESEARCH = {
   fogao:{name:'Fogão', books:6, t:60},
-  boneco:{name:'Boneco de treinamento', books:4, t:45}
+  boneco:{name:'Boneco de treinamento', books:4, t:45},
+  armario:{name:'Armário de comida', books:3, t:30},
+  caixa:{name:'Caixa de minério', books:4, t:40},
+  depgrande:{name:'Depósito grande', books:6, t:60}
 };
 const PRACTICE_CAP = 15;   // o boneco improvisado só ensina até esse nível, de Ataque e do tipo de arma
 const ITEMS_W = u => WCLS[u.weapon].toLowerCase();
@@ -5206,6 +5212,12 @@ const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
 const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
+function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
+  let best = null;
+  for (const b of BUILT){ if (b.site || !SURF[b.kind] || (b.floor?1:0) !== (floor?1:0)) continue; const [fw,fd] = footOf(b.kind,b.face); if (Math.abs(b.x-x) <= fw/2-.1 && Math.abs(b.z-z) <= fd/2-.1 && (!best || SURF[b.kind] > SURF[best.kind])) best = b; }
+  return best;
+}
 const footOf = (kind,face) => { let [w,d] = FOOT[kind] || [.8,.8]; if (Math.round((face||0)/(Math.PI/2)) % 2) [w,d] = [d,w]; return [w,d]; };
 const overlap = (x0,x1,z0,z1,r,e=.03) => x0 < r.x1-e && r.x0 < x1-e && z0 < r.z1-e && r.z0 < z1-e;
 function hitsSolid(x,z,w,d){   // a pegada do objeto contra os sólidos de verdade: pode encostar, não pode entrar
@@ -5215,6 +5227,7 @@ function hitsSolid(x,z,w,d){   // a pegada do objeto contra os sólidos de verda
 }
 const gapOf = (a,b) => a === 'cadeira' || b === 'cadeira' ? (a === 'mesa' || b === 'mesa' ? 1.0 : .9) : 1.7;   // cadeira pode ficar junto da mesa
 function whyNot(x,z,floor,kind,face){
+  if (kind === 'lamparina'){ const bs = lampBase(x,z,floor); if (bs) return BUILT.some(b => b.kind === 'lamparina' && Math.hypot(b.x-x,b.z-z) < .45 && Math.abs((b.lift||0)-SURF[bs.kind]) < .05) ? 'Já tem uma lamparina ali.' : ''; }
   const [fw,fd] = footOf(kind,face), near = (b,pad=0) => { if (kind === 'tapete' || b.kind === 'tapete') return false; const [bw_,bd] = footOf(b.kind,b.face); return Math.abs(b.x-x) < (fw+bw_)/2-.03+pad && Math.abs(b.z-z) < (fd+bd)/2-.03+pad; };
   if (floor){
     const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
@@ -5265,9 +5278,9 @@ function finishSite(b){
   scene.remove(b.mesh); b.mesh = buildMesh(b.kind); b.mesh.position.set(b.x,(b.floor ? FH : 0)+hAt(b.x,b.z),b.z); b.mesh.rotation.y = b.face; scene.add(b.mesh);
   b.site = false; b.prog = 0; b.flame = b.mesh.userData.flame; b.glow = b.mesh.userData.glow; activate(b);
 }
-function addBuilt(kind,x,z,face,id,site,prog,floor,orig){
-  const mesh = buildMesh(kind); mesh.position.set(x,(floor ? FH : 0)+hAt(x,z),z); mesh.rotation.y = face; scene.add(mesh);
-  const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:floor ? 1 : 0, orig:orig||null};
+function addBuilt(kind,x,z,face,id,site,prog,floor,orig,lift){
+  const mesh = buildMesh(kind); mesh.position.set(x,(floor ? FH : 0)+hAt(x,z)+(lift||0),z); mesh.rotation.y = face; scene.add(mesh);
+  const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:floor ? 1 : 0, orig:orig||null, lift:lift||0};
   if (kind === 'estante'){ b.inv = {}; b.cap = 24; } else if (STORE[kind]){ b.inv = {}; b.cap = STORE[kind].cap; }
   if (b.site) siteLook(b); else activate(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
 }
@@ -5296,7 +5309,7 @@ function paintBuildBar(){
   if (!BP.open && !BUILD){ buildBar.hidden = true; return; }
   const sel = BUILD && BUILD.kind, info = BUILD_DEFS[BP.hover || sel];
   const why = BUILD ? (BUILD.why || (!needOk(BUILD.kind) ? 'Falta: '+needTxt(BUILD.kind)+'.' : '')) : '';
-  const mats = ['material','pano','saco'].map(id => ITEMS[id].name.split(' ')[0]+' '+have(id)).join(' · ');
+  const mats = ['material','eletronico','pano','saco'].map(id => ITEMS[id].name.split(' ')[0]+' '+have(id)).join(' · ');
   buildBar.hidden = false;
   const compact = smallScreen() && BUILD;   // celular: ao posicionar, só a faixa de ações (o mapa fica livre)
   const hdr = `<div class="bh">${TABS.map(([id,n]) => `<button class="btab${id === BP.tab ? ' on' : ''}" data-b="tab-${id}">${n}</button>`).join('')}<span class="sp"></span><small>${mats}</small><button data-b="x" aria-label="Fechar">✕</button></div>`;
@@ -5310,7 +5323,7 @@ function ghostPaint(){
   BUILD.ghost.traverse(o => { if (o.isMesh) o.material = m; });
 }
 function moveGhost(x,z,floor){
-  if (!BUILD) return; if (floor !== undefined) BUILD.floor = floor ? 1 : 0; BUILD.x = x; BUILD.z = z; BUILD.ghost.position.set(x,(BUILD.floor ? FH : 0)+hAt(x,z)+.02,z); BUILD.ghost.rotation.y = BUILD.face;
+  if (!BUILD) return; if (floor !== undefined) BUILD.floor = floor ? 1 : 0; BUILD.x = x; BUILD.z = z; const lb = BUILD.kind === 'lamparina' ? lampBase(x,z,BUILD.floor) : null; BUILD.lift = lb ? SURF[lb.kind] : 0; BUILD.ghost.position.set(x,(BUILD.floor ? FH : 0)+hAt(x,z)+.02+BUILD.lift,z); BUILD.ghost.rotation.y = BUILD.face;
   const w = whyNot(x,z,BUILD.floor,BUILD.kind,BUILD.face); if (w !== BUILD.why || !BUILD.painted){ BUILD.why = w; BUILD.painted = 1; ghostPaint(); }
   paintBuildBar();
 }
@@ -5324,7 +5337,7 @@ function cancelBuild(){ if (!BUILD) return; scene.remove(BUILD.ghost); BUILD = n
 function confirmBuild(){
   if (!BUILD || BUILD.why) return; const d = BUILD_DEFS[BUILD.kind], kind = BUILD.kind, x = BUILD.x, z = BUILD.z, face = BUILD.face;
   if (!needOk(kind)) return log('Falta: '+needTxt(kind)+'.', BAD); needTake(kind);
-  const site = addBuilt(kind, x, z, face, 0, true, 0, BUILD.floor);
+  const site = addBuilt(kind, x, z, face, 0, true, 0, BUILD.floor, null, BUILD.lift);
   const w = chosen().filter(standing)[0] || squad().filter(standing).sort((a,b) => dist(a,site)-dist(b,site))[0];
   if (w){ order(w,{type:'work',w:'site',id:site.id}); log(w.name+' começa a montar: '+d.name+'.'); }
   const sx = x, sz = z, sf = BUILD.floor; cancelBuild(); hud(); save();
@@ -5423,7 +5436,7 @@ function workOrder(u,o,dt,finish){
   if (o.w === 'site'){ finishSite(b); log(u.name+' terminou: '+BUILD_DEFS[b.kind].name+'.', GOOD); SFX.play('hit', b.x, b.z); }
   else if (o.w === 'cancel'){ for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].need)) giveAny(u,id,n); removeBuilt(b); log('Obra cancelada.'); }
   else if (o.w === 'unbuild' && STORE[b.kind] && fireItems(b).length){ log('Esvazie '+STORE[b.kind].name.toLowerCase()+' antes de desmontar.', BAD); }
-  else if (o.w === 'unbuild'){ if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'pano',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.res) giveAny(u,'livro',RESEARCH[b.res.id].books); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
+  else if (o.w === 'unbuild'){ if (SURF[b.kind]) for (const l of BUILT.filter(q => q.kind === 'lamparina' && q.lift > 0 && (q.floor?1:0) === (b.floor?1:0) && lampBase(q.x,q.z,q.floor) === b)){ removeBuilt(l); giveAny(u,'material',1); giveAny(u,'eletronico',1); } if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'pano',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.res) giveAny(u,'livro',RESEARCH[b.res.id].books); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
   else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'pano',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
   else if (o.w === 'rebed'){ k.gone = false; if (k.grp) k.grp.visible = true; log(u.name+' montou a cama de novo.', GOOD); }
   finish(); u.act = null;

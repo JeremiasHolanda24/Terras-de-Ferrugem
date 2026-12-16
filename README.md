@@ -140,3 +140,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V181: textura de rocha na própria malha das serras (placas, camadas e rachaduras, só onde o terreno é alto ou íngreme); removidos os blocos de pedra extras da V180.
 - V182: horizonte distante em células de 200 m (uma malha por célula, montada um bloco por vez): bem menos chamadas de desenho; no teste do horizonte, +7 chamadas em vez de +14.
 - V183: bicho desmaiado: tocar ou segurar no corpo abre um menu com Carregar e 'Saquear (mata o bicho)'; saquear dá a carne e o couro e mata o bicho de vez. Bichos já mortos continuam sendo saqueados com um toque.
+- V184: lamparina usa 1 material + 1 eletrônico (novo item, vendido nas lojas) e pode ficar em cima dos móveis; armário de comida, caixa de minério e depósito grande precisam de pesquisa.
