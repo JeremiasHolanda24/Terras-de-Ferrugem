@@ -1857,8 +1857,9 @@ function genChunk(c){
   for (let i=0;i<nTrunk;i++){ const q = spot(); if (!q) continue;
     put(part(DRY_TRUNK,0x5a4030,q.x,1.2,q.z)); put(part(DRY_BRANCH,0x5a4030,q.x+.35,2,q.z,1,1,1,0,r()*6,-.8)); blockRect(q.x,q.z,.5,.5,.1); }
   for (let i=0;i<nTuft;i++){ const q = spot(); if (q) put(part(TUFT, [0x8b7a48,0x7d7a46,0x9b8550][(r()*3)|0], q.x,.3,q.z, .8+r()*.6,.8+r()*.6,.8+r()*.6)); }
-  for (let i=0;i<6;i++){ const sz = 3+r()*9; fput(part(DISC12,[0xc4925e,0xb37f4f,0xca9d6a,0xa9754a,0xcf9f6b,0x9d7a58][(r()*6)|0], x0+r()*CHS, .02+i*.0001, z0+r()*CHS, sz,sz*(.5+r()*.5),1,-Math.PI/2,0,r()*3)); }
-  for (let i=0;i<9;i++) fput(cube(3+r()*7,.03,.25+r()*.2, r()<.5?0xcfa571:0xa9744a, x0+r()*CHS,.04,z0+r()*CHS, r()*.5-.25));
+  const hillC = BIGT && FNZ && MTNF.mask(x0+CHS/2, z0+CHS/2) > .08;   // encosta de serra: manchas planas de chão ficariam no ar
+  if (!hillC) for (let i=0;i<6;i++){ const sz = 3+r()*9; fput(part(DISC12,[0xc4925e,0xb37f4f,0xca9d6a,0xa9754a,0xcf9f6b,0x9d7a58][(r()*6)|0], x0+r()*CHS, .02+i*.0001, z0+r()*CHS, sz,sz*(.5+r()*.5),1,-Math.PI/2,0,r()*3)); }
+  if (!hillC) for (let i=0;i<9;i++) fput(cube(3+r()*7,.03,.25+r()*.2, r()<.5?0xcfa571:0xa9744a, x0+r()*CHS,.04,z0+r()*CHS, r()*.5-.25));
   // paredões nas bordas do mundo
   const edge = (ex,ez,ax) => { for (let i=0;i<5;i++){ const sz = 6+r()*8, a = (i+.5)*10+(r()-.5)*4, d = 3+r()*9;
     const px = ax ? (ex>0 ? H-d : -H+d) : x0+a, pz = ax ? z0+a : (ez>0 ? H-d : -H+d);
@@ -1911,7 +1912,7 @@ if (!BIGT){ // malha do terreno: tons mais claros nos topos e mais escuros nas b
 /* ---------- Terreno em pedaços (mundo grande) ----------
    Em vez de uma malha única, o chão é feito de pedaços de 100 m criados perto da câmera, com menos detalhe quanto mais longe,
    e descartados quando ficam para trás. As alturas vêm de hAt(), então pedaços vizinhos sempre se encontram; uma saia vertical esconde frestas entre níveis. */
-const TT = 100, TLOD = matchMedia('(pointer:coarse)').matches ? [20,10,5] : [25,12,6], TLOD_D = [160,320], TILES = new Map();
+const TT = 100, TLOD = matchMedia('(pointer:coarse)').matches ? [20,14,8] : [25,16,10], TLOD_D = [200,380], TILES = new Map();
 const TC = {base:new THREE.Color(0xbd8a58), hi:new THREE.Color(0xd7b184), lo:new THREE.Color(0x9a6a43), rock:new THREE.Color(0x8a5f43), dry:new THREE.Color(0xd2ac78), iron:new THREE.Color(0xa8663f), t:new THREE.Color()};
 function tileBuild(tx,tz,lod){
   BM.tb++;
@@ -1948,13 +1949,13 @@ function tileStream(all){
   const t0x = clamp(Math.floor((cam.x-reach+H)/TT),0,nt-1), t1x = clamp(Math.floor((cam.x+reach+H)/TT),0,nt-1), t0z = clamp(Math.floor((cam.z-reach+H)/TT),0,nt-1), t1z = clamp(Math.floor((cam.z+reach+H)/TT),0,nt-1);
   const want = [];
   for (let tz=t0z;tz<=t1z;tz++) for (let tx=t0x;tx<=t1x;tx++){
-    const d = Math.hypot(-H+(tx+.5)*TT-cam.x, -H+(tz+.5)*TT-cam.z) - TT*.5; if (d > reach) continue; want.push({tx,tz,d,k:tz*nt+tx});
+    const d = Math.hypot(-H+(tx+.5)*TT-cam.x, -H+(tz+.5)*TT-cam.z) - TT*.5; if (d > reach) continue; want.push({tx,tz,d,k:tz*nt+tx,hill:FNZ && MTNF.mask(-H+(tx+.5)*TT, -H+(tz+.5)*TT) > .12});
   }
   want.sort((a,b) => a.d-b.d);
   let budget = all ? 999 : 1; const seen = new Set();
   for (const w of want){
-    seen.add(w.k); const cur = TILES.get(w.k); let lod = 0; while (lod < 2 && w.d > TLOD_D[lod]) lod++;
-    if (cur && (cur.lod === lod || (cur.lod < lod && w.d < TLOD_D[cur.lod]+40))) continue;
+    seen.add(w.k); const cur = TILES.get(w.k); const dd = w.hill ? w.d*.55 : w.d; let lod = 0; while (lod < (w.hill ? 1 : 2) && dd > TLOD_D[lod]) lod++;
+    if (cur && (cur.lod === lod || (cur.lod < lod && dd < TLOD_D[cur.lod]+60))) continue;
     if (budget <= 0) continue; budget--;
     if (cur){ scene.remove(cur.m); cur.m.geometry.dispose(); }
     TILES.set(w.k, tileBuild(w.tx,w.tz,lod));
