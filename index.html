@@ -684,9 +684,12 @@ function mkMountains(seed){
   const sd = (seed*2654435761 >>> 0) | 0, F = FastNoiseLite, st = (a,b,x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
   const mm = new F(sd+97); mm.SetNoiseType(F.NoiseType.OpenSimplex2); mm.SetFrequency(.00085); mm.SetFractalType(F.FractalType.FBm); mm.SetFractalOctaves(2);
   const mt = new F(sd+83); mt.SetNoiseType(F.NoiseType.OpenSimplex2); mt.SetFrequency(.0008); mt.SetFractalType(F.FractalType.Ridged); mt.SetFractalOctaves(3); mt.SetFractalLacunarity(2.0); mt.SetFractalGain(.3);
+  const dt = new F(sd+131); dt.SetNoiseType(F.NoiseType.OpenSimplex2); dt.SetFrequency(.011); dt.SetFractalType(F.FractalType.Ridged); dt.SetFractalOctaves(2); dt.SetFractalGain(.4);   // pedras salientes
   const wr = new F(sd+101); wr.SetNoiseType(F.NoiseType.OpenSimplex2); wr.SetFrequency(.004);
   const mask = (x,z) => st(-.05,.38, mm.GetNoise(x,z)) * st(320,700, Math.max(Math.abs(x),Math.abs(z)));
-  const h = (x,z) => { const k = mask(x,z); if (k <= 0) return 0; const v = Math.max(0, Math.min(1, (mt.GetNoise(x+wr.GetNoise(x,z)*60, z+wr.GetNoise(z+500,x)*60)+.1)/1.0)); return k*(14 + Math.pow(v,1.3)*145); };
+  const h = (x,z) => { const k = mask(x,z); if (k <= 0) return 0; const v = Math.max(0, Math.min(1, (mt.GetNoise(x+wr.GetNoise(x,z)*60, z+wr.GetNoise(z+500,x)*60)+.1)/1.0)); const q = v*7, fq = q-Math.floor(q), vt = v*.6 + .4*((Math.floor(q) + st(.3,.7,fq))/7);   // degraus de rocha (camadas)
+    const base = 14 + Math.pow(vt,1.3)*145, crag = (dt.GetNoise(x,z)+.25)*11*st(25,80,base);
+    return k*(base + crag); };
   return {mask, h};
 }
 function genWorld(seed){
@@ -1850,10 +1853,11 @@ function genChunk(c){
   const r = mulberry(cx*7919 + cz*104729 + 13), x0 = -H+cx*CHS, z0 = -H+cz*CHS;
   const spot = (m=2) => { for (let k=0;k<8;k++){ const x = x0+m+r()*(CHS-2*m), z = z0+m+r()*(CHS-2*m); if (!clearAreas.some(a => Math.hypot(x-a.x,z-a.z) < a.r)) return {x,z}; } return null; };
   // relevo novo: o relevo do bloco define a vegetação (alto e rochoso, baixo e com mais mato seco)
-  const rv = FNZ ? clamp(reliefN(x0+CHS/2, z0+CHS/2)*.5+.55, 0, 1.2) : .5, nRock = FNZ ? Math.round(3+10*rv) : 9, nTrunk = FNZ ? Math.round(1+5*(1.1-rv)) : 4, nTuft = FNZ ? Math.round(3+9*(1.1-rv)) : 8;
+  const rv = FNZ ? clamp(reliefN(x0+CHS/2, z0+CHS/2)*.5+.55, 0, 1.2) : .5, nRock = FNZ ? Math.round(3+10*rv) + (BIGT && MTNF.mask(x0+CHS/2, z0+CHS/2) > .08 ? 9 : 0) : 9, nTrunk = FNZ ? Math.round(1+5*(1.1-rv)) : 4, nTuft = FNZ ? Math.round(3+9*(1.1-rv)) : 8;
+  const hillRock = BIGT && FNZ && MTNF.mask(x0+CHS/2, z0+CHS/2) > .08;
   for (let i=0;i<nRock;i++){ const q = spot(); if (!q) continue;
-    const big = i%4===0, sz = big ? 3+r()*3 : .5+r()*1.3;
-    put(part(ROCK,0x8f6244,q.x,sz*.4,q.z,sz,sz*(.6+r()*.7),sz,0,r()*6)); if (sz > .9) blockRect(q.x,q.z,sz*1.4,sz*1.4,.1); }
+    const big = i%4===0, sz = big ? (hillRock ? 4+r()*6 : 3+r()*3) : .5+r()*1.3;
+    put(part(ROCK,hillRock ? [0x7a6657,0x8a7766,0x6a574a,0x948471][(r()*4)|0] : 0x8f6244,q.x,sz*.4,q.z,sz,sz*(.6+r()*.7),sz,0,r()*6)); if (sz > .9) blockRect(q.x,q.z,sz*1.4,sz*1.4,.1); }
   for (let i=0;i<nTrunk;i++){ const q = spot(); if (!q) continue;
     put(part(DRY_TRUNK,0x5a4030,q.x,1.2,q.z)); put(part(DRY_BRANCH,0x5a4030,q.x+.35,2,q.z,1,1,1,0,r()*6,-.8)); blockRect(q.x,q.z,.5,.5,.1); }
   for (let i=0;i<nTuft;i++){ const q = spot(); if (q) put(part(TUFT, [0x8b7a48,0x7d7a46,0x9b8550][(r()*3)|0], q.x,.3,q.z, .8+r()*.6,.8+r()*.6,.8+r()*.6)); }
@@ -1913,7 +1917,7 @@ if (!BIGT){ // malha do terreno: tons mais claros nos topos e mais escuros nas b
    Em vez de uma malha única, o chão é feito de pedaços de 100 m criados perto da câmera, com menos detalhe quanto mais longe,
    e descartados quando ficam para trás. As alturas vêm de hAt(), então pedaços vizinhos sempre se encontram; uma saia vertical esconde frestas entre níveis. */
 const TT = 100, TLOD = matchMedia('(pointer:coarse)').matches ? [20,14,8] : [25,16,10], TLOD_D = [200,380], TILES = new Map();
-const TC = {base:new THREE.Color(0xbd8a58), hi:new THREE.Color(0xd7b184), lo:new THREE.Color(0x9a6a43), rock:new THREE.Color(0x8a5f43), dry:new THREE.Color(0xd2ac78), iron:new THREE.Color(0xa8663f), t:new THREE.Color()};
+const TC = {base:new THREE.Color(0xbd8a58), hi:new THREE.Color(0xd7b184), lo:new THREE.Color(0x9a6a43), rock:new THREE.Color(0x8a5f43), r1:new THREE.Color(0x7f6556), r2:new THREE.Color(0xa08a76), r3:new THREE.Color(0x4a382e), r4:new THREE.Color(0xb6a794), dry:new THREE.Color(0xd2ac78), iron:new THREE.Color(0xa8663f), t:new THREE.Color()};
 function tileBuild(tx,tz,lod){
   BM.tb++;
   const n = TLOD[lod], W = n+1, x0 = -H+tx*TT, z0 = -H+tz*TT, st = TT/n, G2 = n+3;
@@ -1926,7 +1930,12 @@ function tileBuild(tx,tz,lod){
     let nx = (hh[k-1]-hh[k+1])/(2*st), nz = (hh[k-G2]-hh[k+G2])/(2*st); const il = 1/Math.hypot(nx,1,nz); nx *= il; nz *= il; const ny = il;
     t.copy(c.base).lerp(h > 3 ? c.hi : c.lo, Math.min(1, Math.abs(h-3)/(h > 3 ? 8 : 5)) * (h > 3 ? .55 : .35));
     const cell = FNZ.soil.GetNoise(x,z), tn = FNZ.tone.GetNoise(x,z), steep = clamp((.95-ny)*6, 0, 1);
-    t.lerp(cell > .25 ? c.dry : c.iron, Math.abs(cell)*.22*(.6+tn*.5)).lerp(c.rock, Math.max(steep*.55, clamp((h-16)/80,0,1)*.55));
+    t.lerp(cell > .25 ? c.dry : c.iron, Math.abs(cell)*.22*(.6+tn*.5)).lerp(c.rock, steep*.55);
+    const alt = clamp((h-12)/45,0,1);
+    if (alt > 0){   // serra: pedra cinza-parda em faixas, mais escura nas encostas e clara nos cumes
+      const band = .5+.5*Math.sin(h*.62+tn*3.2);
+      t.lerp(c.r1, alt*.85).lerp(c.r2, band*alt*.5).lerp(c.r3, Math.min(1,steep*1.3)*alt*.8).lerp(c.r4, clamp((h-95)/60,0,1)*.6*(1-steep));
+    }
     const q = 1 + tn*.07; put1(j*W+i, x, z, h, nx, ny, nz, t.r*q, t.g*q, t.b*q);
   }
   const idx = []; let vi = W*W;
