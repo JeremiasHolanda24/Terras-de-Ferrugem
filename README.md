@@ -144,3 +144,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V185: Fornalha (pesquisável) funde minério em lingotes de ferro e cobre; veios de cobre/ferro no pé das serras nos mundos grandes.
 - V186: janela da fornalha (entrada, chama, seta de progresso, saída) com a energia da vila como combustível; fogão e fornalha puxam kW da rede enquanto trabalham.
 - V187: minério bruto vale menos na venda (ferro 5, cobre 12); o lingote compensa.
+- V188: lingote de ferro vende por 16 e o de cobre por 30.
