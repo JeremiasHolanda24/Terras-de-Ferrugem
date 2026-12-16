@@ -1955,8 +1955,7 @@ function loadChunk(c){
   if (c.on) return; c.on = true; BM.cl++; genChunk(c); ACTIVE.add(c);
   for (const L of [c.parts, c.flats]) for (const p of L) if (!p.hd){ p.hd = 1; const h = hAt(p.x,p.z); if (h){ p.y += h + (L === c.flats ? .1 : 0); p.gh = h; } }
   const mk = (list,cast) => { const m = new THREE.Mesh(bake(list), world); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m; };
-  if (c.parts.length) c.mesh = mk(c.parts,false); // o mundo aberto não projeta sombra: poupa a passada de sombras
-  if (c.flats.length) c.fmesh = mk(c.flats,false);
+  if (c.parts.length || c.flats.length) c.mesh = mk(c.parts.concat(c.flats),false); // um só desenho por bloco (peças e manchas de chão juntas); sem sombra: poupa a passada de sombras
   c.crates.forEach(k => k.mesh.visible = true);
 }
 function unloadChunk(c){

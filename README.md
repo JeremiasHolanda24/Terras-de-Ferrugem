@@ -133,3 +133,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V174: Configurações > Gráficos > Teste de desempenho: roda ~17 s (parado, câmera correndo, câmera alta) e gera um relatório copiável com FPS, tempo de cada etapa, aparelho, qualidade e quantos blocos/terrenos foram criados.
 - V175: mundo grande mais leve (medido no celular com o teste de desempenho): acampamentos só viram gente quando alguém chega a ~170 m e voltam a dormir passados ~300 m (de ~800 para ~90 personagens ativos, simulação ~3,5x mais barata); guardas olham só inimigos próximos; terreno com menos detalhe em celular.
 - V176: zoom e giro sem engasgo: a sombra distante liga/desliga sem refazer o tamanho da tela; o teste de desempenho ganhou a fase 'Girando e dando zoom'.
+- V177: um desenho a menos por bloco (manchas de chão fundidas com as peças), para aliviar a CPU de desenho no celular.
