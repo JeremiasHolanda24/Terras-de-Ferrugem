@@ -679,12 +679,22 @@ const LEGACY_WORLD = {
   oresFar:[[-132,-24,'cobre'],[-137,-31,'cobre'],[128,40,'ferro'],[134,47,'ferro'],[40,-132,'cobre'],[-42,132,'ferro'],[-46,138,'ferro'],[192,-34,'cobre'],[-182,92,'ferro'],[160,-175,'cobre'],[-98,-200,'ferro'],[60,205,'cobre']],
   ruins:[[-148,22],[160,70],[-62,-162],[62,172],[-196,-62],[205,-130]]
 };
+/* Montanhas (só nos mundos grandes): cadeias largas e altas longe da vila. A máscara diz onde há serra; acampamentos, veios e ruínas não nascem nelas. */
+function mkMountains(seed){
+  const sd = (seed*2654435761 >>> 0) | 0, F = FastNoiseLite, st = (a,b,x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
+  const mm = new F(sd+97); mm.SetNoiseType(F.NoiseType.OpenSimplex2); mm.SetFrequency(.00085); mm.SetFractalType(F.FractalType.FBm); mm.SetFractalOctaves(2);
+  const mt = new F(sd+83); mt.SetNoiseType(F.NoiseType.OpenSimplex2); mt.SetFrequency(.0008); mt.SetFractalType(F.FractalType.Ridged); mt.SetFractalOctaves(3); mt.SetFractalLacunarity(2.0); mt.SetFractalGain(.3);
+  const wr = new F(sd+101); wr.SetNoiseType(F.NoiseType.OpenSimplex2); wr.SetFrequency(.004);
+  const mask = (x,z) => st(-.05,.38, mm.GetNoise(x,z)) * st(320,700, Math.max(Math.abs(x),Math.abs(z)));
+  const h = (x,z) => { const k = mask(x,z); if (k <= 0) return 0; const v = Math.max(0, Math.min(1, (mt.GetNoise(x+wr.GetNoise(x,z)*60, z+wr.GetNoise(z+500,x)*60)+.1)/1.0)); return k*(14 + Math.pow(v,1.3)*145); };
+  return {mask, h};
+}
 function genWorld(seed){
   if (!seed) return LEGACY_WORLD;
   const r = sm32(seed*2654435761 >>> 0), H = WTIER[WSZ], BIGW = WSZ > 1, FX = Math.pow(H/330, 1.25), R = 34, GATES = [[-49,-2],[49,-2],[0,-49],[0,49]];
   const W = {H, ph:[r()*6.28, r()*6.28, r()*6.28, r()*6.28], oresIn:[], campsIn:[], roads:[], campsFar:[], oresFar:[], ruins:[]};
   const placed = [], lim = H-40;
-  const ok = (x,z,rad) => Math.abs(x) < lim && Math.abs(z) < lim && Math.hypot(x,z) > 56+rad*.3 && placed.every(q => Math.hypot(x-q.x,z-q.z) >= q.r+rad);
+  const ok = (x,z,rad) => Math.abs(x) < lim && Math.abs(z) < lim && Math.hypot(x,z) > 56+rad*.3 && placed.every(q => Math.hypot(x-q.x,z-q.z) >= q.r+rad) && (!BIGW || Math.max(MTNF.mask(x,z), MTNF.mask(x+110,z), MTNF.mask(x-110,z), MTNF.mask(x,z+110), MTNF.mask(x,z-110)) < .05);   // longe das serras: o chão plano de cada local não vira um paredão
   const spot = (r0,r1,rad) => { for (let i=0;i<400;i++){ const a = r()*6.2832, d = BIGW ? Math.sqrt(r0*r0+r()*(r1*r1-r0*r0)) : r0+r()*(r1-r0), x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (ok(x,z,rad)){ placed.push({x,z,r:rad}); return {x,z}; } } return null; };
   // cidade: longe da vila, num canto sorteado do mapa
   for (let i=0;i<600 && !W.city;i++){ const a = r()*6.2832, d = 225+r()*40, x = Math.round(Math.cos(a)*d), z = Math.round(Math.sin(a)*d); if (Math.abs(x) < H-R-26 && Math.abs(z) < H-R-26){ W.city = {x,z}; placed.push({x,z,r:R+34}); } }
@@ -712,6 +722,7 @@ function genWorld(seed){
   }
   return W;
 }
+const MTNF = mkMountains(WSEED);
 const WORLD = genWorld(WSEED);
 /* Relevo: versão 1 = senos (mapas e saves antigos); versão 2 = ruído FastNoiseLite (dunas alongadas, cristas, deformação). Semente 0 (mapa clássico) fica sempre na 1. */
 const TERV = WSEED === 0 ? 1 : (() => {
@@ -1869,7 +1880,7 @@ function hAt(x,z){
   const P = WORLD.ph, n = FNZ ? reliefN(x,z) : Math.sin(x*.021+P[0])*Math.cos(z*.017+P[1])*.5 + Math.sin((x+z)*.045)*Math.sin((x-z)*.038+P[2])*.3 + Math.sin(x*.09+z*.07)*.1 + Math.sin(x*.012-z*.015+P[3])*.45;
   let f = sstep(100,170,m) * (1 - sstep(H-34,H-6,m));
   for (const a of clearAreas){ if (f <= 0) break; const dx = x-a.x, dz = z-a.z; if (dx*dx+dz*dz < (a.r+36)*(a.r+36)) f = Math.min(f, sstep(a.r+3,a.r+34,Math.hypot(dx,dz))); }
-  h = f > 0 ? f * Math.pow(clamp(n*.5+.55,0,1.4),1.4) * 9 : 0;
+  h = f > 0 ? f * (Math.pow(clamp(n*.5+.55,0,1.4),1.4) * 9 + (BIGT && FNZ ? MTNF.h(x,z) : 0)) : 0;
   if (hMem.size > 250000) hMem.clear(); hMem.set(k,h); return h;
 }
 const TSEG = Math.round(H*2/4);
@@ -1914,7 +1925,7 @@ function tileBuild(tx,tz,lod){
     let nx = (hh[k-1]-hh[k+1])/(2*st), nz = (hh[k-G2]-hh[k+G2])/(2*st); const il = 1/Math.hypot(nx,1,nz); nx *= il; nz *= il; const ny = il;
     t.copy(c.base).lerp(h > 3 ? c.hi : c.lo, Math.min(1, Math.abs(h-3)/(h > 3 ? 8 : 5)) * (h > 3 ? .55 : .35));
     const cell = FNZ.soil.GetNoise(x,z), tn = FNZ.tone.GetNoise(x,z), steep = clamp((.95-ny)*6, 0, 1);
-    t.lerp(cell > .25 ? c.dry : c.iron, Math.abs(cell)*.22*(.6+tn*.5)).lerp(c.rock, steep*.55);
+    t.lerp(cell > .25 ? c.dry : c.iron, Math.abs(cell)*.22*(.6+tn*.5)).lerp(c.rock, Math.max(steep*.55, clamp((h-16)/80,0,1)*.55));
     const q = 1 + tn*.07; put1(j*W+i, x, z, h, nx, ny, nz, t.r*q, t.g*q, t.b*q);
   }
   const idx = []; let vi = W*W;
@@ -5962,6 +5973,7 @@ const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height
   g.fillStyle = base; g.fillRect(0,0,300,300);
   let sd = 5; const rr = () => (sd = (sd*16807) % 2147483647) / 2147483647;
   for (let i=0;i<90;i++){ g.fillStyle = i%2 ? 'rgba(255,225,170,.16)' : 'rgba(80,45,25,.14)'; g.beginPath(); g.ellipse(rr()*300,rr()*300,6+rr()*20,3+rr()*9,rr()*3,0,6.283); g.fill(); }
+  if (BIGT && FNZ){ const q = 150, cw2 = 300/q; for (let j=0;j<q;j++) for (let i=0;i<q;i++){ const v = MTNF.h(-H+(i+.5)*2*H/q, -H+(j+.5)*2*H/q)/110; if (v > .08){ g.fillStyle = 'rgba(66,38,22,'+Math.min(.62,v*.7).toFixed(2)+')'; g.fillRect(i*cw2,j*cw2,cw2+.6,cw2+.6); } } }
   g.lineCap = g.lineJoin = 'round';
   for (const [w,c] of [[7,'#6b4a2f'],[4.2,'#b58652']]){ g.strokeStyle = c; g.lineWidth = w; ROADS.forEach(r => { g.beginPath(); r.forEach((q,i) => i ? g.lineTo(X(q[0]),X(q[1])) : g.moveTo(X(q[0]),X(q[1]))); g.stroke(); }); }
   // vila: muralha com portões, ruas, praça e construções

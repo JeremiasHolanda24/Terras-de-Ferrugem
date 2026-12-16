@@ -134,3 +134,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V175: mundo grande mais leve (medido no celular com o teste de desempenho): acampamentos só viram gente quando alguém chega a ~170 m e voltam a dormir passados ~300 m (de ~800 para ~90 personagens ativos, simulação ~3,5x mais barata); guardas olham só inimigos próximos; terreno com menos detalhe em celular.
 - V176: zoom e giro sem engasgo: a sombra distante liga/desliga sem refazer o tamanho da tela; o teste de desempenho ganhou a fase 'Girando e dando zoom'.
 - V177: um desenho a menos por bloco (manchas de chão fundidas com as peças), para aliviar a CPU de desenho no celular.
+- V178: serras nos mundos grandes (picos de ate ~160 m, cerca de 16% do mapa acima de 30 m), longe da vila; acampamentos, veios e ruinas nascem fora delas; encostas mais escuras no terreno e sombreado no minimapa. Mundos grandes criados antes desta versao mudam de layout.
