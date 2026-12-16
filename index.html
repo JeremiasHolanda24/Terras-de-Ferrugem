@@ -6447,7 +6447,6 @@ function benchEnd(){
 }
 function frame(now){
   if (window.__dead) return;
-  if (!BOOT_MS) BOOT_MS = performance.now();
   if (lastRaf && !document.hidden) sampleHz(now - lastRaf); lastRaf = now;
   // limitador opcional (30 ou 60 FPS) para poupar bateria
   const cap = introOn ? 20 : Q.cap; // na tela inicial a câmera desliza devagar: 20 quadros bastam
@@ -6523,6 +6522,7 @@ if (BOOT && BOOT.act){   // a página recarregou para montar o mundo da semente 
     else if (BOOT.act.kind === 'begin') start(null, BOOT.act.slot, BOOT.act.draft);
   } catch(e){}
 }
+BOOT_MS = performance.now();   // o mundo ficou pronto: tempo desde que a página começou a abrir
 requestAnimationFrame(frame);
 })();
 </script>
