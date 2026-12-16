@@ -142,3 +142,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V183: bicho desmaiado: tocar ou segurar no corpo abre um menu com Carregar e 'Saquear (mata o bicho)'; saquear dá a carne e o couro e mata o bicho de vez. Bichos já mortos continuam sendo saqueados com um toque.
 - V184: lamparina usa 1 material + 1 eletrônico (novo item, vendido nas lojas) e pode ficar em cima dos móveis; armário de comida, caixa de minério e depósito grande precisam de pesquisa.
 - V185: Fornalha (pesquisável) funde minério em lingotes de ferro e cobre; veios de cobre/ferro no pé das serras nos mundos grandes.
+- V186: janela da fornalha (entrada, chama, seta de progresso, saída) com a energia da vila como combustível; fogão e fornalha puxam kW da rede enquanto trabalham.
