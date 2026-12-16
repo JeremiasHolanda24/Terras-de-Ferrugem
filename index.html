@@ -1930,14 +1930,15 @@ if (!BIGT){ // malha do terreno: tons mais claros nos topos e mais escuros nas b
    e descartados quando ficam para trás. As alturas vêm de hAt(), então pedaços vizinhos sempre se encontram; uma saia vertical esconde frestas entre níveis. */
 const TT = 100, TLOD = matchMedia('(pointer:coarse)').matches ? [20,14,8] : [25,16,10], TLOD_D = [200,380], TILES = new Map();
 const TC = {base:new THREE.Color(0xbd8a58), hi:new THREE.Color(0xd7b184), lo:new THREE.Color(0x9a6a43), rock:new THREE.Color(0x8a5f43), r1:new THREE.Color(0x7f6556), r2:new THREE.Color(0xa08a76), r3:new THREE.Color(0x4a382e), r4:new THREE.Color(0xb6a794), dry:new THREE.Color(0xd2ac78), iron:new THREE.Color(0xa8663f), t:new THREE.Color()};
-function tileBuild(tx,tz,lod){
+function tileBuild(tx,tz,lod){ const g = tileBuildG(tx,tz,lod); let r; while (!(r = g.next()).done); return r.value; }   // de uma vez (início do jogo)
+function* tileBuildG(tx,tz,lod){   // gerador: o celular monta o terreno aos poucos, uns milissegundos por quadro, sem travar
   BM.tb++;
   const n = TLOD[lod], W = n+1, x0 = -H+tx*TT, z0 = -H+tz*TT, st = TT/n, G2 = n+3;
   const hh = new Float32Array(G2*G2);   // alturas com uma volta a mais em redor, para as normais
-  for (let j=0;j<G2;j++) for (let i=0;i<G2;i++) hh[j*G2+i] = hAt(x0+(i-1)*st, z0+(j-1)*st);
+  for (let j=0;j<G2;j++){ for (let i=0;i<G2;i++) hh[j*G2+i] = hAt(x0+(i-1)*st, z0+(j-1)*st); if (j % 3 === 2) yield; }
   const nv = W*W + 4*W, pos = new Float32Array(nv*3), nor = new Float32Array(nv*3), col = new Float32Array(nv*3), c = TC, t = c.t;
   const rkA = new Float32Array(nv), put1 = (vi, x, z, y, nx, ny, nz, r, g, b, rk) => { rkA[vi] = rk || 0; pos[vi*3] = x; pos[vi*3+1] = y; pos[vi*3+2] = z; nor[vi*3] = nx; nor[vi*3+1] = ny; nor[vi*3+2] = nz; col[vi*3] = r; col[vi*3+1] = g; col[vi*3+2] = b; };
-  for (let j=0;j<W;j++) for (let i=0;i<W;i++){
+  for (let j=0;j<W;j++){ if (j % 3 === 2) yield; for (let i=0;i<W;i++){
     const x = x0+i*st, z = z0+j*st, k = (j+1)*G2+i+1, h = hh[k];
     let nx = (hh[k-1]-hh[k+1])/(2*st), nz = (hh[k-G2]-hh[k+G2])/(2*st); const il = 1/Math.hypot(nx,1,nz); nx *= il; nz *= il; const ny = il;
     t.copy(c.base).lerp(h > 3 ? c.hi : c.lo, Math.min(1, Math.abs(h-3)/(h > 3 ? 8 : 5)) * (h > 3 ? .55 : .35));
@@ -1949,7 +1950,7 @@ function tileBuild(tx,tz,lod){
       t.lerp(c.r1, alt*.85).lerp(c.r2, band*alt*.5).lerp(c.r3, Math.min(1,steep*1.3)*alt*.8).lerp(c.r4, clamp((h-95)/60,0,1)*.6*(1-steep));
     }
     const q = 1 + tn*.07; put1(j*W+i, x, z, h, nx, ny, nz, t.r*q*1.12, t.g*q*1.12, t.b*q*1.12, clamp(alt*1.1 + steep*.9, 0, 1));
-  }
+  } }
   const idx = []; let vi = W*W;
   for (let j=0;j<n;j++) for (let i=0;i<n;i++){ const a = j*W+i, b = a+1, d = a+W, e = d+1; idx.push(a,d,b, b,d,e); }
   const skirt = (ids) => { const s0 = vi; for (const id of ids){ put1(vi++, pos[id*3], pos[id*3+2], pos[id*3+1]-4, nor[id*3], nor[id*3+1], nor[id*3+2], col[id*3], col[id*3+1], col[id*3+2], rkA[id]); }
@@ -1977,11 +1978,17 @@ function tileStream(all){
   for (const w of want){
     seen.add(w.k); const cur = TILES.get(w.k); const dd = w.hill ? w.d*.55 : w.d; let lod = 0; while (lod < (w.hill ? 1 : 2) && dd > TLOD_D[lod]) lod++;
     if (cur && (cur.lod === lod || (cur.lod < lod && dd < TLOD_D[cur.lod]+60))) continue;
-    if (budget <= 0) continue; budget--;
-    if (cur){ scene.remove(cur.m); cur.m.geometry.dispose(); }
-    TILES.set(w.k, tileBuild(w.tx,w.tz,lod));
+    if (all){ if (cur){ scene.remove(cur.m); cur.m.geometry.dispose(); } TILES.set(w.k, tileBuild(w.tx,w.tz,lod)); continue; }
+    if (budget <= 0 || TJOB) continue; budget--;
+    TJOB = {k:w.k, gen:tileBuildG(w.tx,w.tz,lod)};
   }
   for (const [k,t] of TILES) if (!seen.has(k)){ scene.remove(t.m); t.m.geometry.dispose(); TILES.delete(k); }
+  if (TJOB && !seen.has(TJOB.k)) TJOB = null;
+}
+let TJOB = null;
+function tileWork(){   // continua o pedaço de terreno em obra, no máximo ~5 ms por quadro
+  if (!TJOB) return; const t0 = performance.now(), j = TJOB;
+  for (;;){ const r = j.gen.next(); if (r.done){ const cur = TILES.get(j.k); if (cur){ scene.remove(cur.m); cur.m.geometry.dispose(); } TILES.set(j.k, r.value); TJOB = null; break; } if (performance.now()-t0 > 5) break; }
 }
 
 function loadChunk(c){
@@ -6501,7 +6508,7 @@ function frame(now){
   moveArrow();
 
   const b2 = BM.on ? performance.now() : 0;
-  streamWorld(); const b3 = BM.on ? performance.now() : 0;
+  streamWorld(); if (BIGT){ const q1 = BM.on ? performance.now() : 0; tileWork(); if (BM.on) BM.tile += performance.now()-q1; } const b3 = BM.on ? performance.now() : 0;
   animate(dt); const b4 = BM.on ? performance.now() : 0;
   renderer.render(scene,camera); const b5 = BM.on ? performance.now() : 0;
   drawOverlay(G.speed && !paused ? dt : 0);
