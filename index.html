@@ -168,6 +168,16 @@ button.slot:hover{background:#2a241b}
 .info>svg{width:36px;height:36px;flex:none}
 .info div.desc{flex:1 1 180px;min-width:0}
 .info small{display:block;color:var(--soft)}
+.ksheet{display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px;font-size:13px}
+.ksheet h3{margin:0 0 6px;text-align:center;font:700 14px var(--display);letter-spacing:.2em;text-transform:uppercase;color:#d9b88a}
+.ksheet section{background:#0f0d0b;border:1px solid #3a342b;padding:8px 10px}
+.kar{display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-variant-numeric:tabular-nums}.kar output{color:var(--rust,#e8892e);font-weight:700}
+.ksgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px}
+.ksg h4{margin:4px 0 2px;text-align:center;font:600 12px var(--display);letter-spacing:.12em;color:#e8892e}
+.ksk{display:flex;justify-content:space-between;width:100%;min-height:0;height:auto;margin:0;background:none;border:0;border-left:2px solid transparent;color:inherit;padding:1px 6px;line-height:1.35;text-align:left;font-size:13px;letter-spacing:0;text-transform:none;cursor:pointer}.ksk output{color:var(--rust,#e8892e);font-weight:700}.ksk:hover{background:#1f1a14}.ksk.on{background:#2a2316;border-left-color:#e8892e}
+.ksheet .kdesc{grid-column:1 / -1}.kdb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px}.kdn{display:block;color:#e8892e;font-size:16px;margin-bottom:4px}.kdl small,.kdr small{display:block;color:#9a8f7a;margin-top:6px}.ktr{color:#cdbf9f}.kdr p{margin:2px 0 0;line-height:1.45}
+.knl{display:flex;align-items:center;gap:8px}.kbar{position:relative;flex:1;height:14px;background:#1a1612;border:1px solid #4a4236}.kbar i{display:block;height:100%;background:#4a8a3a}.kbar em{position:absolute;right:4px;top:-1px;font-style:normal;font-size:11px}.knl output{color:var(--rust,#e8892e);font-weight:700}
+@media (max-width:640px){.ksheet,.kdb{grid-template-columns:minmax(0,1fr)}}
 .skill{display:grid;grid-template-columns:130px 40px;gap:10px;font-size:12px;align-items:center;font-variant-numeric:tabular-nums}
 .skill output{text-align:left;color:var(--rust,#e8892e);font-weight:700}
 .primary{background:var(--rust);color:#1d160a;border-color:var(--rust);font-size:16px;padding:8px 14px}
@@ -4527,6 +4537,34 @@ const nearPlace = k => squad().filter(u => standing(u) && !u.floor && dist(u,PLA
 const hirePrice = () => 200 + Math.max(0, squad().length-2)*150;
 const SKILLS = [['atk','Ataque'],['def','Defesa'],['tough','Resistência'],['ath','Atletismo'],['mine','Mineração'],['med','Medicina'],['lp','Gazua'],['cons','Construção'],['res','Pesquisa'],['cook','Cozinha']];
 const wsRow = u => { const v = (u.ws && u.ws[WCLS[u.weapon]]) || 0; return `<div class="skill"><span>${WCLS[u.weapon]}</span><output>${Math.floor(v)}</output></div>`; };
+// ficha no estilo do Kenshi: atributos à esquerda, habilidades em colunas por grupo e, embaixo, a descrição da habilidade escolhida
+const SKG = [['Armas',['w:Contusão','w:Lâmina curta','w:Espadas','w:Machados','w:Lanças']], ['Combate',['atk','def','tough']], ['Corpo',['ath']], ['Furtividade',['lp']], ['Ciências',['med','res']], ['Ofícios',['mine','cons','cook']]];
+const pct = x => Math.round(x*100)+'%';
+const SKI = {
+  atk:{n:'Ataque', d:'A sua pontaria e força no golpe. Quanto maior, mais golpes acertam e mais dano cada um faz. Braço direito ferido reduz o efeito.', tr:['Lutar contra inimigos','Treinar no boneco de treino (até o nível 15)'], af:u => [['Chance de acerto', '+'+(u.atk*1.2).toFixed(0)+' pts'], ['Dano', '+'+Math.round(u.atk/60*100)+'%'], ['Ritmo de golpes', '−'+(u.atk*.006).toFixed(2)+' s']]},
+  def:{n:'Defesa', d:'Sua capacidade de aparar golpes com a arma e o corpo. Também ajuda a esquivar com o Atletismo.', tr:['Ser atacado em combate','Bloquear golpes'], af:u => [['Chance de aparar', pct(clamp(.4 + (u.def-10)*.01,.15,.8))+' (base)'], ['Dificulta o acerto do inimigo', '−'+(u.def*1.2).toFixed(0)+' pts']]},
+  tough:{n:'Resistência', d:'Quanto o corpo aguenta. Sangramentos param mais depressa e a força para arrombar portas e baús aumenta.', tr:['Levar dano e sobreviver','Aguentar sangramento'], af:u => [['Sangramento estanca', '+'+Math.round(u.tough/80*100)+'% mais rápido'], ['Força para arrombar', pct(clamp(((u.atk+u.tough)/2-22)/65,.02,.9))]]},
+  ath:{n:'Atletismo', d:'Velocidade de caminhada e corrida. Também ajuda a esquivar de golpes e diminui o peso que atrapalha.', tr:['Andar e correr longas distâncias','Carregar peso sem passar do limite'], af:u => [['Caminhada', (3.6+u.ath*.05).toFixed(1).replace('.',',')+' m/s'], ['Corrida', 'x'+(1.35+u.ath*.006).toFixed(2).replace('.',',')], ['Esquiva', '+'+(u.ath*2)+'%']]},
+  lp:{n:'Gazua', d:'Habilidade de abrir fechaduras com uma gazua, sem fazer barulho nem forçar a porta.', tr:['Arrombar portas e baús com gazua'], af:u => [['Chance de abrir', pct(clamp(.1+u.lp*.009,.1,.92))]]},
+  med:{n:'Medicina', d:'Quem trata ferimentos com mais Medicina cura mais e estanca o sangue melhor com o mesmo curativo.', tr:['Usar curativos, talas e kits em si e nos outros'], af:u => [['Cura dos itens', 'x'+(1+(u.med||5)/110).toFixed(2).replace('.',',')]]},
+  res:{n:'Pesquisa', d:'Velocidade com que o personagem estuda livros na estante de pesquisa e desbloqueia novas construções.', tr:['Pesquisar projetos na estante de pesquisa'], af:u => [['Ritmo de pesquisa', pct(skillRate(u,'res'))]]},
+  mine:{n:'Mineração', d:'Rapidez para tirar minério dos veios. Veios ricos rendem ainda mais.', tr:['Minerar ferro e cobre'], af:u => [['Velocidade de mineração', pct(1+u.mine/30)]]},
+  cons:{n:'Construção', d:'Velocidade de montar e desmontar construções e camas.', tr:['Montar construções','Desmontar construções'], af:u => [['Ritmo de obra', pct((.6+consOf(u)*.04)/.72)]]},
+  cook:{n:'Cozinha', d:'Rapidez para assar carne na fogueira e no fogão.', tr:['Assar carne na fogueira ou no fogão'], af:u => [['Ritmo de cozinha', pct(skillRate(u,'cook'))]]},
+};
+for (const c of ['Contusão','Lâmina curta','Espadas','Machados','Lanças']) SKI['w:'+c] = {n:c, d:'Habilidade com armas desse tipo. Aumenta o acerto e o dano de quem empunha uma arma da classe. Cada classe de arma treina separada.', tr:['Lutar com uma arma da classe '+c.toLowerCase(),'Treinar no boneco de treino (até o nível 15)'], af:u => { const v = (u.ws && u.ws[c]) || 0; return [['Chance de acerto', '+'+(v*.4).toFixed(1).replace('.',',')+' pts'], ['Dano', '+'+Math.round(v/120*100)+'%']]; }};
+const skVal = (u,k) => k.startsWith('w:') ? ((u.ws && u.ws[k.slice(2)]) || 0) : (u[k] || 0);
+function kenshiSheet(u){
+  if (!SKI[ui.sk]) ui.sk = 'w:'+WCLS[u.weapon];
+  const L = load(u), C = capOf(u), curW = 'w:'+WCLS[u.weapon];
+  const at = [['Vida', Math.round(u.hp)+' / '+u.max], ['Carga', L+' / '+C+' kg'], ['Proteção', pct(protection(u))], ['Velocidade', baseSpeed(u).toFixed(1).replace('.',',')+' m/s'], ['Fome', Math.round(u.hunger)+'%']];
+  const cols = SKG.map(([g,ks]) => `<div class="ksg"><h4>${g}</h4>${ks.map(k => `<button class="ksk${ui.sk === k ? ' on' : ''}" data-a="skpick" data-k="${k}"><span>${SKI[k].n}${k === curW ? ' •' : ''}</span><output>${Math.floor(skVal(u,k))}</output></button>`).join('')}</div>`).join('');
+  const k = ui.sk, I = SKI[k], v = skVal(u,k), fr = v - Math.floor(v), cap = k.startsWith('w:') ? 100 : 100;
+  return `<div class="ksheet"><section class="kat"><h3>Atributos</h3>${at.map(([n,x]) => `<div class="kar"><span>${n}</span><output>${x}</output></div>`).join('')}</section>`
+    + `<section class="kskl"><h3>Habilidades</h3><div class="ksgs">${cols}</div></section>`
+    + `<section class="kdesc"><h3>Descrição</h3><div class="kdb"><div class="kdl"><b class="kdn">${I.n}</b><small>Afeta</small>${I.af(u).map(([a,x]) => `<div class="kar"><span>${a}</span><output>${x}</output></div>`).join('')}<small>Como treinar</small>${I.tr.map(t => `<div class="ktr">• ${t}</div>`).join('')}</div>`
+    + `<div class="kdr"><div class="knl"><span>Próximo nível</span><span class="kbar"><i style="width:${Math.round(fr*100)}%"></i><em>${Math.floor(v) >= cap ? 'máximo' : Math.round(fr*100)+'%'}</em></span><output>${Math.floor(v)}</output></div><small>Descrição</small><p>${I.d}</p></div></div></section></div>`;
+}
 const skillRows = u => wsRow(u) + SKILLS.map(([k,n]) => `<div class="skill"><span>${n}</span><output>${Math.floor(u[k]||0)}</output></div>`).join('');
 
 // prévia 3D do personagem na tela de criação (desenho próprio, só enquanto a tela está aberta)
@@ -4780,7 +4818,7 @@ function draw(){
       body = `<div class="kinv"><div class="kequip" data-drop="gear">${['h','k','w','a','p'].map(gear).join('')}<div class="kdoll">${dollSvg(u)}</div></div>`
         + `<section><h3><span>Mochila</span><span>${L}/${C} kg</span></h3><div class="capbar${L>C*.85?' hot':''}"><i style="width:${Math.min(100,L/C*100)}%"></i></div>${grid('me', stacks(u), null, 8, null, u)}<small class="prot">Proteção ${Math.round(protection(u)*100)}%${PACKS[u.pack] ? ' · '+PACKS[u.pack].name : ' · sem mochila'}</small></section></div><div class="foot">${info(buttons)}</div>`;
     } else {
-      body = skillRows(u) + (u.story ? `<h3><span>História · ${storyOf(u.story).name}</span></h3><p><small>${storyOf(u.story).text}</small></p>` : '') + (PARTS.every((n,i) => limb(u,i) > .99) && !(u.bleed > .05) ? '' : '<h3><span>Ferimentos</span></h3>' + (u.bleed > .05 ? `<p style="color:#ff9a85"><b>Sangrando</b> (${u.bleed.toFixed(1)} de vida por segundo). Trate com curativo ou fique em repouso.</p>` : '') + PARTS.map((n,i) => `<div class="skill"><span>${n}${u.scars && u.scars[i] > .01 ? ' <em>(sequela)</em>' : ''}</span><span class="bar"><i style="width:${limb(u,i)*100}%;background:${partColor(limb(u,i))}"></i></span><output>${Math.round(limb(u,i)*100)}%</output></div>`).join('')
+      body = kenshiSheet(u) + (u.story ? `<h3><span>História · ${storyOf(u.story).name}</span></h3><p><small>${storyOf(u.story).text}</small></p>` : '') + (PARTS.every((n,i) => limb(u,i) > .99) && !(u.bleed > .05) ? '' : '<h3><span>Ferimentos</span></h3>' + (u.bleed > .05 ? `<p style="color:#ff9a85"><b>Sangrando</b> (${u.bleed.toFixed(1)} de vida por segundo). Trate com curativo ou fique em repouso.</p>` : '') + PARTS.map((n,i) => `<div class="skill"><span>${n}${u.scars && u.scars[i] > .01 ? ' <em>(sequela)</em>' : ''}</span><span class="bar"><i style="width:${limb(u,i)*100}%;background:${partColor(limb(u,i))}"></i></span><output>${Math.round(limb(u,i)*100)}%</output></div>`).join('')
         + '<p><small>Braço direito ferido reduz acerto e dano. Pernas feridas deixam a pessoa mais lenta; sem as duas, rasteja. Golpe forte na cabeça ou no peito nocauteia. Quem está caído e sangrando morre se ninguém tratar.</small></p>');
     }
     showWin(head(u.name, status(u)+', vida '+Math.round(u.hp)+' de '+u.max, portrait(u)) + tabs(squad()) + nav + body, 'wide');
@@ -5017,6 +5055,7 @@ const onAct = e=>{
   if (a === 'chit'){ const who = byId(ui.who), t = byId(ui.cu); if (!who || !t) return; closeModal(); selected.clear(); selected.add(who.id); order(who,{type:'attack',id:t.id}); log(who.name+' parte para cima de '+t.name+'!', BAD); return hud(); }
   if (a === 'rumor' && !G.cityKnown && (ui.place === 'bar' || (ui.view === 'chat' && NPCS[ui.npc] && ['bar','inn'].includes(NPCS[ui.npc].b)))){ ui.say = CITY_HINT; discoverCity(); return draw(); }
   if (a === 'rumor'){ let r = pick(RUMORS); while (r === ui.say) r = pick(RUMORS); ui.say = r; return draw(); }
+  if (a === 'skpick'){ ui.sk = b.dataset.k; return draw(); }
   if (a === 'who'){ ui.who = Number(b.dataset.id); ui.pick = null; return draw(); }
   if (a === 'labtab-inv' || a === 'labtab-res'){ ui.labTab = a.slice(7); ui.pick = null; return draw(); }
   if (a.startsWith('labgo-')){ const lb = ui.view === 'lab' && mtarget(); if (lb) startResearch(lb, a.slice(6), byId(ui.who)); return draw(); }
