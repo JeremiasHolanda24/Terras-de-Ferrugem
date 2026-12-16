@@ -539,6 +539,16 @@ function worldMaterial(local){
           float ripple = sin(vWp.x*1.7 + vWp.z*.6 + wide*9.0);
           c *= .93 + fine*.12 + ripple*.035;
           dirt = 0.0;
+          float rk = clamp((k-5.0)*2.4, 0.0, 1.0);   // serra: o chão vira rocha (placas, camadas e rachaduras)
+          if (rk > .01){
+            float pl = texture2D(uDetail, uv*.085).r, pl2 = texture2D(uDetail, uv*.31 + .5).r;
+            float strata = .5 + .5*sin(vWp.y*1.55 + wide*6.0 + (an.y > .55 ? 0.0 : uv.x*.05));
+            float crack = smoothstep(.30,.0, pl)*.55 + smoothstep(.34,.0, pl2)*.25;
+            vec3 rc = c * (.74 + pl*.50) * (.80 + strata*.34) * (.84 + fine*.30);
+            rc *= 1.0 - crack*.55;
+            rc = mix(rc, rc*vec3(.92,.96,1.06), .5);
+            c = mix(c, rc, rk);
+          }
         }
         else if (k > 5.5) dirt = smoothstep(.50,.72, wide*.65 + fine*.35)*.55;
         else if (flat_) dirt = (.08 + smoothstep(.45,.70, wide*.6 + fine*.4)*.50) * smoothstep(.12,.9, high); // rente ao chão já é areia
@@ -1853,11 +1863,10 @@ function genChunk(c){
   const r = mulberry(cx*7919 + cz*104729 + 13), x0 = -H+cx*CHS, z0 = -H+cz*CHS;
   const spot = (m=2) => { for (let k=0;k<8;k++){ const x = x0+m+r()*(CHS-2*m), z = z0+m+r()*(CHS-2*m); if (!clearAreas.some(a => Math.hypot(x-a.x,z-a.z) < a.r)) return {x,z}; } return null; };
   // relevo novo: o relevo do bloco define a vegetação (alto e rochoso, baixo e com mais mato seco)
-  const rv = FNZ ? clamp(reliefN(x0+CHS/2, z0+CHS/2)*.5+.55, 0, 1.2) : .5, nRock = FNZ ? Math.round(3+10*rv) + (BIGT && MTNF.mask(x0+CHS/2, z0+CHS/2) > .08 ? 9 : 0) : 9, nTrunk = FNZ ? Math.round(1+5*(1.1-rv)) : 4, nTuft = FNZ ? Math.round(3+9*(1.1-rv)) : 8;
-  const hillRock = BIGT && FNZ && MTNF.mask(x0+CHS/2, z0+CHS/2) > .08;
+  const rv = FNZ ? clamp(reliefN(x0+CHS/2, z0+CHS/2)*.5+.55, 0, 1.2) : .5, nRock = FNZ ? Math.round(3+10*rv) : 9, nTrunk = FNZ ? Math.round(1+5*(1.1-rv)) : 4, nTuft = FNZ ? Math.round(3+9*(1.1-rv)) : 8;
   for (let i=0;i<nRock;i++){ const q = spot(); if (!q) continue;
-    const big = i%4===0, sz = big ? (hillRock ? 4+r()*6 : 3+r()*3) : .5+r()*1.3;
-    put(part(ROCK,hillRock ? [0x7a6657,0x8a7766,0x6a574a,0x948471][(r()*4)|0] : 0x8f6244,q.x,sz*.4,q.z,sz,sz*(.6+r()*.7),sz,0,r()*6)); if (sz > .9) blockRect(q.x,q.z,sz*1.4,sz*1.4,.1); }
+    const big = i%4===0, sz = big ? 3+r()*3 : .5+r()*1.3;
+    put(part(ROCK,0x8f6244,q.x,sz*.4,q.z,sz,sz*(.6+r()*.7),sz,0,r()*6)); if (sz > .9) blockRect(q.x,q.z,sz*1.4,sz*1.4,.1); }
   for (let i=0;i<nTrunk;i++){ const q = spot(); if (!q) continue;
     put(part(DRY_TRUNK,0x5a4030,q.x,1.2,q.z)); put(part(DRY_BRANCH,0x5a4030,q.x+.35,2,q.z,1,1,1,0,r()*6,-.8)); blockRect(q.x,q.z,.5,.5,.1); }
   for (let i=0;i<nTuft;i++){ const q = spot(); if (q) put(part(TUFT, [0x8b7a48,0x7d7a46,0x9b8550][(r()*3)|0], q.x,.3,q.z, .8+r()*.6,.8+r()*.6,.8+r()*.6)); }
@@ -1924,7 +1933,7 @@ function tileBuild(tx,tz,lod){
   const hh = new Float32Array(G2*G2);   // alturas com uma volta a mais em redor, para as normais
   for (let j=0;j<G2;j++) for (let i=0;i<G2;i++) hh[j*G2+i] = hAt(x0+(i-1)*st, z0+(j-1)*st);
   const nv = W*W + 4*W, pos = new Float32Array(nv*3), nor = new Float32Array(nv*3), col = new Float32Array(nv*3), c = TC, t = c.t;
-  const put1 = (vi, x, z, y, nx, ny, nz, r, g, b) => { pos[vi*3] = x; pos[vi*3+1] = y; pos[vi*3+2] = z; nor[vi*3] = nx; nor[vi*3+1] = ny; nor[vi*3+2] = nz; col[vi*3] = r; col[vi*3+1] = g; col[vi*3+2] = b; };
+  const rkA = new Float32Array(nv), put1 = (vi, x, z, y, nx, ny, nz, r, g, b, rk) => { rkA[vi] = rk || 0; pos[vi*3] = x; pos[vi*3+1] = y; pos[vi*3+2] = z; nor[vi*3] = nx; nor[vi*3+1] = ny; nor[vi*3+2] = nz; col[vi*3] = r; col[vi*3+1] = g; col[vi*3+2] = b; };
   for (let j=0;j<W;j++) for (let i=0;i<W;i++){
     const x = x0+i*st, z = z0+j*st, k = (j+1)*G2+i+1, h = hh[k];
     let nx = (hh[k-1]-hh[k+1])/(2*st), nz = (hh[k-G2]-hh[k+G2])/(2*st); const il = 1/Math.hypot(nx,1,nz); nx *= il; nz *= il; const ny = il;
@@ -1936,18 +1945,18 @@ function tileBuild(tx,tz,lod){
       const band = .5+.5*Math.sin(h*.62+tn*3.2);
       t.lerp(c.r1, alt*.85).lerp(c.r2, band*alt*.5).lerp(c.r3, Math.min(1,steep*1.3)*alt*.8).lerp(c.r4, clamp((h-95)/60,0,1)*.6*(1-steep));
     }
-    const q = 1 + tn*.07; put1(j*W+i, x, z, h, nx, ny, nz, t.r*q, t.g*q, t.b*q);
+    const q = 1 + tn*.07; put1(j*W+i, x, z, h, nx, ny, nz, t.r*q*1.12, t.g*q*1.12, t.b*q*1.12, clamp(alt*1.1 + steep*.9, 0, 1));
   }
   const idx = []; let vi = W*W;
   for (let j=0;j<n;j++) for (let i=0;i<n;i++){ const a = j*W+i, b = a+1, d = a+W, e = d+1; idx.push(a,d,b, b,d,e); }
-  const skirt = (ids) => { const s0 = vi; for (const id of ids){ put1(vi++, pos[id*3], pos[id*3+2], pos[id*3+1]-4, nor[id*3], nor[id*3+1], nor[id*3+2], col[id*3], col[id*3+1], col[id*3+2]); }
+  const skirt = (ids) => { const s0 = vi; for (const id of ids){ put1(vi++, pos[id*3], pos[id*3+2], pos[id*3+1]-4, nor[id*3], nor[id*3+1], nor[id*3+2], col[id*3], col[id*3+1], col[id*3+2], rkA[id]); }
     for (let m=0;m<ids.length-1;m++){ const a = ids[m], b = ids[m+1], a2 = s0+m, b2 = s0+m+1; idx.push(a,a2,b, b,a2,b2, a,b,a2, b,b2,a2); } };
   const e1 = [], e2 = [], e3 = [], e4 = [];
   for (let m=0;m<W;m++){ e1.push(m); e2.push((W-1)*W+m); e3.push(m*W); e4.push(m*W+W-1); }
   skirt(e1); skirt(e2); skirt(e3); skirt(e4);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setAttribute('normal', new THREE.BufferAttribute(nor,3)); g.setAttribute('color', new THREE.BufferAttribute(col,3));
-  g.setIndex(idx); asGround(g);
+  g.setIndex(idx); asGround(g); { const ta = g.attributes.tex.array; for (let v=0; v<nv; v++) ta[v*2] = 5 + rkA[v]*.45; }
   const m = new THREE.Mesh(g, world); m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; scene.add(m);
   return {m, lod};
 }
