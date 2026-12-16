@@ -2738,7 +2738,7 @@ for (const id in ITEMS){
   // tamanho do item na grade (colunas, linhas), como na mochila do Kenshi
   it.sz = {saco:[2,1], livro:[2,1], material:[2,2], ferro:[2,2], cobre:[2,2]}[id] || (it.slot === 'weapon' ? (it.w <= 1 ? [1,1] : it.w <= 4 ? [1,2] : it.w <= 7 ? [1,3] : [2,3])
     : it.slot === 'armor' ? (it.w <= 3 ? [2,2] : [2,3]) : it.slot === 'pants' ? [1,2] : it.slot === 'helm' ? [1,1]
-    : it.slot === 'pack' ? [[1,1],[1,1],[2,2],[2,2],[2,3]][it.n] : it.cat === 'cura' ? (it.hp >= 60 ? [2,2] : it.hp <= 18 ? [1,1] : [1,2]) : [1,1]);   // quanto mais cura, maior: estojo 2x2, pomada e kit 1x2, o resto 1x1
+    : it.slot === 'pack' ? [[1,1],[1,1],[2,2],[2,2],[2,3]][it.n] : it.cat === 'cura' ? (it.hp >= 60 ? [2,2] : it.hp <= 18 ? [1,1] : [1,2]) : it.cat === 'comida' ? (it.food >= 70 ? [2,2] : it.food <= 30 ? [1,1] : [1,2]) : [1,1]);   // quanto mais cura, maior: estojo 2x2, pomada e kit 1x2, o resto 1x1; comida igual: mais fome, maior
   if (it.sell === undefined) it.sell = Math.max(1, Math.round(it.price*.4));
 }
 // qualidade: quanto melhor o grau, mais dano ou proteção, mais raro e mais caro (Comum, Boa, Fina, Excelente, Obra-prima)

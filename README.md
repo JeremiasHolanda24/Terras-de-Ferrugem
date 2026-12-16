@@ -145,3 +145,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V186: janela da fornalha (entrada, chama, seta de progresso, saída) com a energia da vila como combustível; fogão e fornalha puxam kW da rede enquanto trabalham.
 - V187: minério bruto vale menos na venda (ferro 5, cobre 12); o lingote compensa.
 - V188: lingote de ferro vende por 16 e o de cobre por 30.
+- V189: comidas com tamanhos diferentes na grade (quanto mais fome recupera, maior).
