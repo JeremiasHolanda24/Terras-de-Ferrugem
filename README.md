@@ -146,3 +146,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V187: minério bruto vale menos na venda (ferro 5, cobre 12); o lingote compensa.
 - V188: lingote de ferro vende por 16 e o de cobre por 30.
 - V189: comidas com tamanhos diferentes na grade (quanto mais fome recupera, maior).
+- V190: teste de desempenho melhorado: fases Perto das serras e Acampamento inimigo, desenhos/triângulos/personagens por fase, % de quadros lentos, diagnóstico CPU/GPU, tempo de abrir e de começar a partida, resumo com nota.

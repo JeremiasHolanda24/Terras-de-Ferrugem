@@ -4261,6 +4261,7 @@ const REBOOT = (seed, act, msg, terv, wsz) => {
 };
 let worldUsed = false;
 function start(data, slot, draft){
+  const _st0 = performance.now(); setTimeout(() => { START_MS = performance.now()-_st0; }, 0);
   // o mundo é montado ao abrir a página, a partir da semente: jogo novo sorteia outra, jogo salvo volta à sua
   const dtv = data && ((data.seed || 0) === 0 ? 1 : (data.terv || 1));   // saves antigos não têm versão de relevo: ficam com o relevo de senos
   const dws = data && ((data.seed || 0) === 0 ? 1 : (data.wsz || 1));
@@ -6386,25 +6387,32 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const BENCH_PH = [{n:'Parado', t:5}, {n:'Câmera correndo pelo mapa', t:7}, {n:'Câmera alta', t:5}, {n:'Girando e dando zoom', t:7}];
+const BENCH_PH = [{n:'Parado', t:5}, {n:'Câmera correndo pelo mapa', t:7}, {n:'Câmera alta', t:5}, {n:'Girando e dando zoom', t:7}, {n:'Perto das serras', t:6, k:'mtn'}, {n:'Acampamento inimigo', t:6, k:'camp'}];
+let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
+function benchSpots(){   // pontos para as fases extras: uma serra de verdade e o acampamento inimigo mais perto
+  let mtn = null; if (BIGT && FNZ){ outer: for (let d=60; d<H-40; d+=50) for (let k=0; k<20; k++){ const a = k*.314+d*.01, x = cam.x+Math.cos(a)*d, z = cam.z+Math.sin(a)*d; if (Math.abs(x) < H-60 && Math.abs(z) < H-60 && MTNF.mask(x,z) > .5){ mtn = {x,z}; break outer; } } }
+  const ca = CAMPS.slice().sort((p,q) => Math.hypot(p.x-cam.x,p.z-cam.z)-Math.hypot(q.x-cam.x,q.z-cam.z))[0];
+  return {mtn, camp:ca ? {x:ca.x, z:ca.z} : null};
+}
 function benchStart(){
   if (!G.running) return;
-  const sv = {follow:cam.follow, td:cam.td, tx:cam.tx, tz:cam.tz};
-  Object.assign(BM, {on:true, tb:0, gc:0, cl:0, lb:0, tile:0, t0:performance.now(), ph:-1, sv, rec:BENCH_PH.map(() => ({dt:[], sec:BENCH_SEC.map(() => 0), tile:0, tb:0, gc:0, cl:0, lb:0})), dir:[cam.x < H-700 ? 1 : -1, cam.z < H-700 ? .5 : -.5], q0:{level:Q.level, scale:Q.scale, pr:renderer.getPixelRatio()}});
+  const sv = {follow:cam.follow, td:cam.td, tx:cam.tx, tz:cam.tz}, sp = benchSpots(), phs = BENCH_PH.filter(p => !p.k || sp[p.k]);
+  Object.assign(BM, {on:true, tb:0, gc:0, cl:0, lb:0, tile:0, t0:performance.now(), ph:-1, sv, sp, phs, rec:phs.map(() => ({dt:[], sec:BENCH_SEC.map(() => 0), tile:0, tb:0, gc:0, cl:0, lb:0, calls:0, tris:0, units:0})), dir:[cam.x < H-700 ? 1 : -1, cam.z < H-700 ? .5 : -.5], q0:{level:Q.level, scale:Q.scale, pr:renderer.getPixelRatio()}});
   hideModal(); paused = false; ui.view = null;
 }
 function benchDrive(dt){
-  const el = (performance.now()-BM.t0)/1000; let acc = 0, ph = BENCH_PH.length;
-  for (let i=0;i<BENCH_PH.length;i++){ acc += BENCH_PH[i].t; if (el < acc){ ph = i; break; } }
-  if (ph >= BENCH_PH.length){ return benchEnd(); }
-  if (ph !== BM.ph){ BM.ph = ph; BM.mark = {tb:BM.tb, gc:BM.gc, cl:BM.cl, lb:BM.lb, tile:BM.tile}; if (ph === 0) cam.follow = true; if (ph === 1) cam.follow = false; if (ph === 2){ cam.follow = true; cam.td = 110; } if (ph === 3) cam.follow = true; }
+  const el = (performance.now()-BM.t0)/1000, P = BM.phs; let acc = 0, ph = P.length;
+  for (let i=0;i<P.length;i++){ acc += P[i].t; if (el < acc){ ph = i; break; } }
+  if (ph >= P.length){ return benchEnd(); }
+  if (ph !== BM.ph){ BM.ph = ph; BM.mark = {tb:BM.tb, gc:BM.gc, cl:BM.cl, lb:BM.lb, tile:BM.tile}; if (ph === 0) cam.follow = true; if (ph === 1) cam.follow = false; if (ph === 2){ cam.follow = true; cam.td = 110; } if (ph === 3) cam.follow = true; const k = P[ph].k; if (k){ cam.follow = false; cam.tx = BM.sp[k].x; cam.tz = BM.sp[k].z; cam.td = k === 'mtn' ? 95 : 48; } }
+  if (P[ph].k === 'mtn') cam.tyaw += .5*dt;
   if (ph === 3){ cam.tyaw += 1.4*dt; cam.td = 62 + Math.sin((performance.now()-BM.t0)/1000*2.1)*40; }
   if (ph === 1){ cam.tx = clamp(cam.tx + BM.dir[0]*70*dt, -H+20, H-20); cam.tz = clamp(cam.tz + BM.dir[1]*70*dt, -H+20, H-20); }
 }
 function benchRec(raw, sec){
   const r = BM.rec[BM.ph]; if (!r || BM.ph < 0) return;
-  r.dt.push(raw*1000); sec.forEach((v,i) => r.sec[i] += v);
+  r.dt.push(raw*1000); sec.forEach((v,i) => r.sec[i] += v); r.calls += renderer.info.render.calls; r.tris += renderer.info.render.triangles; r.units += units.length;
   Object.assign(r, {tb:BM.tb-BM.mark.tb, gc:BM.gc-BM.mark.gc, cl:BM.cl-BM.mark.cl, lb:BM.lb-BM.mark.lb, tile:BM.tile-BM.mark.tile});
 }
 function benchEnd(){
@@ -6417,18 +6425,29 @@ function benchEnd(){
   L.push('Aparelho: '+gpu+' · '+(navigator.hardwareConcurrency||'?')+' núcleos · '+(navigator.deviceMemory ? navigator.deviceMemory+' GB' : '? GB')+' · tela '+innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1)+'x · '+(matchMedia('(pointer:coarse)').matches ? 'toque' : 'mouse'));
   L.push('Qualidade: modo '+Q.mode+' nível '+BM.q0.level+'→'+Q.level+' · resolução '+f(BM.q0.pr,2)+'→'+f(renderer.getPixelRatio(),2)+' · visão '+Q.view+' · sombras '+(Q.noSh ? 'off' : 'on')+' · horizonte '+(Q.hor ? 'on' : 'off')+' · limite '+(Q.cap||'livre')+' FPS · tela cheia '+(document.fullscreenElement ? 'sim' : 'não'));
   L.push('Cena agora: '+inf.render.calls+' desenhos · '+Math.round(inf.render.triangles/1000)+'k triângulos · '+inf.memory.geometries+' geometrias · '+inf.memory.textures+' texturas · memória JS '+mem+' · blocos '+CHUNKS.size+' · pedaços de terreno '+(BIGT ? TILES.size : '-'));
-  BENCH_PH.forEach((ph,i) => {
+  const verdict = [];
+  BM.phs.forEach((ph,i) => {
     const r = BM.rec[i], n = r.dt.length; if (!n){ L.push('', ph.n+': sem quadros'); return; }
     const a = r.dt.slice().sort((x,y) => x-y), q = p => a[Math.min(n-1, Math.floor(n*p))], tot = r.dt.reduce((x,y) => x+y, 0);
     L.push('', ph.n+' ('+ph.t+' s): '+f(n/(tot/1000))+' FPS médio · quadro p50 '+f(q(.5),0)+' ms · p95 '+f(q(.95),0)+' ms · pior '+f(a[n-1],0)+' ms · travadas >80 ms: '+r.dt.filter(v => v > 80).length);
+    const cpu = r.sec.reduce((x,y) => x+y, 0)/n, fr = tot/n, low = r.dt.filter(v => v > 33.4).length/n*100, good = r.dt.filter(v => v <= 18.2).length/n*100;
+    L.push('  quadros abaixo de 30 FPS: '+f(low,0)+'% · a 55 FPS ou mais: '+f(good,0)+'% · '+Math.round(r.calls/n)+' desenhos · '+Math.round(r.tris/n/1000)+'k triângulos · '+Math.round(r.units/n)+' personagens');
     L.push('  CPU por quadro (ms): '+BENCH_SEC.map((s,k) => s+' '+f(r.sec[k]/n,1)).join(' · '));
+    const gpuB = fr - cpu > fr*.45, top = r.sec.map((v,k) => [v/n,k]).sort((x,y) => y[0]-x[0])[0];
+    verdict.push({n:ph.n, fps:n/(tot/1000), p95:q(.95), why: gpuB ? 'GPU (o quadro leva '+f(fr,0)+' ms e a CPU só '+f(cpu,0)+')' : 'CPU, sobretudo '+BENCH_SEC[top[1]]+' ('+f(top[0],1)+' ms)'});
     L.push('  criados: terreno '+r.tb+' ('+f(r.tile,0)+' ms no total) · blocos decorados '+r.gc+' · blocos carregados '+r.cl+' · horizonte '+r.lb);
   });
+  const w = verdict.slice().sort((x,y) => x.fps-y.fps)[0];
+  L.push('', 'RESUMO');
+  L.push('Abrir o jogo: '+(BOOT_MS ? f(BOOT_MS/1000,1)+' s até o primeiro quadro' : '?')+' · começar a partida: '+(START_MS ? f(START_MS/1000,1)+' s' : '?')+(BOOT_MS+START_MS > 8000 ? ' (demorado: vale uma tela de carregamento com barra)' : ''));
+  if (w) L.push('Pior momento: '+w.n+' com '+f(w.fps,0)+' FPS (p95 '+f(w.p95,0)+' ms). Gargalo provável: '+w.why+'.');
+  L.push('Nota: '+(w && w.fps >= 50 ? 'ótimo, fluido' : w && w.fps >= 35 ? 'bom, com quedas' : w && w.fps >= 25 ? 'jogável, pesado' : 'pesado: baixe a visão ou o mundo'));
   L.push('', 'Leitura: se "desenho (CPU)" + o resto somam bem menos que o quadro, o gargalo é a GPU; se "blocos e terreno" é alto, é a criação do mapa.');
   ui.benchText = L.join('\n'); openWin('bench');
 }
 function frame(now){
   if (window.__dead) return;
+  if (!BOOT_MS) BOOT_MS = performance.now();
   if (lastRaf && !document.hidden) sampleHz(now - lastRaf); lastRaf = now;
   // limitador opcional (30 ou 60 FPS) para poupar bateria
   const cap = introOn ? 20 : Q.cap; // na tela inicial a câmera desliza devagar: 20 quadros bastam
