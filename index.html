@@ -3618,7 +3618,7 @@ function act(u,dt){
   }
   if (o.type === 'loot'){
     const t = o.crate !== undefined ? crates[o.crate] : byId(o.id);
-    if (!t || (o.id !== undefined && ((!t.down && !t.dead) || t.looted)) || (o.crate !== undefined && t.open > 0)) return finish();
+    if (!t || (o.id !== undefined && ((!t.down && !t.dead) || t.looted || t.carriedBy)) || (o.crate !== undefined && t.open > 0)) return finish();
     if (u.floor !== (t.floor||0) || dist(u,t) > 2.4){ walk(u,t,2.3,dt); if (u.stuck) finish(); return; }
     if ((u.work += dt) < 1.5) return;
     let L, found = [], meat = false;
@@ -3629,6 +3629,7 @@ function act(u,dt){
       if (t.relic){ for (const id of t.relic) found.push(id); G.live.chests[t.ri] = 1; SFX.play('chest', t.x, t.z); log('Baú antigo aberto!', GOLD); }
     } else {
       meat = t.team === 'beast';
+      if (meat && !t.dead){ die(t); log(t.name+' não resistiu ao saque.', BAD); }   // bicho só desmaiado: tirar a carne e o couro dele o mata
       t.looted = true; L = t.loot || {money:0,food:0,kit:0}; t.loot = {money:0,food:0,kit:0};
       if (t.team==='bandit' && !t.stripped){
         t.stripped = true;
@@ -5663,6 +5664,7 @@ function command(sx,sy,touch,additive){
   if (hit && hit.type==='unit'){
     const t = hit.obj;
     if ((t.team === 'civil' || t.team === 'guard') && stanceOf(t) === 'neutro') return log('Segure em '+t.name+' ('+facOf(t).name+', neutro) para ver as opções: curar, inventário ou atacar.');
+    if (t.team === 'beast' && t.down && !t.dead){ return openNpcMenu(t, sx, sy); }   // bicho desmaiado: saquear o mata, então pergunta antes
     if (t.down || t.dead){ if (!t.looted && t.team!=='guard'){ order(list[0],{type:'loot',id:t.id}); log(list[0].name+' vai saquear '+t.name+'.'); return hud(); } }
     else {
       // inimigo: um toque só marca; o segundo toque no mesmo alvo manda os selecionados atacarem
@@ -5742,9 +5744,10 @@ function openNpcMenu(t,x,y,fromStatic){
   umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = t.name + ' · ' + facOf(t).name + ' (' + stanceOf(t) + ')' + (t.act && !t.down ? ' · '+t.act : '');
   const add = (text,fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(b); };
   if (!t.down && (t.team === 'civil' || t.team === 'guard')) add('Falar', () => { if (t.keeper) return talkTo(t.keeper); order(h,{type:'talkTo',id:t.id}); selected.clear(); selected.add(h.id); log(h.name+' vai falar com '+t.name+'.'); });
-  if (t.hp < t.max-3 && t.team !== 'bandit') add('Curar (com '+h.name+')', () => { order(h,{type:'tend',id:t.id}); log(h.name+' vai cuidar de '+t.name+'.'); });
+  if (t.hp < t.max-3 && t.team !== 'bandit' && t.team !== 'beast') add('Curar (com '+h.name+')', () => { order(h,{type:'tend',id:t.id}); log(h.name+' vai cuidar de '+t.name+'.'); });
   if (t.down && !h.carry) add('Carregar', () => { order(h,{type:'carry',id:t.id}); log(h.name+' vai carregar '+t.name+'.'); });
-  add('Inventário', () => openWin('machine',{npc:t.id, mach:null, who:h.id}));
+  if (t.team === 'beast' && t.down && !t.dead && !t.looted) add('Saquear (mata o bicho)', () => { order(h,{type:'loot',id:t.id}); log(h.name+' vai saquear '+t.name+'. Isso vai matá-lo.'); });
+  if (t.team !== 'beast') add('Inventário', () => openWin('machine',{npc:t.id, mach:null, who:h.id}));
   add('Atacar', () => { chosen().filter(standing).forEach(o => order(o,{type:'attack',id:t.id})); log(h.name+' ataca '+t.name+'!', BAD); });
   add('Cancelar', () => {});
   umenu.hidden = false;
