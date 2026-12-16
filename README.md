@@ -138,3 +138,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V179: serras sem 'respirar' quando a câmera anda: terreno mais detalhado (erro de forma ao trocar de nível caiu de ~11 m para ~4 m), serra nunca usa o nível mais grosso, e manchas planas de chão não aparecem mais nas encostas.
 - V180: serras mais rochosas: relevo em degraus de camadas com pedras salientes, pedra cinza-parda em faixas (escura nas encostas, clara nos cumes) e blocos grandes de rocha espalhados nas encostas.
 - V181: textura de rocha na própria malha das serras (placas, camadas e rachaduras, só onde o terreno é alto ou íngreme); removidos os blocos de pedra extras da V180.
+- V182: horizonte distante em células de 200 m (uma malha por célula, montada um bloco por vez): bem menos chamadas de desenho; no teste do horizonte, +7 chamadas em vez de +14.

@@ -1995,18 +1995,47 @@ function unloadChunk(c){
 }
 /* ---------- Horizonte distante: além dos blocos carregados, só as peças grandes (casas, ruínas, rochas), fundidas numa malha por bloco, sem sombra ---------- */
 let VIEWR = 160, HORR = 0, LODN = 0;
-function lodBuild(c){
-  c.lodDone = true; BM.lb++; genChunk(c); ACTIVE.add(c); const l = [];
+/* células de horizonte de 4×4 blocos (200 m): uma malha só por célula, montada aos poucos (um bloco por vez) para não travar */
+const LC = 4, LCW = LC*CHS, LCELLS = new Map(); let LSTAMP = 0;
+function lodCollect(c, acc){
+  genChunk(c);
   for (const p of c.parts){
     const g = p.geo; if (!g.boundingSphere) g.computeBoundingSphere();
     const r = g.boundingSphere.radius*Math.max(p.sx,p.sy,p.sz); if (r < 1.5) continue;
-    const h = p.hd ? 0 : hAt(p.x,p.z); l.push({...p, y:p.y+h, gh:p.hd ? p.gh : h, r});
+    const h = p.hd ? 0 : hAt(p.x,p.z); acc.push({...p, y:p.y+h, gh:p.hd ? p.gh : h, r});
   }
-  if (!l.length) return;
-  l.sort((a,b) => b.r-a.r);
-  const m = new THREE.Mesh(bake(l.slice(0,160)), world); m.castShadow = false; m.receiveShadow = false; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); c.lod = m; LODN++;
 }
-function lodFree(c){ if (!c.lod) return; scene.remove(c.lod); c.lod.geometry.dispose(); c.lod = null; c.lodDone = false; LODN--; }
+function lodCellFree(k,L){ if (L.mesh){ scene.remove(L.mesh); L.mesh.geometry.dispose(); LODN--; } LCELLS.delete(k); }
+function lodStream(all){
+  if (HORR <= 0){ for (const [k,L] of [...LCELLS]) lodCellFree(k,L); return; }
+  const far = VIEWR + HORR + 25, st = ++LSTAMP, nc = Math.ceil(CHN/LC);
+  const i0 = clamp(Math.floor((cam.x-far-LCW+H)/LCW),0,nc-1), i1 = clamp(Math.floor((cam.x+far+LCW+H)/LCW),0,nc-1), j0 = clamp(Math.floor((cam.z-far-LCW+H)/LCW),0,nc-1), j1 = clamp(Math.floor((cam.z+far+LCW+H)/LCW),0,nc-1);
+  const list = [];
+  for (let cj=j0; cj<=j1; cj++) for (let ci=i0; ci<=i1; ci++){
+    const x = -H+(ci+.5)*LCW, z = -H+(cj+.5)*LCW, d = Math.hypot(x-cam.x, z-cam.z); if (d - LCW*.71 > far) continue;
+    list.push({k:cj*nc+ci, ci, cj, x, z, d});
+  }
+  list.sort((a,b) => a.d-b.d);
+  let budget = all ? 9999 : 2;
+  for (const e of list){
+    let L = LCELLS.get(e.k); if (!L) LCELLS.set(e.k, L = {ci:e.ci, cj:e.cj, next:0, acc:[], mesh:null, done:false, st});
+    L.st = st; L.d = e.d;
+    while (!L.done && budget > 0){
+      const n = L.next++, cx = L.ci*LC + n%LC, cz = L.cj*LC + ((n/LC)|0);
+      if (cx < CHN && cz < CHN) lodCollect(getChunk(cx,cz), L.acc);
+      budget--;
+      if (L.next >= LC*LC){
+        L.done = true; BM.lb++;
+        if (L.acc.length){ L.acc.sort((a,b) => b.r-a.r);
+          const m = new THREE.Mesh(bake(L.acc.slice(0,700)), world); m.castShadow = false; m.receiveShadow = false; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); L.mesh = m; LODN++; }
+        L.acc = [];
+      }
+    }
+    // dentro do raio já carregado a célula inteira é redundante; só aparece quando alguma parte dela passa do alcance dos blocos
+    if (L.mesh) L.mesh.visible = e.d + LCW*.71 > VIEWR - 10;
+  }
+  for (const [k,L] of [...LCELLS]) if (L.st !== st && L.d > far + 160) lodCellFree(k,L);
+}
 let streamN = 0;
 let STAMP = 0; const ACTIVE = new Set(); // blocos com malha ou horizonte na cena
 function streamWorld(all){
@@ -2023,16 +2052,11 @@ function streamWorld(all){
     if (c.d < R && n < cap){ n++; if (!c.on && budget > 0){ loadChunk(c); budget--; } }
     else if (c.on && (c.d > R+30 || n >= cap)) unloadChunk(c);
   }
-  let lb = all ? 999 : 1;
-  for (const c of list){
-    const want = HORR > 0 && !c.on && c.d < R + HORR + 25;
-    if (want){ if (!c.lodDone && lb > 0){ lodBuild(c); lb--; } if (c.lod) c.lod.visible = true; }
-    else if (c.lod){ c.lod.visible = false; if (HORR === 0 || c.d > R + HORR + 140) lodFree(c); }
-  }
+  lodStream(all);
   // blocos que saíram da janela perto da câmera
   for (const c of ACTIVE){
-    if (c.st !== stamp || c.d >= reach){ c.d = Math.hypot(c.x-cam.x, c.z-cam.z) - CHS*.71; if (c.on) unloadChunk(c); if (c.lod) lodFree(c); }
-    if (!c.on && !c.lod) ACTIVE.delete(c);
+    if (c.st !== stamp || c.d >= reach){ c.d = Math.hypot(c.x-cam.x, c.z-cam.z) - CHS*.71; if (c.on) unloadChunk(c); }
+    if (!c.on) ACTIVE.delete(c);
   }
 }
 bakeScenery();
