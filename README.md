@@ -155,3 +155,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V196: bancadas (fogueira, fogão e fornalha) só produzem com alguém lá: o personagem anda até a bancada e fica trabalhando até acabar o pedido; sem energia ele desiste depois de 4 s; menu 'Trabalhar aqui'.
 - V197: a fornalha ganhou uma bigorna ao lado (no modelo e na janela): bate lingotes em placas de ferro e de cobre, com o personagem trabalhando lá (20 s e 26 s por placa), sem gastar energia.
 - V198: toldo e placa de cada prédio fundidos na malha fechada do prédio (159 → 143 desenhos na vila, -16)
+- V199: eletrônico em lâmpada de teto/parede (só na casa, 0,05 kW) e geradores eólicos pequeno/grande (pesquisa; rede local de 28 m que liga fornalha, fogão e lâmpadas fora da vila). Forja de armas e armaduras de ferro na bigorna com diagramas (vilas, lojas, acampamentos; um diagrama por grau de qualidade, bem mais caro)
