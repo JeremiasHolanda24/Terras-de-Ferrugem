@@ -140,7 +140,7 @@ button.danger{color:#ffb4a4;border-color:#7a3a30}
 .equip .pair{display:grid;grid-template-columns:repeat(2,46px);gap:5px}
 .equip small{color:var(--soft)} .slot.empty>svg{opacity:.55} .cats{margin-bottom:6px} .cats button{font-size:12.5px;padding:3px 8px;min-height:28px}
 .equip .slot{width:46px;height:46px}
-.fz{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f0d0b;border:1px solid #3a342b;padding:8px}.fz .fc{display:flex;flex-direction:column;align-items:center;gap:4px}.fz .fc>small{color:#9a8f7a}.fflame{width:34px;height:34px}.fflame.on{filter:drop-shadow(0 0 6px #ff8a24)}.farrow{display:block;width:54px;height:12px;background:#1a1612;border:1px solid #4a4236}.farrow i{display:block;height:100%;background:var(--rust)}
+.fh2{margin-top:10px!important}.fz{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f0d0b;border:1px solid #3a342b;padding:8px}.fz .fc{display:flex;flex-direction:column;align-items:center;gap:4px}.fz .fc>small{color:#9a8f7a}.fflame{width:34px;height:34px}.fflame.on{filter:drop-shadow(0 0 6px #ff8a24)}.farrow{display:block;width:54px;height:12px;background:#1a1612;border:1px solid #4a4236}.farrow i{display:block;height:100%;background:var(--rust)}
 .grid{--t:36px;display:grid;grid-template-columns:repeat(var(--c,6),var(--t));grid-auto-rows:var(--t);grid-auto-flow:row dense;gap:0;align-content:start;justify-content:start;box-sizing:border-box;border:1px solid #3d372d;min-height:calc(var(--t)*var(--rows,4) + 2px);max-width:100%;width:max-content;background-color:#0d0b09;background-image:linear-gradient(#2a251e 1px,transparent 1px),linear-gradient(90deg,#2a251e 1px,transparent 1px);background-size:var(--t) var(--t)}
 .grid .slot{aspect-ratio:auto;width:100%;height:100%;border-radius:0;background:#1a1612;border:1px solid #4a4236;padding:2px}
 .grid button.slot:hover{background:#2a241b}.grid .slot.on{background:#2a2316}
@@ -2722,6 +2722,8 @@ const ITEMS = {
   eletronico:{name:'Eletrônico', cat:'material', w:.3, price:24, sell:10, stack:10, desc:'Fios, lâmpada e pilha de sucata. Serve para montar a lamparina e outras peças que precisam de eletricidade.'},
   lingoteferro:{name:'Lingote de ferro', cat:'minério', w:1.5, price:20, sell:16, stack:5, desc:'Minério de ferro fundido na fornalha. Vale bem mais que a pedra bruta.'},
   lingotecobre:{name:'Lingote de cobre', cat:'minério', w:1.5, price:38, sell:30, stack:5, desc:'Minério de cobre fundido na fornalha. Raro e muito valioso.'},
+  placaferro:{name:'Placa de ferro', cat:'minério', w:1.5, price:34, sell:24, stack:5, desc:'Lingote de ferro batido na bigorna. Chapa pronta para trabalho de forja.'},
+  placacobre:{name:'Placa de cobre', cat:'minério', w:1.5, price:62, sell:46, stack:5, desc:'Lingote de cobre batido na bigorna. Chapa fina, rara e valiosa.'},
   pano:{name:'Pano', cat:'material', w:.3, price:6, sell:3, stack:10, desc:'Retalho de tecido grosso. Serve para montar camas e bonecos de treino. Não estanca sangue: para isso, use curativo improvisado.'},
   material:{name:'Material de construção', cat:'material', w:2, price:16, sell:8, stack:5, desc:'Tábuas, pregos e cordas. Vêm de desmontar construções.'},
   trapo:{name:'Curativo improvisado', cat:'cura', w:1, price:10, hp:14, stack:5},
@@ -3823,22 +3825,28 @@ function forgeParts(b){
   const frac = id ? clamp((b.cook||0)/SMELT[id],0,1) : 0, full = id && forgeOut(b) >= FORN_CAP;
   const st = !id ? ['off','Parada · ponha minério na entrada'] : full ? ['mid','Saída cheia · pegue os lingotes'] : !on ? ['bad','Sem energia · só funciona na rede da vila'] : run < .3 ? ['mid','Energia fraca · fundindo devagar'] : ['ok','Fundindo '+ITEMS[id].name.toLowerCase()];
   const stats = `<div class="mstate ${st[0]}"><i></i><b>${st[1]}</b></div>` + mrow('Energia (combustível)', on ? (work ? kw(POWER.fornalha*run)+' de '+kw(POWER.fornalha) : 'consome '+kw(POWER.fornalha)+' ao fundir') : 'fora da rede', on ? (work ? run : PW.sat) : 0, on && PW.sat < .3 ? 'bad' : '') + mrow('Rede da vila', 'produz '+kw(PW.prod)+' · usa '+kw(PW.use));
-  const okItem = x => x === 'ferro' || x === 'cobre', pk = ui.pick && (ui.pick.side === 'mach' || ui.pick.side === 'me') ? ui.pick : null;
+  const okItem = x => x === 'ferro' || x === 'cobre', pk = ui.pick && (ui.pick.side === 'mach' || ui.pick.side === 'me' || ui.pick.side === 'anv') ? ui.pick : null;
   const me = u ? `<h3><span>Mochila de ${u.name}</span><span>${load(u)}/${capOf(u)} kg</span></h3>${grid('me', stacks(u), null, 6, x => !okItem(x), u)}` : '<h3><span>Mochila</span></h3><p><small>Ninguém do grupo está perto da fornalha.</small></p>';
-  const all = stacks(b), ins = all.filter(o => okItem(o.id)), outs = all.filter(o => !okItem(o.id));
+  const all = stacks(b), ins = all.filter(o => okItem(o.id)), outs = all.filter(o => o.id.startsWith('lingote')), plates = all.filter(o => o.id.startsWith('placa')), anvIn = stacks({inv:b.anv||{}, hot:{}});
   const flame = `<svg class="fflame${work && run > .05 ? ' on' : ''}" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4c2 9 12 12 12 24a12 12 0 0 1-24 0c0-6 3-9 6-12 0 4 2 6 4 6-1-8 0-13 2-18z" fill="${work && run > .05 ? '#ff8a24' : '#3a342b'}" stroke="#15100c" stroke-width="2"/></svg>`;
-  const mach = `<h3><span>Fornalha</span><span>${load(b)}/${b.cap} kg</span></h3><div class="fz"><div class="fc"><small>Entrada</small>${grid('mach', ins, null, 2)}</div><div class="fc fmid">${flame}<span class="farrow"><i id="fprog" style="width:${Math.round(frac*100)}%"></i></span><small>${id ? Math.round(frac*100)+'%' : '—'}</small></div><div class="fc"><small>Saída</small>${grid('mach', outs, null, 2)}</div></div>`;
+  const aid = b.anv && b.anv.lingoteferro > 0 ? 'lingoteferro' : b.anv && b.anv.lingotecobre > 0 ? 'lingotecobre' : null, anvFr = aid ? clamp((b.hit||0)/SMITH[aid],0,1) : 0, anvOn = anvilBusy(b) && b.att > 0;
+  const anvSvg = `<svg class="fflame${anvOn ? ' on' : ''}" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18h30c0 5-6 6-8 8v4h6v6H12v-6h6v-4c-5 0-8-4-12-8z" fill="${anvOn ? '#aab2b8' : '#4a4236'}" stroke="#15100c" stroke-width="2"/></svg>`;
+  const mach = `<h3><span>Fornalha</span><span>${load(b)}/${b.cap} kg</span></h3><div class="fz"><div class="fc"><small>Entrada</small>${grid('mach', ins, null, 2)}</div><div class="fc fmid">${flame}<span class="farrow"><i id="fprog" style="width:${Math.round(frac*100)}%"></i></span><small>${id ? Math.round(frac*100)+'%' : '—'}</small></div><div class="fc"><small>Saída</small>${grid('mach', outs, null, 2)}</div></div>`
+    + `<h3 class="fh2"><span>Bigorna</span><span>${anvCount(b)}/${ANV_CAP} lingotes</span></h3><div class="fz"><div class="fc"><small>Lingotes</small>${grid('anv', anvIn, null, 2)}</div><div class="fc fmid">${anvSvg}<span class="farrow"><i id="aprog" style="width:${Math.round(anvFr*100)}%"></i></span><small>${aid ? Math.round(anvFr*100)+'%' : '—'}</small></div><div class="fc"><small>Placas</small>${grid('mach', plates, null, 2)}</div></div>`;
   let bt = '';
   if (pk){
     const x = pk.id, c = pk.side === 'mach' ? count(b,x) : u ? count(u,x) : 0, space = FORN_CAP - count(b,'ferro') - count(b,'cobre');
-    if (pk.side === 'mach') bt = btn('mtake','Pegar 1', !!u && c > 0 && room(u,x) > 0, 'class="primary"') + btn('mtakeall','Pegar tudo ('+c+')', !!u && c > 0 && room(u,x) > 0);
-    else { const ok = okItem(x); bt = (ok ? '' : '<small role="status">A fornalha só aceita minério de ferro e de cobre.</small>') + btn('mput','Pôr 1', ok && c > 0 && space > 0, 'class="primary"') + btn('mputall','Pôr tudo ('+Math.min(c,Math.max(0,space))+')', ok && c > 0 && space > 0); }
+    const lg = x.startsWith('lingote'), aspace = ANV_CAP - anvCount(b);
+    if (pk.side === 'anv'){ const ac = (b.anv && b.anv[x]) || 0; bt = btn('fromanv','Tirar da bigorna ('+ac+')', !!u && ac > 0 && room(u,x) > 0, 'class="primary"'); }
+    else if (pk.side === 'mach') bt = btn('mtake','Pegar 1', !!u && c > 0 && room(u,x) > 0, 'class="primary"') + btn('mtakeall','Pegar tudo ('+c+')', !!u && c > 0 && room(u,x) > 0) + (lg ? btn('toanv','Levar à bigorna', c > 0 && aspace > 0) + btn('toanvall','Levar tudo ('+Math.min(c,Math.max(0,aspace))+')', c > 0 && aspace > 0) : '');
+    else { const ok = okItem(x); bt = (ok ? '' : lg ? '' : '<small role="status">A fornalha só aceita minério de ferro e de cobre.</small>') + (lg ? btn('toanv','Pôr na bigorna', c > 0 && aspace > 0, 'class="primary"') + btn('toanvall','Pôr tudo ('+Math.min(c,Math.max(0,aspace))+')', c > 0 && aspace > 0) : '') + btn('mput','Pôr 1', ok && c > 0 && space > 0, 'class="primary"') + btn('mputall','Pôr tudo ('+Math.min(c,Math.max(0,space))+')', ok && c > 0 && space > 0); }
   }
   return {stats, near, body: `<div class="trade"><section>${me}</section><section>${mach}</section></div><div class="foot">${info(bt)}<div class="actions">${go}${btn('close','Fechar')}</div></div>`};
 }
 function refreshForge(){
   const b = ui.view === 'lab' && mtarget(); if (!b || b.kind !== 'fornalha') return; const P = forgeParts(b); setHtml($('lstats'), P.stats);
   const id = b.inv && b.inv.ferro > 0 ? 'ferro' : b.inv && b.inv.cobre > 0 ? 'cobre' : null, e = $('fprog'); if (e) e.style.width = Math.round((id ? clamp((b.cook||0)/SMELT[id],0,1) : 0)*100)+'%';
+  const aid = b.anv && b.anv.lingoteferro > 0 ? 'lingoteferro' : b.anv && b.anv.lingotecobre > 0 ? 'lingotecobre' : null, ea = $('aprog'); if (ea) ea.style.width = Math.round((aid ? clamp((b.hit||0)/SMITH[aid],0,1) : 0)*100)+'%';
 }
 function labParts(b){
   if (b.kind === 'fornalha') return forgeParts(b);
@@ -4183,7 +4191,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -4304,7 +4312,7 @@ function start(data, slot, draft){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
-    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor,null,d.lift); if (d.inv) nb.inv = d.inv; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; } });
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor,null,d.lift); if (d.inv) nb.inv = d.inv; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; if (d.anv && nb.kind === 'fornalha') nb.anv = d.anv; } });
     BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
@@ -4394,6 +4402,8 @@ Object.assign(ICON, {
   eletronico: `<rect x="7" y="12" width="34" height="24" rx="3" fill="#2f6b4a" ${S}/><rect x="13" y="18" width="9" height="9" fill="#222" ${S}/><path d="M27 19h8M27 24h8M27 29h8" stroke="#d9b04a" stroke-width="2"/><circle cx="12" cy="31" r="2" fill="#d9b04a"/>`,
   lingoteferro: `<path d="M6 32l7-12h22l7 12z" fill="#9aa2a8" ${S}/><path d="M13 20l-3 12M35 20l3 12" stroke="#6e747a" stroke-width="2"/><path d="M16 24h16" stroke="#d5dadd" stroke-width="2"/>`,
   lingotecobre: `<path d="M6 32l7-12h22l7 12z" fill="#d9804a" ${S}/><path d="M13 20l-3 12M35 20l3 12" stroke="#a85a30" stroke-width="2"/><path d="M16 24h16" stroke="#f0b98a" stroke-width="2"/>`,
+  placaferro: `<path d="M6 30l6-10h26l4 10z" fill="#aab2b8" ${S}/><path d="M6 30h36v5H6z" fill="#7d858b" ${S}/><path d="M16 25h16" stroke="#dfe4e7" stroke-width="2"/>`,
+  placacobre: `<path d="M6 30l6-10h26l4 10z" fill="#e08a52" ${S}/><path d="M6 30h36v5H6z" fill="#b0632f" ${S}/><path d="M16 25h16" stroke="#f6c9a3" stroke-width="2"/>`,
   pano: `<path d="M7 14h34v20H7z" fill="#b9a27a" ${S}/><path d="M7 22h34M7 28h34" stroke="#8a7650" stroke-width="2"/><path d="M13 34l-3 6M24 34l1 6M35 34l3 5" stroke="#b9a27a" stroke-width="3"/>`,
   trapo: `<path d="M8 16l24-8 8 22-24 10z" fill="#e4ddc9" ${S}/><path d="M12 22l23-8M15 31l23-9" stroke="#a99f85" stroke-width="2"/>`,
   pomada: `<path d="M10 20h28v18c0 3-2 4-4 4H14c-2 0-4-1-4-4z" fill="#5f8a54" ${S}/><rect x="8" y="10" width="32" height="10" rx="2" fill="#b9954f" ${S}/><path d="M17 32c4-8 12-8 14-6-3 8-10 9-14 6z" fill="#d8e8b0"/>`,
@@ -4773,7 +4783,7 @@ function draw(){
   } else if (view === 'lab'){
     const b = mtarget(); if (!b || (b.kind !== 'estante' && b.kind !== 'fornalha' && !STORE[b.kind])) return closeModal();
     const P = labParts(b);
-    showWin((b.kind === 'fornalha' ? head('Fornalha','Funde minério em lingotes. O combustível é a energia da vila.', icon('lingoteferro')) : STORE[b.kind] ? head(STORE[b.kind].name, STORE[b.kind].sub, icon(b.kind === 'armario' ? 'pao' : b.kind === 'caixa' ? 'ferro' : 'material')) : head('Estante de pesquisa', 'Guarde livros comuns e escolha o que pesquisar.', icon('livro'))) + `<div id="lstats" class="mstats">${P.stats}</div><div id="lbody">${P.body}</div>`, 'wide');
+    showWin((b.kind === 'fornalha' ? head('Fornalha e bigorna','Funde minério em lingotes e bate placas na bigorna. A energia da vila é o combustível.', icon('lingoteferro')) : STORE[b.kind] ? head(STORE[b.kind].name, STORE[b.kind].sub, icon(b.kind === 'armario' ? 'pao' : b.kind === 'caixa' ? 'ferro' : 'material')) : head('Estante de pesquisa', 'Guarde livros comuns e escolha o que pesquisar.', icon('livro'))) + `<div id="lstats" class="mstats">${P.stats}</div><div id="lbody">${P.body}</div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
     const t = byId(ui.npc); if (!t || t.dead) return closeModal();
     const P = npcParts(t);
@@ -5090,6 +5100,8 @@ const onAct = e=>{
     if (m && u){
       if (a === 'mtake') moveItem(m,u,id,1); if (a === 'mtakeall') moveItem(m,u,id,999);
       if (a === 'mput') moveItem(u,m,id,1); if (a === 'mputall') moveItem(u,m,id,999);
+      if ((a === 'toanv' || a === 'toanvall') && m.kind === 'fornalha'){ const src = ui.pick.side === 'me' ? u : m, k = Math.min(a === 'toanv' ? 1 : 999, count(src,id), ANV_CAP - anvCount(m)); if (k > 0 && id.startsWith('lingote')){ take(src,id,k); m.anv = m.anv || {}; m.anv[id] = (m.anv[id] || 0) + k; m.cookBy = u.id; order(u,{type:'work',w:'bench',id:m.id}); } }
+      if (a === 'fromanv' && m.kind === 'fornalha'){ const k = Math.min((m.anv && m.anv[id]) || 0, room(u,id)); if (k > 0){ m.anv[id] -= k; if (!m.anv[id]) delete m.anv[id]; give(u,id,k); } }
     }
     if (a === 'buy') buy(u,id);
     if (a === 'sell') sell(u,id,1);
@@ -5172,13 +5184,13 @@ const BUILD_DEFS = {
   depgrande:{tab:'stor', name:'Depósito grande', t:18, need:{material:10}, drop:{material:7}, lock:'depgrande', desc:'Depósito reforçado que guarda qualquer item, até 500 kg. Toque nele para abrir. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   mesa:{tab:'furn', name:'Mesa', t:8, need:{material:3}, drop:{material:3}, desc:'Mesa de madeira para a sua casa ou o acampamento. Ao desmontar, volta o material. Dá para desmontar também a mesa que já vem na sua casa.'},
   cadeira:{tab:'furn', name:'Cadeira', t:4, need:{material:1}, drop:{material:1}, desc:'Cadeira simples: o personagem senta nela (toque na cadeira). Dá para desmontar também as cadeiras da sua casa.'},
-  fornalha:{tab:'sci', name:'Fornalha', t:16, need:{material:8}, drop:{material:5}, lock:'fornalha', desc:'Funde minério de ferro e de cobre em lingotes, que valem bem mais. Tem janela própria: minério na entrada, lingote na saída. O combustível é a energia da vila (4 kW enquanto funde), então só funciona dentro da rede. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  fornalha:{tab:'sci', name:'Fornalha', t:16, need:{material:8}, drop:{material:5}, lock:'fornalha', desc:'Funde minério de ferro e de cobre em lingotes e tem uma bigorna ao lado, que bate os lingotes em placas de ferro e de cobre. Tem janela própria: minério na entrada, lingote na saída. O combustível é a energia da vila (4 kW enquanto funde), então só funciona dentro da rede. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma quantidade de livros comuns (compre na biblioteca) e algum tempo. Toque nela para abrir: guarde os livros e escolha a pesquisa.'},
   fogao:{tab:'cook', name:'Fogão', t:12, need:{material:5}, drop:{material:3}, lock:'fogao', desc:'Assa carne bem mais rápido que a fogueira, mas gasta energia da rede da vila (só funciona dentro dela, como na sua casa). Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar a Força e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama'];
-const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.6,1.0,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
 const GROUND_ONLY = ['fogueira','fogao','fornalha'];
 const RESEARCH = {
@@ -5239,8 +5251,9 @@ function buildMesh(kind){
     box(1.0,.9,1.0,0x5a6168,0,.45,0); box(.9,.06,.9,0x2c2f33,0,.93,0); box(.22,.04,.22,0x111315,-.22,.97,-.2); box(.22,.04,.22,0x111315,.22,.97,.2); box(.6,.5,.04,0x2c2f33,0,.45,.51); box(.25,.9,.25,0x3a3f44,-.3,1.4,-.35);
     const fl = new THREE.Group(), c1 = new THREE.Mesh(new THREE.ConeGeometry(.16,.4,6), cm(0xff8a24,0xff8a24,1)); c1.position.y = 1.15; c1.position.x = -.22; c1.position.z = -.2; fl.add(c1); g.add(fl); g.userData.flame = fl;
   } else if (kind === 'fornalha'){
-    box(1.2,.9,1.2,0x7a6a5a,0,.45,0); box(1.0,.7,1.0,0x8a7a68,0,1.25,0); box(.4,1.1,.4,0x5a5048,.3,2.15,-.3); box(.5,.45,.04,0x15100c,0,.5,.61); box(.34,.2,.04,0xff7a1a,0,.42,.62);
-    const fl = new THREE.Group(), c1 = new THREE.Mesh(new THREE.ConeGeometry(.14,.32,6), cm(0xff8a24,0xff8a24,1)); c1.position.set(0,.55,.5); fl.add(c1); g.add(fl); g.userData.flame = fl;
+    box(1.2,.9,1.2,0x7a6a5a,-.4,.45,0); box(1.0,.7,1.0,0x8a7a68,-.4,1.25,0); box(.4,1.1,.4,0x5a5048,-.1,2.15,-.3); box(.5,.45,.04,0x15100c,-.4,.5,.61); box(.34,.2,.04,0xff7a1a,-.4,.42,.62);
+    box(.46,.5,.4,0x5b4a3a,.68,.25,0); box(.34,.2,.3,0x4a4038,.68,.6,0); box(.85,.16,.42,0x5e666c,.68,.78,0); box(.3,.09,.22,0x5e666c,1.2,.76,0); box(.7,.04,.34,0x8a929a,.62,.87,0);   // bigorna ao lado
+    const fl = new THREE.Group(), c1 = new THREE.Mesh(new THREE.ConeGeometry(.14,.32,6), cm(0xff8a24,0xff8a24,1)); c1.position.set(-.4,.55,.5); fl.add(c1); g.add(fl); g.userData.flame = fl;
   } else if (kind === 'boneco'){
     box(.2,1.5,.2,0x35241a,0,.75,0); box(.8,.7,.5,0x6b747a,0,1.5,0); box(.45,.42,.42,0x8a97a0,0,2.0,0); box(.9,.12,.9,0x4a301f,0,.06,0);
   } else if (kind === 'balcao'){
@@ -5285,7 +5298,12 @@ const stoveOn = b => Math.abs(b.x) < WR+3 && Math.abs(b.z) < WR+3;   // dentro d
 const POWER = {fogao:1.0, fornalha:4.0};   // kW que cada equipamento puxa da rede da vila enquanto trabalha (a energia é o combustível)
 const eqWorking = b => b.kind === 'fogao' ? !!(b.inv && b.inv.carnecrua) : b.kind === 'fornalha' ? !!(b.inv && (b.inv.ferro > 0 || b.inv.cobre > 0) && forgeOut(b) < FORN_CAP) : false;
 const eqRun = b => POWER[b.kind] ? (stoveOn(b) ? PW.sat : 0) : 1;   // 0 sem rede, senão a fração de energia que a vila consegue entregar
-const benchBusy = b => b.kind === 'fogueira' ? !!(b.inv && b.inv.carnecrua > 0) : eqWorking(b);   // tem pedido em andamento
+const SMITH = {lingoteferro:20, lingotecobre:26}, ANV_CAP = 10;   // segundos por placa na bigorna
+const anvCount = b => ((b.anv && b.anv.lingoteferro) || 0) + ((b.anv && b.anv.lingotecobre) || 0);
+const plateOut = b => ((b.inv && b.inv.placaferro) || 0) + ((b.inv && b.inv.placacobre) || 0);
+const anvilBusy = b => b.kind === 'fornalha' && anvCount(b) > 0 && plateOut(b) < ANV_CAP;
+const forgeHas = b => fireItems(b).length > 0 || anvCount(b) > 0;
+const benchBusy = b => b.kind === 'fogueira' ? !!(b.inv && b.inv.carnecrua > 0) : (eqWorking(b) || anvilBusy(b));   // tem pedido em andamento
 const forgeOut = b => ((b.inv && b.inv.lingoteferro) || 0) + ((b.inv && b.inv.lingotecobre) || 0);
 const stoveLoad = () => BUILT.reduce((n,b) => n + (POWER[b.kind] && !b.site && b.att > 0 && eqWorking(b) && stoveOn(b) ? POWER[b.kind] : 0), 0);
 const campTick = dt => { for (const b of BUILT){ if (b.site) continue;
@@ -5298,6 +5316,9 @@ const campTick = dt => { for (const b of BUILT){ if (b.site) continue;
   if (b.kind === 'fornalha' && b.inv){ const id = b.inv.ferro > 0 ? 'ferro' : b.inv.cobre > 0 ? 'cobre' : null;
     if (id && eqWorking(b)){ const ck = skiller(b.cookBy), run = eqRun(b)*att; b.cook = (b.cook || 0) + dt*run*skillRate(ck,'cons'); if (ck && run > 0) gain(ck,'cons',.02*dt);
       if (b.cook >= SMELT[id]){ b.cook = 0; if (ck) gain(ck,'cons',.6); b.inv[id]--; if (!b.inv[id]) delete b.inv[id]; const o = 'lingote'+id; b.inv[o] = (b.inv[o] || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('A fornalha fundiu um lingote de '+id+'.', GOOD); } } }
+  if (b.kind === 'fornalha' && anvilBusy(b)){ const id = b.anv.lingoteferro > 0 ? 'lingoteferro' : 'lingotecobre', ck = skiller(b.cookBy);
+    if (att){ b.hit = (b.hit || 0) + dt*skillRate(ck,'cons'); if (ck) gain(ck,'cons',.02*dt);
+      if (b.hit >= SMITH[id]){ b.hit = 0; if (ck) gain(ck,'cons',.6); b.anv[id]--; if (!b.anv[id]) delete b.anv[id]; const o = 'placa'+id.slice(7); b.inv[o] = (b.inv[o] || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Uma placa de '+id.slice(7)+' ficou pronta na bigorna.', GOOD); } } }
   if (b.kind === 'estante' && b.res){ const rs = skiller(b.res.by), rid = b.res.id, R = RESEARCH[rid]; b.res.t += dt*skillRate(rs,'res'); if (rs) gain(rs,'res',.02*dt);
     if (b.res.t >= R.t){ G.unlocked[rid] = 1; if (rs) gain(rs,'res',1); b.res = null; log('Pesquisa concluída: '+R.name+' liberado na aba '+TABS.find(t => t[0] === BUILD_DEFS[rid].tab)[1]+'.', GOOD); SFX.play('hit', b.x, b.z); } } } };
 const fireItems = b => Object.entries(b.inv || {}).filter(([,n]) => n > 0);
@@ -5309,7 +5330,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[1.3,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -5357,7 +5378,7 @@ function blockTracked(x,z,w,d,pad){
   return {r, cs, cb};
 }
 function unblockTracked(t){ for (const k of t.cs){ const l = sgetK(k), i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) bsetK(k, 0); }
-const BLOCK = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[1.3,1.3], boneco:[.9,.9], estante:[.7,1.9]};
+const BLOCK = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
   if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
@@ -5379,7 +5400,7 @@ function finishSite(b){
 function addBuilt(kind,x,z,face,id,site,prog,floor,orig,lift){
   const mesh = buildMesh(kind); mesh.position.set(x,(floor ? FH : 0)+hAt(x,z)+(lift||0),z); mesh.rotation.y = face; scene.add(mesh);
   const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:floor ? 1 : 0, orig:orig||null, lift:lift||0};
-  if (kind === 'estante'){ b.inv = {}; b.cap = 24; } else if (kind === 'fornalha'){ b.inv = {}; b.cap = 40; } else if (STORE[kind]){ b.inv = {}; b.cap = STORE[kind].cap; }
+  if (kind === 'estante'){ b.inv = {}; b.cap = 24; } else if (kind === 'fornalha'){ b.inv = {}; b.anv = {}; b.cap = 40; } else if (STORE[kind]){ b.inv = {}; b.cap = STORE[kind].cap; }
   if (b.site) siteLook(b); else activate(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
 }
 function removeBuilt(b){
@@ -5482,7 +5503,7 @@ function openCampMenu(b,x,y){
   if (who && !b.site && b.kind === 'cadeira' && b.seat) add('Sentar · '+who.name, () => order(who,{type:'sit',seat:b.seat.id}));
   if (who && b.site) add('Continuar a obra · '+who.name, () => order(who,{type:'work',w:'site',id:b.id}));
   if (who && !b.site && SLEEPERS.includes(b.kind)) add('Dormir aqui · '+who.name+' (cura '+campHeal(b).toFixed(2).replace('.',',')+' por s)', () => { order(who,{type:'rest',id:b.id}); log(who.name+' vai dormir no saco de dormir.'); });
-  if (who){ const full = !b.site && (STORE[b.kind] || b.kind === 'fornalha') && fireItems(b).length > 0;
+  if (who){ const full = !b.site && (STORE[b.kind] || b.kind === 'fornalha') && (b.kind === 'fornalha' ? forgeHas(b) : fireItems(b).length > 0);
     add(b.site ? 'Cancelar obra' : full ? 'Desmontar · esvazie antes' : 'Desmontar · '+Math.round(workTime(who,BUILD_DEFS[b.kind].t*.6))+' s', () => order(who,{type:'work',w:b.site?'cancel':'unbuild',id:b.id}), full); }
   add('Fechar', () => {});
   umenu.hidden = false;
@@ -5527,7 +5548,8 @@ function workOrder(u,o,dt,finish){
   if (o.w === 'bench'){   // fica na bancada até o pedido acabar; ela só produz enquanto alguém está lá
     if (!benchBusy(b)){ u.act = null; return finish(); }
     b.att = .6; b.cookBy = u.id; u.act = 'trabalhando na bancada';
-    if (POWER[b.kind] && eqRun(b) <= .02){ if ((o.bl = (o.bl||0)+dt) > 4){ log(BUILD_DEFS[b.kind].name+': sem energia, '+u.name+' parou.', BAD); u.act = null; return finish(); } } else o.bl = 0;
+    if (anvilBusy(b) && !eqWorking(b) && u.swing < .1){ u.swing = 1; const sx = b.x, sz = b.z; setTimeout(() => SFX.play('pick', sx, sz), 260); }   // marteladas na bigorna
+    if (POWER[b.kind] && eqWorking(b) && eqRun(b) <= .02){ if ((o.bl = (o.bl||0)+dt) > 4){ log(BUILD_DEFS[b.kind].name+': sem energia, '+u.name+' parou.', BAD); u.act = null; return finish(); } } else o.bl = 0;
     return;
   }
   if (o.w === 'rebed' && !o.paid){
@@ -5542,7 +5564,7 @@ function workOrder(u,o,dt,finish){
   gain(u,'cons',1.2); u.act = null;
   if (o.w === 'site'){ finishSite(b); log(u.name+' terminou: '+BUILD_DEFS[b.kind].name+'.', GOOD); SFX.play('hit', b.x, b.z); }
   else if (o.w === 'cancel'){ for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].need)) giveAny(u,id,n); removeBuilt(b); log('Obra cancelada.'); }
-  else if (o.w === 'unbuild' && (STORE[b.kind] || b.kind === 'fornalha') && fireItems(b).length){ log('Esvazie '+BUILD_DEFS[b.kind].name.toLowerCase()+' antes de desmontar.', BAD); }
+  else if (o.w === 'unbuild' && (STORE[b.kind] || b.kind === 'fornalha') && (b.kind === 'fornalha' ? forgeHas(b) : fireItems(b).length)){ log('Esvazie '+BUILD_DEFS[b.kind].name.toLowerCase()+' antes de desmontar.', BAD); }
   else if (o.w === 'unbuild'){ if (SURF[b.kind]) for (const l of BUILT.filter(q => q.kind === 'lamparina' && q.lift > 0 && (q.floor?1:0) === (b.floor?1:0) && lampBase(q.x,q.z,q.floor) === b)){ removeBuilt(l); giveAny(u,'material',1); giveAny(u,'eletronico',1); } if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'pano',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.res) giveAny(u,'livro',RESEARCH[b.res.id].books); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
   else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'pano',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
   else if (o.w === 'rebed'){ k.gone = false; if (k.grp) k.grp.visible = true; log(u.name+' montou a cama de novo.', GOOD); }

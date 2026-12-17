@@ -153,3 +153,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V194: Ataque virou Força e, com Resistência, passou para a caixa de Atributos da ficha.
 - V195: teste de desempenho ganha a fase Esquadrão e moradores andando (marcha em circuito, moradores e guardas perto saem andando) e mostra quantos estão andando.
 - V196: bancadas (fogueira, fogão e fornalha) só produzem com alguém lá: o personagem anda até a bancada e fica trabalhando até acabar o pedido; sem energia ele desiste depois de 4 s; menu 'Trabalhar aqui'.
+- V197: a fornalha ganhou uma bigorna ao lado (no modelo e na janela): bate lingotes em placas de ferro e de cobre, com o personagem trabalhando lá (20 s e 26 s por placa), sem gastar energia.
