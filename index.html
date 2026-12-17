@@ -955,6 +955,7 @@ for (const s of [-1,1]){
 }
 // construções de dois andares: térreo, parte de cima das paredes, 2º andar e telhado
 const FH = 3;
+const TERR = FH+2.7, FY = f => f === 2 ? TERR : f ? FH : 0, FLR = f => f === 2 ? 2 : f ? 1 : 0;   // altura do piso: 0 térreo, 1 segundo andar, 2 terraço (3º nível, só nas casas de barro)
 const BUILDINGS = [
   {key:'mochilas', label:'Mochilas', x:-27, z:-12, w:14, d:9, s:1, wall:0x7a5636, roofColor:0x4a5f3f, cloth:0x4f8a5a, beds:3, rent:22, style:'gable', chim:[[-4,-1,1.8]]},
   {key:'armaduras', label:'Armaduras', x:-12, z:-12, w:12, d:10, s:1, wall:0xb89268, roofColor:0x56606a, cloth:0x7a8a96, beds:3, rent:25, style:'fort'},
@@ -1209,6 +1210,14 @@ function building(b){
   for (const lx of w >= 12 ? [-w/4,w/4] : [0]){ const p = bw(b,lx,.4); lamp(p.x,2.55,p.z,3.3,.1); }
   const up = bw(b,-w/4,-d/2+.45), upool = bw(b,-w/4+.4,.3);
   upper.push(cube(.4,.4,.4,0xffdf9a,up.x,FH+1.7,up.z)); LIGHT.count++;
+  if (look === 'barro'){   // escada de mão no 2º andar até o terraço (3º nível); o cômodo de cima ocupa um canto do terraço
+    const hw = w/2, hd = d/2, rw = w*.46, rd = d*.52, lx = -hw+.5, f = bw(b,-hw+1.05,hd-1.4), l = bw(b,lx,hd-1.4), ex = bw(b,-hw+1.9,hd-1.4);
+    b.stairs2 = [{x:f.x,z:f.z,y:FH},{x:l.x,z:l.z,y:FH},{x:l.x,z:l.z,y:TERR},{x:ex.x,z:ex.z,y:TERR}];
+    b.terr = {lx0:-hw+.35, lx1:-hw+.35+rw, lz0:-hd+.35, lz1:-hd+.35+rd};
+    for (const e of [-.3,.3]){ const q = bw(b,lx,hd-1.4+e); upper.push(cube(.09,2.7,.09,0x5a3b22,q.x,FH+1.35,q.z)); roof.push(cube(.09,.95,.09,0x5a3b22,q.x,TERR+.45,q.z)); }
+    for (let a=FH+.4; a<TERR; a+=.42) upper.push(cube(.07,.07,.68,0x6b4a2c,l.x,a,l.z));
+    roof.push(cube(.2,.1,1.15,0x3d2a1a,l.x-.2,TERR+.05,l.z), cube(.9,.06,1.15,0x2a1d14,l.x+.1,TERR+.02,l.z));
+  }
   b.top = mount(top); b.upper = mount(upper); b.roof = mount(roof); b.level = 2;
   // fachada fechada (de fora): paredes, andar de cima e telhado numa malha só
   b.closed = new THREE.Mesh(fuse([b.top,b.upper,b.roof], scene), world); b.closed.castShadow = b.closed.receiveShadow = true; b.closed.matrixAutoUpdate = false; scene.add(b.closed);
@@ -2950,16 +2959,28 @@ function paceTick(){
   let m = 1e9; for (const u of units) if (u.team === 'player' && runs(u) && standing(u)) m = Math.min(m, baseSpeed(u)*runMul(u));
   G.pace = m < 1e9 ? m : 0;
 }
-const unitY = u => { const c = u.carriedBy && byId(u.carriedBy); return c ? unitY(c) + .85 : u.climb || u.fly ? u.cy : u.floor*FH + hAt(u.x,u.z); };
+const unitY = u => { const c = u.carriedBy && byId(u.carriedBy); return c ? unitY(c) + .85 : u.climb || u.fly ? u.cy : FY(u.floor) + hAt(u.x,u.z); };
 // andar de cima é uma sala aberta: vai em linha reta
 function glide(u,t,dt){
   const d = dist(u,t), step = speedOf(u)*dt; u.moving = true; u.run = runs(u);
   if (d <= Math.max(step,.05)){ u.x = t.x; u.z = t.z; return true; }
   u.x += (t.x-u.x)/d*step; u.z += (t.z-u.z)/d*step; u.face = Math.atan2(t.x-u.x, t.z-u.z); return false;
 }
-function startClimb(u,key,up){
-  const pts = bld(key).stairs.slice(); if (!up) pts.reverse();
-  u.climb = {pts, i:0, up, key}; u.cy = up ? 0 : FH; u.path = [];
+function startClimb(u,key,up,two){
+  const pts = (two ? bld(key).stairs2 : bld(key).stairs).slice(); if (!up) pts.reverse();
+  u.climb = {pts, i:0, up, key, two:!!two}; u.cy = pts[0].y; u.path = [];
+}
+// terraço: sala aberta, mas o cômodo de cima ocupa um canto, então quem cruza por ali contorna pelo canto da frente
+function terrRect(b){ const r = b.terr, m = .45, c1 = bw(b,r.lx0-m,r.lz0-m), c2 = bw(b,r.lx1+m,r.lz1+m); return {x0:Math.min(c1.x,c2.x), x1:Math.max(c1.x,c2.x), z0:Math.min(c1.z,c2.z), z1:Math.max(c1.z,c2.z), c:bw(b,r.lx1+m+.06,r.lz1+m+.06)}; }
+function terrFix(b,x,z){   // ponto válido do terraço: dentro das bordas e fora do cômodo
+  const R = terrRect(b); x = clamp(x,b.x-b.w/2+.7,b.x+b.w/2-.7); z = clamp(z,b.z-b.d/2+.7,b.z+b.d/2-.7);
+  if (x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1){ const ox = R.x1 - x, oz = R.c.z - z; if (Math.abs(ox) < Math.abs(oz)) x = R.x1 + .05; else z = R.c.z; }
+  return {x,z};
+}
+function glideT(u,b,t,dt){
+  const R = terrRect(b); let tg = t;
+  for (let i=1;i<=12;i++){ const k = i/12, x = u.x+(t.x-u.x)*k, z = u.z+(t.z-u.z)*k; if (x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1){ tg = R.c; break; } }
+  return glide(u,tg,dt) && tg === t;
 }
 function climbStep(u,dt){
   const c = u.climb; let step = speedOf(u)*.8*dt; u.moving = true;
@@ -2968,12 +2989,18 @@ function climbStep(u,dt){
     if (d <= step){ u.x = p.x; u.z = p.z; u.cy = p.y; step -= d; c.i++; }
     else { u.x += dx/d*step; u.cy += dy/d*step; u.z += dz/d*step; if (Math.hypot(dx,dz) > .1) u.face = Math.atan2(dx,dz); step = 0; }
   }
-  if (c.i >= c.pts.length){ u.floor = c.up ? 1 : 0; u.b = c.up ? c.key : null; u.climb = null; }
+  if (c.i >= c.pts.length){ u.floor = c.two ? (c.up ? 2 : 1) : (c.up ? 1 : 0); u.b = c.two || c.up ? c.key : null; u.climb = null; }
 }
 function walk(u, target, stop, dt){
   u.stuck = false;
-  const up = target.floor === 1;
-  if (u.floor === 1 && (!up || target.b !== u.b)){ if (glide(u, bld(u.b).stairs[4], dt)) startClimb(u,u.b,false); return false; }
+  const tf = target.floor||0, up = tf >= 1;
+  if (u.floor === 2){
+    const b = bld(u.b);
+    if (tf !== 2 || target.b !== u.b){ if (glide(u, b.stairs2[3], dt)) startClimb(u,u.b,false,true); return false; }
+    if (dist(u,target) <= stop) return true; glideT(u,b,target,dt); return dist(u,target) <= stop;
+  }
+  if (u.floor === 1 && tf === 2 && target.b === u.b && bld(u.b).stairs2){ if (glide(u, bld(u.b).stairs2[0], dt)) startClimb(u,u.b,true,true); return false; }
+  if (u.floor === 1 && (tf < 1 || target.b !== u.b)){ if (glide(u, bld(u.b).stairs[4], dt)) startClimb(u,u.b,false); return false; }
   if (u.floor === 0 && up){ // só começa a subir quem enxerga o pé da escada: nunca através da parede
     const foot = bld(target.b).stairs[0];
     if (groundWalk(u, foot, .9, dt)){ if (clear(u,foot)) startClimb(u,target.b,true); else u.stuck = true; } return false; }
@@ -3690,8 +3717,8 @@ function act(u,dt){
   if (o.type === 'sit'){
     const k = SEATS[o.seat];
     if (seatBusy(k,u)){ if (u.team === 'player') log('Essa cadeira está ocupada.'); return finish(); }
-    const here = k.floor ? (u.floor === 1 && u.b === 'home') : (!u.floor && (!k.b || insideB(bld(k.b),u)));
-    if (!here || dist(u,k) > 1.35){ walk(u,k.floor ? {x:k.x, z:k.z, floor:1, b:'home'} : k,.6,dt); if (u.stuck) finish(); return; }
+    const here = k.floor ? (u.floor === k.floor && u.b === 'home') : (!u.floor && (!k.b || insideB(bld(k.b),u)));
+    if (!here || dist(u,k) > 1.35){ walk(u,k.floor ? {x:k.x, z:k.z, floor:k.floor, b:'home'} : k,.6,dt); if (u.stuck) finish(); return; }
     u.order = null; u.path = []; u.pose = 'sit'; u.seat = k.id; u.x = k.x; u.z = k.z; u.face = k.face; return;
   }
   if (o.type === 'sleep'){
@@ -3707,8 +3734,8 @@ function act(u,dt){
   if (o.type === 'practice'){   // boneco improvisado: treina Força até o nível limite
     const b = BUILT.find(k => k.id === o.id); if (!b || b.kind !== 'boneco' || b.site) return finish();
     if ((u.atk || 0) >= PRACTICE_CAP && wsOf(u) >= PRACTICE_CAP){ log(u.name+' já aprendeu tudo que esse boneco ensina com '+(ITEMS_W(u))+'.'); return finish(); }
-    const t = b.floor ? {x:b.x, z:b.z, floor:1, b:'home'} : b;
-    const here = b.floor ? (u.floor === 1 && u.b === 'home') : !u.floor;
+    const t = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:'home'} : b;
+    const here = b.floor ? (u.floor === b.floor && u.b === 'home') : !u.floor;
     if (!here || dist(u,b) > 1.5){ walk(u,t,1.05,dt); if (u.stuck){ log(u.name+' não consegue chegar ao boneco.', BAD); finish(); } return; }
     u.path = []; u.face = Math.atan2(b.x-u.x, b.z-u.z); u.act = 'treinando';
     if (u.cd <= 0){ u.cd = 1.2*WEAPONS[u.weapon].cd; u.swing = 1; if ((u.atk || 0) < PRACTICE_CAP) gain(u,'atk',.12); if (wsOf(u) < PRACTICE_CAP) gainWs(u,.15); setTimeout(() => { if (!b.mesh) return; SFX.play('hit', b.x, b.z); dummyHit(b,u); }, 110); }   // o golpe da arma acerta o boneco no meio da animação
@@ -3717,8 +3744,8 @@ function act(u,dt){
   if (o.type === 'rest'){   // dormir num saco de dormir (acampamento)
     const b = BUILT.find(k => k.id === o.id); if (!b || !SLEEPERS.includes(b.kind) || b.site) return finish();
     const other = b.user && b.user !== u.id && byId(b.user); if (other && other.pose === 'sleep'){ log('Esse saco de dormir está ocupado.'); return finish(); }
-    const tb = b.floor ? {x:b.x, z:b.z, floor:1, b:'home'} : b;
-    if (b.floor ? (u.floor !== 1 || u.b !== 'home' || dist(u,b) > .45) : (u.floor || dist(u,b) > .45)){ walk(u,tb,.35,dt); if (u.stuck) finish(); return; }
+    const tb = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:'home'} : b;
+    if (b.floor ? (u.floor !== b.floor || u.b !== 'home' || dist(u,b) > .45) : (u.floor || dist(u,b) > .45)){ walk(u,tb,.35,dt); if (u.stuck) finish(); return; }
     u.order = null; u.path = []; u.pose = 'sleep'; u.bag = b.id; b.user = u.id; u.x = b.x - Math.sin(b.face)*.85; u.z = b.z - Math.cos(b.face)*.85; u.face = b.face + Math.PI;   // pés no fundo, cabeça no travesseiro (o corpo deitado sai dos pés) u.slept = 0; return;
   }
   if (o.type === 'bedto'){
@@ -4366,7 +4393,7 @@ function start(data, slot, draft){
       }
       delete o.ferro; delete o.cobre;
       // as construções mudaram: ninguém pode ficar preso numa parede
-      if (!(o.floor === 1 && bld(o.b) && insideB(bld(o.b),o))){ o.floor = 0; o.b = null; Object.assign(o, nearestFree(o.x,o.z)); }
+      if (!((o.floor === 1 || (o.floor === 2 && bld(o.b) && bld(o.b).stairs2)) && bld(o.b) && insideB(bld(o.b),o))){ o.floor = 0; o.b = null; Object.assign(o, nearestFree(o.x,o.z)); }
       const nu = makeUnit(o);
       if (nu.jailed != null && CELLS[nu.jailed]){ const c = CELLS[nu.jailed]; c.occ = nu.id; nu.down = true; nu.looted = true; nu.x = c.x; nu.z = c.z; nu.floor = 0; nu.b = null; nu.arrest = undefined; if (typeof nu.jailUntil !== 'number') nu.jailUntil = G.day + 1 + (nu.crimes || 1); }
       else { nu.jailed = null; if (o.arrest != null && CELLS[o.arrest]) lockUp(nu, CELLS[o.arrest], 'Os guardas'); else if (o.wanted){ nu.wanted = true; nu.wantedT = 45; nu.pend = Math.max(1, nu.pend || 1); } }
@@ -5416,7 +5443,7 @@ const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
-  for (const b of BUILT){ if (b.site || !SURF[b.kind] || (b.floor?1:0) !== (floor?1:0)) continue; const [fw,fd] = footOf(b.kind,b.face); if (Math.abs(b.x-x) <= fw/2-.1 && Math.abs(b.z-z) <= fd/2-.1 && (!best || SURF[b.kind] > SURF[best.kind])) best = b; }
+  for (const b of BUILT){ if (b.site || !SURF[b.kind] || (b.floor||0) !== (floor||0)) continue; const [fw,fd] = footOf(b.kind,b.face); if (Math.abs(b.x-x) <= fw/2-.1 && Math.abs(b.z-z) <= fd/2-.1 && (!best || SURF[b.kind] > SURF[best.kind])) best = b; }
   return best;
 }
 const footOf = (kind,face) => { let [w,d] = FOOT[kind] || [.8,.8]; if (Math.round((face||0)/(Math.PI/2)) % 2) [w,d] = [d,w]; return [w,d]; };
@@ -5429,17 +5456,29 @@ function hitsSolid(x,z,w,d){   // a pegada do objeto contra os sólidos de verda
 const gapOf = (a,b) => a === 'cadeira' || b === 'cadeira' ? (a === 'mesa' || b === 'mesa' ? 1.0 : .9) : 1.7;   // cadeira pode ficar junto da mesa
 function whyNot(x,z,floor,kind,face){
   if (LAMPS[kind]){
+    if (floor === 2) return 'Só dentro da casa.';
     const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
     if (kind === 'lamppar'){ const w = wallSnap(home,x,z); if (w.d > 1.6) return 'Encoste na parede.'; const dr = bw(home,0,home.d/2); if (!floor && Math.hypot(dr.x-x,dr.z-z) < 2.4) return 'Perto demais da porta.'; if (floor && home.stairs.some(q => Math.hypot(q.x-x,q.z-z) < 1.4)) return 'Perto demais da escada.'; }
     return BUILT.some(b => b.kind === kind && (b.floor?1:0) === (floor?1:0) && Math.hypot(b.x-x,b.z-z) < (kind === 'lamppar' ? .8 : 1.2)) ? 'Já tem uma lâmpada ali.' : '';
   }
-  if (GEN_KW[kind]){ const home = bld('home'); if (floor || (home && insideB(home,{x,z}))) return 'Só ao ar livre.'; }
+  if (GEN_KW[kind]){ const home = bld('home'); if (floor || (home && insideB(home,{x,z}))) return 'Só no chão, ao ar livre.'; }
   if (kind === 'lamparina'){ const bs = lampBase(x,z,floor); if (bs) return BUILT.some(b => b.kind === 'lamparina' && Math.hypot(b.x-x,b.z-z) < .45 && Math.abs((b.lift||0)-SURF[bs.kind]) < .05) ? 'Já tem uma lamparina ali.' : ''; }
   const [fw,fd] = footOf(kind,face), near = (b,pad=0) => { if (kind === 'tapete' || b.kind === 'tapete' || LAMPS[b.kind]) return false; const [bw_,bd] = footOf(b.kind,b.face); return Math.abs(b.x-x) < (fw+bw_)/2-.03+pad && Math.abs(b.z-z) < (fd+bd)/2-.03+pad; };
+  if (floor === 2){
+    const home = bld('home'); if (!G.owned || !home || !home.stairs2 || !insideB(home,{x,z})) return 'Só no terraço da sua casa.';
+    if (GROUND_ONLY.includes(kind)) return 'Só no chão, fora do terraço.';
+    if (BUILT.some(b => b.floor === 2 && near(b))) return 'Perto demais de outra construção.';
+    const R = terrRect(home);
+    if (Math.abs(x-home.x) > home.w/2-.45-fw/2 || Math.abs(z-home.z) > home.d/2-.45-fd/2) return 'Perto demais da borda.';
+    if (x+fw/2 > R.x0 && x-fw/2 < R.x1 && z+fd/2 > R.z0 && z-fd/2 < R.z1) return 'Tem o cômodo de cima ali.';
+    if (home.stairs2.slice(1).some(q => Math.abs(q.x-x) < fw/2+.9 && Math.abs(q.z-z) < fd/2+.9)) return 'Perto demais da escada.';
+    return '';
+  }
   if (floor){
     const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
     if (GROUND_ONLY.includes(kind)) return 'Só no térreo.';
-    if (BUILT.some(b => b.floor && near(b))) return 'Perto demais de outra construção.';
+    if (home.stairs2 && Math.hypot(home.stairs2[0].x-x,home.stairs2[0].z-z) < fw/2+1.0) return 'Perto demais da escada do terraço.';
+    if (BUILT.some(b => b.floor === 1 && near(b))) return 'Perto demais de outra construção.';
     if (Math.abs(x-home.x) > home.w/2-.25-fw/2 || Math.abs(z-home.z) > home.d/2-.25-fd/2) return 'Perto demais da parede.';
     if (home.stairs.some(q => Math.abs(q.x-x) < fw/2+.9 && Math.abs(q.z-z) < fd/2+.9)) return 'Perto demais da escada.';
     if (BEDS.some(k => k.b === 'home' && !k.gone && Math.abs(k.x-x) < fw/2+.65 && Math.abs(k.z-z) < fd/2+1.15)) return 'Tem uma cama ali.';
@@ -5482,12 +5521,12 @@ function siteLook(b){   // obra em andamento: translúcida, sem chama
   if (b.mesh.userData.flame) b.mesh.userData.flame.visible = false; if (b.mesh.userData.glow) b.mesh.userData.glow.visible = false; b.flame = b.glow = null;
 }
 function finishSite(b){
-  scene.remove(b.mesh); b.mesh = buildMesh(b.kind); b.mesh.position.set(b.x,(b.floor ? FH : 0)+hAt(b.x,b.z),b.z); b.mesh.rotation.y = b.face; scene.add(b.mesh);
+  scene.remove(b.mesh); b.mesh = buildMesh(b.kind); b.mesh.position.set(b.x,FY(b.floor)+hAt(b.x,b.z),b.z); b.mesh.rotation.y = b.face; scene.add(b.mesh);
   b.site = false; b.prog = 0; b.flame = b.mesh.userData.flame; b.glow = b.mesh.userData.glow; b.rot = b.mesh.userData.rot; b.bulb = b.mesh.userData.bulb; activate(b);
 }
 function addBuilt(kind,x,z,face,id,site,prog,floor,orig,lift){
-  const mesh = buildMesh(kind); mesh.position.set(x,(floor ? FH : 0)+hAt(x,z)+(lift||0),z); mesh.rotation.y = face; scene.add(mesh);
-  const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:floor ? 1 : 0, orig:orig||null, lift:lift||0, rot:mesh.userData.rot, bulb:mesh.userData.bulb, net:0};
+  const mesh = buildMesh(kind); mesh.position.set(x,FY(floor)+hAt(x,z)+(lift||0),z); mesh.rotation.y = face; scene.add(mesh);
+  const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:FLR(floor), orig:orig||null, lift:lift||0, rot:mesh.userData.rot, bulb:mesh.userData.bulb, net:0};
   if (kind === 'estante'){ b.inv = {}; b.cap = 24; } else if (kind === 'fornalha'){ b.inv = {}; b.anv = {}; b.cap = 40; } else if (STORE[kind]){ b.inv = {}; b.cap = STORE[kind].cap; }
   if (b.site) siteLook(b); else activate(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
 }
@@ -5507,6 +5546,7 @@ const buildBar = document.createElement('div'); buildBar.id = 'buildbar'; buildB
 function buildGround(sx,sy){   // 2º andar da casa só quando ele está à mostra
   const home = bld('home');
   if (G.owned && home && home.level === 1){ const g = groundAt(sx,sy,FH); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:1}; }
+  if (G.owned && home && home.level === 2 && home.stairs2 && SQ.some(u => u.floor === 2 && u.b === 'home')){ const g = groundAt(sx,sy,TERR); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:2}; }
   const g = groundAt(sx,sy); return g && {x:g.x, z:g.z, floor:0};
 }
 const BP = {open:false, tab:'camp', hover:null, min:false};
@@ -5530,15 +5570,15 @@ function ghostPaint(){
   BUILD.ghost.traverse(o => { if (o.isMesh) o.material = m; });
 }
 function moveGhost(x,z,floor){
-  if (!BUILD) return; if (floor !== undefined) BUILD.floor = floor ? 1 : 0; if (BUILD.kind === 'lamppar'){ const hm = bld('home'); if (G.owned && hm && insideB(hm,{x,z})){ const w = wallSnap(hm,x,z); if (w.d <= 1.6){ x = w.x; z = w.z; BUILD.face = w.face; } } }
-  BUILD.x = x; BUILD.z = z; const lb = BUILD.kind === 'lamparina' ? lampBase(x,z,BUILD.floor) : null; BUILD.lift = LAMPS[BUILD.kind] || (lb ? SURF[lb.kind] : 0); BUILD.ghost.position.set(x,(BUILD.floor ? FH : 0)+hAt(x,z)+.02+BUILD.lift,z); BUILD.ghost.rotation.y = BUILD.face;
+  if (!BUILD) return; if (floor !== undefined) BUILD.floor = FLR(floor); if (BUILD.kind === 'lamppar'){ const hm = bld('home'); if (G.owned && hm && insideB(hm,{x,z})){ const w = wallSnap(hm,x,z); if (w.d <= 1.6){ x = w.x; z = w.z; BUILD.face = w.face; } } }
+  BUILD.x = x; BUILD.z = z; const lb = BUILD.kind === 'lamparina' ? lampBase(x,z,BUILD.floor) : null; BUILD.lift = LAMPS[BUILD.kind] || (lb ? SURF[lb.kind] : 0); BUILD.ghost.position.set(x,FY(BUILD.floor)+hAt(x,z)+.02+BUILD.lift,z); BUILD.ghost.rotation.y = BUILD.face;
   const w = whyNot(x,z,BUILD.floor,BUILD.kind,BUILD.face); if (w !== BUILD.why || !BUILD.painted){ BUILD.why = w; BUILD.painted = 1; ghostPaint(); }
   paintBuildBar();
 }
 function startBuild(kind){
   cancelBuild();
   BUILD = {kind, ghost:buildMesh(kind), x:cam.tx, z:cam.tz, face:0, why:'', painted:0, floor:0}; scene.add(BUILD.ghost);
-  const u = chosen()[0]; if (u){ const a = u.face || 0; BUILD.x = u.x + Math.sin(a)*3; BUILD.z = u.z + Math.cos(a)*3; if (u.floor === 1 && u.b === 'home' && !GROUND_ONLY.includes(kind)){ BUILD.x = u.x; BUILD.z = u.z; BUILD.floor = 1; } }
+  const u = chosen()[0]; if (u){ const a = u.face || 0; BUILD.x = u.x + Math.sin(a)*3; BUILD.z = u.z + Math.cos(a)*3; if (u.floor >= 1 && u.b === 'home' && !GROUND_ONLY.includes(kind)){ BUILD.x = u.x; BUILD.z = u.z; BUILD.floor = u.floor; } }
   moveGhost(BUILD.x, BUILD.z, BUILD.floor);
 }
 function cancelBuild(){ if (!BUILD) return; scene.remove(BUILD.ghost); BUILD = null; BP.hover = null; paintBuildBar(); }
@@ -5561,7 +5601,7 @@ buildBar.addEventListener('pointerover', e => { const t = e.target.closest('.til
 function rotateBuild(){ if (BUILD && BUILD.kind !== 'fogueira' && BUILD.kind !== 'lamppar'){ BUILD.face += Math.PI/2; moveGhost(BUILD.x, BUILD.z, BUILD.floor); } }
 function buildAnim(now){
   const t = now/1000, hl = bld('home').level;
-  for (const b of BUILT) if (b.floor) b.mesh.visible = hl === 1;
+  for (const b of BUILT) if (b.floor) b.mesh.visible = b.floor === 2 ? hl === 2 : hl === 1;
   for (const b of BUILT) if (b.kind === 'fornalha' && b.flame) b.flame.visible = eqWorking(b) && b.att > 0 && eqRun(b) > .05;
   for (const b of BUILT) if (b.kind === 'fogao' && b.flame) b.flame.visible = eqWorking(b) && b.att > 0 && eqRun(b) > .05;
   const night = LIGHT.want > .3;
@@ -5570,7 +5610,7 @@ function buildAnim(now){
     if (b.rot){ b.rot.rotation.x += (.4+PW.wind*3.5)*(b.net ? 1 : .3)*(G.speed ? 1 : 0)*(1/60)*(b.kind === 'geog' ? .8 : 1.3); if (b.bulb) b.bulb.material.color.setHex(b.out > .4 ? 0x5ee07a : 0xe9c542); }
     else if (LAMPS[b.kind]){ const sat = b.net === 'v' ? PW.sat : b.net === 'c' ? CG.sat : 0, on = night && sat > .05; if (b.bulb) b.bulb.material.color.setHex(on ? 0xffe2a0 : 0x555555); if (b.glow){ b.glow.visible = true; b.glow.material.opacity = on ? .3*sat : 0; } }
   }
-  if (BUILD && BUILD.floor) BUILD.ghost.visible = hl === 1;
+  if (BUILD && BUILD.floor) BUILD.ghost.visible = BUILD.floor === 2 ? hl === 2 : hl === 1;
   for (const b of BUILT) if (b.flame){ const k = 1 + Math.sin(t*9+b.id)*.16 + Math.sin(t*14+b.id*2)*.1; b.flame.scale.set(1/k*.95+.05, k, 1/k*.95+.05); if (b.glow) b.glow.material.opacity = (isNight() ? .26 : .1) + Math.sin(t*7+b.id)*.03; }
   if (BUILD && BUILD.ghost.userData.flame) BUILD.ghost.userData.flame.scale.y = 1 + Math.sin(t*9)*.16;
 }
@@ -5637,12 +5677,12 @@ function workOrder(u,o,dt,finish){
   if (B && !b || !B && (!k || !G.owned)) return finish();
   let t, base;
   if (B && b.orig && !G.owned){ log('Compre a casa antes de mexer nos móveis dela.', BAD); return finish(); }
-  if (B){ t = b.floor ? {x:b.x, z:b.z, floor:1, b:'home'} : {x:b.x, z:b.z}; base = BUILD_DEFS[b.kind].t * (o.w === 'site' ? 1 : .6); if (o.w === 'unbuild' && b.user && byId(b.user) && byId(b.user).pose === 'sleep'){ log('Alguém está dormindo ali.', BAD); return finish(); } }
+  if (B){ t = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:'home'} : {x:b.x, z:b.z}; base = BUILD_DEFS[b.kind].t * (o.w === 'site' ? 1 : .6); if (o.w === 'unbuild' && b.user && byId(b.user) && byId(b.user).pose === 'sleep'){ log('Alguém está dormindo ali.', BAD); return finish(); } }
   else { t = {x:k.sx, z:k.sz, floor:1, b:k.b}; base = o.w === 'rebed' ? 14 : 9;
     if (o.w === 'dismantle' && bedBusy(k,u)){ log('Essa cama está em uso.', BAD); return finish(); }
     if (o.w === 'rebed' && !k.gone) return finish(); if (o.w === 'dismantle' && k.gone) return finish(); }
   if (B && !b.floor && !u.floor){ if (!o.spot){ const l = workSpots(u,b); o.spot = l[Math.min(o.skip||0, l.length-1)] || null; } if (o.spot) t = o.spot; }
-  const near = B ? (b.floor ? (u.floor === 1 && u.b === 'home' && rectDist(u,b) < 1.4) : (!u.floor && rectDist(u,b) < 1.2)) : (u.floor === 1 && u.b === k.b && dist(u,t) < .4);
+  const near = B ? (b.floor ? (u.floor === b.floor && u.b === 'home' && rectDist(u,b) < 1.4) : (!u.floor && rectDist(u,b) < 1.2)) : (u.floor === 1 && u.b === k.b && dist(u,t) < .4);
   if (!near){ walk(u,t,B ? (o.spot ? .4 : b.floor ? Math.max(...footOf(b.kind,b.face))/2+.7 : 1.2) : .3,dt);
     if (u.stuck){ if (B && o.spot && (o.skip||0) < 5){ o.skip = (o.skip||0)+1; o.spot = null; u.stuck = false; return; } log(u.name+' não consegue chegar lá.', BAD); finish(); } return; }
   u.path = []; u.face = Math.atan2((B ? b.x : k.x)-u.x, (B ? b.z : k.z)-u.z);
@@ -5666,7 +5706,7 @@ function workOrder(u,o,dt,finish){
   if (o.w === 'site'){ finishSite(b); log(u.name+' terminou: '+BUILD_DEFS[b.kind].name+'.', GOOD); SFX.play('hit', b.x, b.z); }
   else if (o.w === 'cancel'){ for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].need)) giveAny(u,id,n); removeBuilt(b); log('Obra cancelada.'); }
   else if (o.w === 'unbuild' && (STORE[b.kind] || b.kind === 'fornalha') && (b.kind === 'fornalha' ? forgeHas(b) : fireItems(b).length)){ log('Esvazie '+BUILD_DEFS[b.kind].name.toLowerCase()+' antes de desmontar.', BAD); }
-  else if (o.w === 'unbuild'){ if (SURF[b.kind]) for (const l of BUILT.filter(q => q.kind === 'lamparina' && q.lift > 0 && (q.floor?1:0) === (b.floor?1:0) && lampBase(q.x,q.z,q.floor) === b)){ removeBuilt(l); giveAny(u,'material',1); giveAny(u,'eletronico',1); } if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'pano',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.res) giveAny(u,'livro',RESEARCH[b.res.id].books); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
+  else if (o.w === 'unbuild'){ if (SURF[b.kind]) for (const l of BUILT.filter(q => q.kind === 'lamparina' && q.lift > 0 && (q.floor||0) === (b.floor||0) && lampBase(q.x,q.z,q.floor) === b)){ removeBuilt(l); giveAny(u,'material',1); giveAny(u,'eletronico',1); } if (b.orig) (G.furnGone || (G.furnGone = [])).push(b.orig); removeBuilt(b); if (b.kind === 'saco') giveAny(u,'saco',1); else if (b.kind === 'cama'){ giveAny(u,'material',2); giveAny(u,'pano',1); } else { for (const [id,n] of Object.entries(BUILD_DEFS[b.kind].drop || {})) giveAny(u,id,n); for (const [id,n] of fireItems(b)) giveAny(u,id,n); if (b.res) giveAny(u,'livro',RESEARCH[b.res.id].books); } log(u.name+' desmontou: '+BUILD_DEFS[b.kind].name+'.', GOOD); }
   else if (o.w === 'dismantle'){ k.gone = true; if (k.grp) k.grp.visible = false; giveAny(u,'material',3); giveAny(u,'pano',2); log(u.name+' desmontou a cama: 3 material de construção e 2 pano.', GOOD); }
   else if (o.w === 'rebed'){ k.gone = false; if (k.grp) k.grp.visible = true; log(u.name+' montou a cama de novo.', GOOD); }
   finish(); u.act = null;
@@ -5844,13 +5884,14 @@ function levelOf(b){
   if (G.floorView !== 'auto') return G.floorView;
   const goes = u => { const o = u.order; if (!o || dist(u,b) > 16) return false;
     return (o.type==='visit' && (o.place===b.key || (o.npc!==undefined && NPCS[o.npc] && NPCS[o.npc].b===b.key))) || (o.type==='sit' && SEATS[o.seat].b===b.key) || (o.type==='sleep' && BEDS[o.bed].b===b.key) || (o.type==='train' && DUMMIES[o.d].b===b.key); };
-  const at = u => insideB(b,u), up = u => u.floor === 1 || (u.climb && u.climb.up) ? 1 : 0;
-  const first = chosen()[0]; if (first && at(first)) return up(first);
-  const here = SQ.filter(at); return here.length ? (here.some(up) ? 1 : 0) : 2;
+  const at = u => insideB(b,u), lv = u => u.climb ? (u.climb.two || u.climb.up ? 1 : 0) : u.floor;
+  const first = chosen()[0]; if (first && at(first)) return lv(first);
+  const here = SQ.filter(at); return here.some(u => lv(u) === 1) ? 1 : here.some(u => lv(u) === 0) ? 0 : 2;
 }
 // pessoa num piso que não está à mostra
 function concealed(u){
   const b = !u.climb && buildingAt(u); if (!b) return false;
+  if (u.floor === 2) return b.level < 2;   // quem está no terraço só aparece com o prédio fechado (telhado à mostra)
   return u.floor ? b.level === 0 : b.level > 0;
 }
 function under(sx,sy,touch){
@@ -5872,14 +5913,16 @@ function under(sx,sy,touch){
       BEDS.forEach(k => { if (k.b === b.key) test(k,'bed',FH+.6,1.1,.1); });
       DUMMIES.forEach(k => { if (k.b === b.key) test(k,'dummy',FH+1.4,1.1,.1); });
       test(b.stairs[3],'stairs',FH+.2,1,.2); test(b.stairs[2],'stairs',FH-.4,1,.2);
+      if (b.stairs2) test({x:b.stairs2[1].x, z:b.stairs2[1].z, bk:b},'stairs2',FH+1.2,1.1,.15);
+    } else if (b.stairs2 && SQ.some(u => u.floor === 2 && u.b === b.key)){ test({x:b.stairs2[2].x, z:b.stairs2[2].z, bk:b},'stairs2',TERR+.6,1.1,.15);
     } else if (PLACES[b.key]) test({x:b.x, z:b.z, key:b.key},'place',FH+2.9,3,.35);
   }
   for (const c of CELLS){ const pr = c.occ && byId(c.occ); if (pr && pr.jailed === c.i && pr.team === 'player') test({x:c.door.x, z:c.door.z, cell:c.i},'cell',1.2,2,-.05); }   // cela com um dos seus: segurar abre o menu de libertar
   for (const S of SHOPS) if (S.shut) test({x:S.b.x, z:S.b.z + S.b.s*S.b.d/2, key:S.key},'door',1.3,2,-.05);   // porta trancada: segurar abre o menu de arrombar
   MACH.forEach(m => { if (!m.b || bld(m.b).level === 0) test(m,'machine',m.ty,m.T.tl,.3); });
   for (const w of WALKS) if (w.stairs.length){ test(w.stairs[1],'stairs',1,1.2,.2); test(w.stairs[2],'stairs',FH+.4,1.2,.2); }
-  { const hl = bld('home').level; const home = bld('home'); BUILT.forEach(b => { if (b.floor ? hl !== 1 : (hl === 1 && insideB(home,b))) return;   // andar de cima à mostra: o térreo da casa não é tocável
-    const hb = BHIT[b.kind] || BHIT.saco; test(b,'camp',(b.floor ? FH : 0)+hb[0],hb[1],hb[2]); }); }
+  { const hl = bld('home').level; const home = bld('home'); BUILT.forEach(b => { if (b.floor === 2 ? hl !== 2 : b.floor ? hl !== 1 : (hl === 1 && insideB(home,b))) return;   // andar de cima à mostra: o térreo da casa não é tocável
+    const hb = BHIT[b.kind] || BHIT.saco; test(b,'camp',FY(b.floor)+hb[0],hb[1],hb[2]); }); }
   ores.forEach(o => test(o,'ore',1.2,2.2,.2));
   crates.forEach(o => { if (o.mesh.visible) test(o,'crate',.6,1.3,.2); });
   return best;
@@ -5887,6 +5930,7 @@ function under(sx,sy,touch){
 function floorTarget(sx,sy){
   for (const b of BUILDINGS){
     if (b.level === 1){ const g = groundAt(sx,sy,FH); if (g && insideB(b,g)) return {x:clamp(g.x,b.x-b.w/2+.7,b.x+b.w/2-.7), z:clamp(g.z,b.z-b.d/2+.7,b.z+b.d/2-.7), floor:1, b:b.key}; }
+    if (b.level === 2 && b.stairs2 && SQ.some(u => u.floor === 2 && u.b === b.key)){ const g = groundAt(sx,sy,TERR); if (g && insideB(b,g)){ const q = terrFix(b,g.x,g.z); return {x:q.x, z:q.z, floor:2, b:b.key}; } }
     if (b.level === 2){ const g = groundAt(sx,sy,FH+2.8); if (g && insideB(b,g)) return {x:b.x-.5, z:b.z+b.s*1.6, floor:0}; }
   }
   for (const w of WALKS){ if (!w.stairs.length) continue; const g = groundAt(sx,sy,FH); if (g && insideB(w,g)) return {x:clamp(g.x,w.x-w.w/2+.7,w.x+w.w/2-.7), z:clamp(g.z,w.z-w.d/2+.2,w.z+w.d/2-.2), floor:1, b:w.key}; }
@@ -5948,15 +5992,17 @@ function command(sx,sy,touch,additive){
     const b = BUILDINGS.find(b => b.stairs.includes(hit.obj)) || WALKS.find(b => b.stairs.includes(hit.obj)), up = !list[0].floor;
     g = {...b.stairs[up ? 4 : 0], floor:up?1:0, b:up?b.key:undefined};
   }
+  if (hit && hit.type==='stairs2'){ const b = hit.obj.bk, up = list[0].floor !== 2; g = up ? {x:b.stairs2[3].x, z:b.stairs2[3].z, floor:2, b:b.key} : {x:b.stairs2[0].x, z:b.stairs2[0].z, floor:1, b:b.key}; }
   if (!g) return;
   list.forEach((u,i) => {
     const r = i ? 1.3 : 0, a = i*1.25;
     let x = clamp(g.x+Math.cos(a)*r,-H+2,H-2), z = clamp(g.z+Math.sin(a)*r,-H+2,H-2);
-    if (g.floor){ const b = bld(g.b), mz = Math.min(.7,b.d/2-.2), mx = Math.min(.7,b.w/2-.2); x = clamp(x,b.x-b.w/2+mx,b.x+b.w/2-mx); z = clamp(z,b.z-b.d/2+mz,b.z+b.d/2-mz); }
+    if (g.floor === 2) ({x,z} = terrFix(bld(g.b),x,z));
+    else if (g.floor){ const b = bld(g.b), mz = Math.min(.7,b.d/2-.2), mx = Math.min(.7,b.w/2-.2); x = clamp(x,b.x-b.w/2+mx,b.x+b.w/2-mx); z = clamp(z,b.z-b.d/2+mz,b.z+b.d/2-mz); }
     else ({x,z} = nearestFree(x,z));
     order(u,{type:'move',x,z,floor:g.floor,b:g.b});
   });
-  orderMark.position.set(g.x,g.floor*FH+hAt(g.x,g.z)+.12,g.z); orderMark.visible = true; orderMark.life = 2; hud();
+  orderMark.position.set(g.x,FY(g.floor)+hAt(g.x,g.z)+.12,g.z); orderMark.visible = true; orderMark.life = 2; hud();
 }
 
 const over = $('over'), ctx = over.getContext('2d'), ptr = new Map();
@@ -6415,6 +6461,7 @@ function drawOverlay(dt){
       Object.values(NPCS).forEach(n => { if (n.b !== b.key || alive(n.unit)) return; const p = project(n.x,2.4,n.z); if (p) tag(n.role==='candidate' ? n.name+' (quer trabalho)' : n.name, p.x, p.y, n.role==='candidate'?'#9fe6d4':'#ffe2a8', 12); });
     }
     const st = cam.d < 45 && project(b.stairs[2].x, b.level ? FH+.5 : 3.3, b.stairs[2].z); if (st) tag('Escada',st.x,st.y,'#d8cdb4',12);
+    if (b.stairs2 && cam.d < 45 && b.level === 1){ const t2 = project(b.stairs2[1].x, FH+2.8, b.stairs2[1].z); if (t2) tag('Terraço',t2.x,t2.y,'#d8cdb4',12); }
   }
   for (const u of units){
     if (u.far || concealed(u) || (buildingAt(u) && buildingAt(u).level === 2)) continue;
