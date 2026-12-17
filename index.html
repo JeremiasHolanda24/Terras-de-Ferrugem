@@ -1121,14 +1121,12 @@ function houseKit(emit, o){
     parapet(0,0,w,d,y+.2,.55);
     // cômodo de cima, recuado para um canto, com o próprio parapeito
     const rw = w*.46, rd = d*.52, cx = -hw+rw/2+.35, cz = -hd+rd/2+.35, rh = 1.9;
-    emit(box(rw,rh,rd,light, cx,y+.2+rh/2,cz));
-    parapet(cx,cz,rw,rd,y+.2+rh,.35);
-    windows(cx-rw*.18, y+1.35, cz+rd/2+.03); emit(as(2,box(.8,1.35,.08,WOOD, cx+rw*.22,y+.9,cz+rd/2+.04)));
-    ladder(cx+rw/2+.16, y+.2, y+rh+1, cz);
-    // varal de panos sobre o terraço, em quatro postes
-    const ax = hw*.45, az = hd*.22, aw = Math.min(3.2,w*.36), ad = Math.min(3,d*.42);
-    for (const a of [-1,1]) for (const b_ of [-1,1]) emit(box(.1,b_ < 0 ? 1.9 : 1.55,.1,DARKWOOD, ax+a*aw/2, y+.2+(b_ < 0 ? .95 : .78), az+b_*ad/2));
-    emit(as(0,box(aw+.3,.07,ad*.55,cloth, ax,y+1.95,az-ad*.24, .13))); emit(as(0,box(aw+.15,.07,ad*.5,tint(cloth,.82), ax,y+1.76,az+ad*.26, .2,.03,0)));
+    if (!o.noRoom){   // a casa do jogador não tem o cômodo de cima: o terraço é livre para andar e construir
+      emit(box(rw,rh,rd,light, cx,y+.2+rh/2,cz));
+      parapet(cx,cz,rw,rd,y+.2+rh,.35);
+      windows(cx-rw*.18, y+1.35, cz+rd/2+.03); emit(as(2,box(.8,1.35,.08,WOOD, cx+rw*.22,y+.9,cz+rd/2+.04)));
+      ladder(cx+rw/2+.16, y+.2, y+rh+1, cz);
+    }
     for (let i=0;i<4;i++) emit(box(.28,.07,1.7+r(),i%2?WOOD:0x7a5636, -hw*.5+i*.34, y+.32+i*.02, hd*.45, 0,(r()-.5)*.35,0));
     flag(hw-.5, y+.2, hd-.6);
   } else if (look === 'cupula'){
@@ -1192,7 +1190,7 @@ function building(b){
   if (plain){ const from = roof.length; roofParts(roof,x,z,w,d,FH+2.5,b.style,b.roofColor,b.wall); roofKind(roof,from,b.style,b.wall); }
   roofExtras(roof,b,FH+2.5);
   houseKit(p => { if (p.y < 1.3) put(p); else (p.y < 3.05 ? top : p.y < 4.1 ? upper : roof).push(p); },
-    {x,z,w,d,y:FH+2.5,s:b.s,wall:b.wall,roof:b.roofColor,cloth:b.cloth,look,seed:Math.round(x*31+z*7)+900});
+    {x,z,w,d,y:FH+2.5,s:b.s,wall:b.wall,roof:b.roofColor,cloth:b.cloth,look,noRoom:b.key === 'home',seed:Math.round(x*31+z*7)+900});
   for (const lx of [-w/4,w/4]) for (const e of [-1,1]){ const p = bw(b,lx,e*(d/2+.22)); roof.push(cube(1.2,.8,.08,0x2a1d14,p.x,FH+1.7,p.z)); }
   for (let i=0;i<b.beds;i++){
     const lx = -w/2+1.2+i*2, lz = -d/2+1.5, p = bw(b,lx,lz), pillow = bw(b,lx,lz-.75), stand = bw(b,lx,lz+1.75);
@@ -1213,7 +1211,7 @@ function building(b){
   if (look === 'barro'){   // escada de mão no 2º andar até o terraço (3º nível); o cômodo de cima ocupa um canto do terraço
     const hw = w/2, hd = d/2, rw = w*.46, rd = d*.52, lx = -hw+.5, f = bw(b,-hw+1.05,hd-1.4), l = bw(b,lx,hd-1.4), ex = bw(b,-hw+1.9,hd-1.4);
     b.stairs2 = [{x:f.x,z:f.z,y:FH},{x:l.x,z:l.z,y:FH},{x:l.x,z:l.z,y:TERR},{x:ex.x,z:ex.z,y:TERR}];
-    b.terr = {lx0:-hw+.35, lx1:-hw+.35+rw, lz0:-hd+.35, lz1:-hd+.35+rd};
+    b.terr = b.key === 'home' ? {lx0:-999, lx1:-998, lz0:-999, lz1:-998} : {lx0:-hw+.35, lx1:-hw+.35+rw, lz0:-hd+.35, lz1:-hd+.35+rd};   // casa do jogador: sem o cômodo (retângulo fora do terraço)
     for (const e of [-.3,.3]){ const q = bw(b,lx,hd-1.4+e); upper.push(cube(.09,2.7,.09,0x5a3b22,q.x,FH+1.35,q.z)); roof.push(cube(.09,.95,.09,0x5a3b22,q.x,TERR+.45,q.z)); }
     for (let a=FH+.4; a<TERR; a+=.42) upper.push(cube(.07,.07,.68,0x6b4a2c,l.x,a,l.z));
     roof.push(cube(.2,.1,1.15,0x3d2a1a,l.x-.2,TERR+.05,l.z), cube(.9,.06,1.15,0x2a1d14,l.x+.1,TERR+.02,l.z));
