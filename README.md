@@ -152,3 +152,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V193: aba Atributos no estilo do Kenshi: caixa de atributos, habilidades em colunas por grupo (Armas, Combate, Corpo, Furtividade, Ciências, Ofícios) e painel de descrição com o que afeta, como treinar e barra do próximo nível.
 - V194: Ataque virou Força e, com Resistência, passou para a caixa de Atributos da ficha.
 - V195: teste de desempenho ganha a fase Esquadrão e moradores andando (marcha em circuito, moradores e guardas perto saem andando) e mostra quantos estão andando.
+- V196: bancadas (fogueira, fogão e fornalha) só produzem com alguém lá: o personagem anda até a bancada e fica trabalhando até acabar o pedido; sem energia ele desiste depois de 4 s; menu 'Trabalhar aqui'.

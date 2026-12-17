@@ -3884,6 +3884,7 @@ function moveItem(from,to,id,n){
   if (to.kind === 'fornalha'){ if (id !== 'ferro' && id !== 'cobre') return 0; n = Math.min(n, FORN_CAP - count(to,'ferro') - count(to,'cobre')); if (from.team === 'player') to.cookBy = from.id; }
   const k = Math.min(n, count(from,id), room(to,id)); if (k <= 0) return 0;
   take(from,id,k); give(to,id,k);
+  if (to.kind === 'fornalha' && from.team === 'player') order(from,{type:'work',w:'bench',id:to.id});   // quem pôs o minério fica na fornalha até acabar
   if (isProp(from) && to.team === 'player'){
     const own = from.own || (from.own = {}), mine = Math.min(k, own[id] || 0), stolen = k - mine;
     own[id] = (own[id] || 0) - mine; if (own[id] <= 0) delete own[id];
@@ -5284,16 +5285,18 @@ const stoveOn = b => Math.abs(b.x) < WR+3 && Math.abs(b.z) < WR+3;   // dentro d
 const POWER = {fogao:1.0, fornalha:4.0};   // kW que cada equipamento puxa da rede da vila enquanto trabalha (a energia é o combustível)
 const eqWorking = b => b.kind === 'fogao' ? !!(b.inv && b.inv.carnecrua) : b.kind === 'fornalha' ? !!(b.inv && (b.inv.ferro > 0 || b.inv.cobre > 0) && forgeOut(b) < FORN_CAP) : false;
 const eqRun = b => POWER[b.kind] ? (stoveOn(b) ? PW.sat : 0) : 1;   // 0 sem rede, senão a fração de energia que a vila consegue entregar
+const benchBusy = b => b.kind === 'fogueira' ? !!(b.inv && b.inv.carnecrua > 0) : eqWorking(b);   // tem pedido em andamento
 const forgeOut = b => ((b.inv && b.inv.lingoteferro) || 0) + ((b.inv && b.inv.lingotecobre) || 0);
-const stoveLoad = () => BUILT.reduce((n,b) => n + (POWER[b.kind] && !b.site && eqWorking(b) && stoveOn(b) ? POWER[b.kind] : 0), 0);
+const stoveLoad = () => BUILT.reduce((n,b) => n + (POWER[b.kind] && !b.site && b.att > 0 && eqWorking(b) && stoveOn(b) ? POWER[b.kind] : 0), 0);
 const campTick = dt => { for (const b of BUILT){ if (b.site) continue;
+  const att = b.att > 0 ? 1 : 0; if (b.att > 0) b.att -= dt;   // só produz com alguém trabalhando na bancada
   if (COOK[b.kind] && b.inv && b.inv.carnecrua){
-    const ck = skiller(b.cookBy), run = eqRun(b);
+    const ck = skiller(b.cookBy), run = eqRun(b)*att;
     b.cook = (b.cook || 0) + dt*run*skillRate(ck,'cook'); if (ck && run > 0) gain(ck,'cook',.03*dt);
     if (b.cook >= COOK[b.kind]){ b.cook = 0; if (ck) gain(ck,'cook',.8); b.inv.carnecrua--; if (!b.inv.carnecrua) delete b.inv.carnecrua; b.inv.carneassada = (b.inv.carneassada || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Uma carne ficou assada '+(b.kind === 'fogueira' ? 'na ' : 'no ')+BUILD_DEFS[b.kind].name.toLowerCase()+'.', GOOD); }
   }
   if (b.kind === 'fornalha' && b.inv){ const id = b.inv.ferro > 0 ? 'ferro' : b.inv.cobre > 0 ? 'cobre' : null;
-    if (id && eqWorking(b)){ const ck = skiller(b.cookBy), run = eqRun(b); b.cook = (b.cook || 0) + dt*run*skillRate(ck,'cons'); if (ck && run > 0) gain(ck,'cons',.02*dt);
+    if (id && eqWorking(b)){ const ck = skiller(b.cookBy), run = eqRun(b)*att; b.cook = (b.cook || 0) + dt*run*skillRate(ck,'cons'); if (ck && run > 0) gain(ck,'cons',.02*dt);
       if (b.cook >= SMELT[id]){ b.cook = 0; if (ck) gain(ck,'cons',.6); b.inv[id]--; if (!b.inv[id]) delete b.inv[id]; const o = 'lingote'+id; b.inv[o] = (b.inv[o] || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('A fornalha fundiu um lingote de '+id+'.', GOOD); } } }
   if (b.kind === 'estante' && b.res){ const rs = skiller(b.res.by), rid = b.res.id, R = RESEARCH[rid]; b.res.t += dt*skillRate(rs,'res'); if (rs) gain(rs,'res',.02*dt);
     if (b.res.t >= R.t){ G.unlocked[rid] = 1; if (rs) gain(rs,'res',1); b.res = null; log('Pesquisa concluída: '+R.name+' liberado na aba '+TABS.find(t => t[0] === BUILD_DEFS[rid].tab)[1]+'.', GOOD); SFX.play('hit', b.x, b.z); } } } };
@@ -5449,8 +5452,8 @@ function rotateBuild(){ if (BUILD && BUILD.kind !== 'fogueira'){ BUILD.face += M
 function buildAnim(now){
   const t = now/1000, hl = bld('home').level;
   for (const b of BUILT) if (b.floor) b.mesh.visible = hl === 1;
-  for (const b of BUILT) if (b.kind === 'fornalha' && b.flame) b.flame.visible = eqWorking(b) && stoveOn(b) && PW.sat > .05;
-  for (const b of BUILT) if (b.kind === 'fogao' && b.flame) b.flame.visible = eqWorking(b) && stoveOn(b) && PW.sat > .05;
+  for (const b of BUILT) if (b.kind === 'fornalha' && b.flame) b.flame.visible = eqWorking(b) && b.att > 0 && stoveOn(b) && PW.sat > .05;
+  for (const b of BUILT) if (b.kind === 'fogao' && b.flame) b.flame.visible = eqWorking(b) && b.att > 0 && stoveOn(b) && PW.sat > .05;
   if (BUILD && BUILD.floor) BUILD.ghost.visible = hl === 1;
   for (const b of BUILT) if (b.flame){ const k = 1 + Math.sin(t*9+b.id)*.16 + Math.sin(t*14+b.id*2)*.1; b.flame.scale.set(1/k*.95+.05, k, 1/k*.95+.05); if (b.glow) b.glow.material.opacity = (isNight() ? .26 : .1) + Math.sin(t*7+b.id)*.03; }
   if (BUILD && BUILD.ghost.userData.flame) BUILD.ghost.userData.flame.scale.y = 1 + Math.sin(t*9)*.16;
@@ -5470,11 +5473,12 @@ function openCampMenu(b,x,y){
   if (who && !b.site && b.kind === 'boneco') { const done = who.atk >= PRACTICE_CAP && wsOf(who) >= PRACTICE_CAP; add(done ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Força e '+WCLS[who.weapon]+' · '+who.name, () => order(who,{type:'practice',id:b.id}), done); }
   if (who && !b.site && (b.kind === 'fogueira' || b.kind === 'fogao')){
     const raw = squad().reduce((n,o) => n+count(o,'carnecrua'),0), its = fireItems(b), inFire = its.map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(', ');
-    add('Assar carne crua (tem '+raw+')', () => { const o = squad().find(q => count(q,'carnecrua')); if (!o) return; take(o,'carnecrua',1); b.cookBy = who.id; b.inv = b.inv || {}; b.inv.carnecrua = (b.inv.carnecrua || 0) + 1; log('Carne crua posta no '+BUILD_DEFS[b.kind].name.toLowerCase()+' (assa em ~'+COOK[b.kind]+' s).'); }, !raw || (b.kind === 'fogao' && !stoveOn(b)));
+    add('Assar carne crua (tem '+raw+')', () => { const o = squad().find(q => count(q,'carnecrua')); if (!o) return; take(o,'carnecrua',1); b.cookBy = who.id; b.inv = b.inv || {}; b.inv.carnecrua = (b.inv.carnecrua || 0) + 1; order(who,{type:'work',w:'bench',id:b.id}); log('Carne crua posta no '+BUILD_DEFS[b.kind].name.toLowerCase()+' (assa em ~'+COOK[b.kind]+' s). '+who.name+' fica lá até terminar.'); }, !raw || (b.kind === 'fogao' && !stoveOn(b)));
     if (b.kind === 'fogao' && !stoveOn(b)) add('Sem energia: só funciona na rede da vila', () => {}, true);
     if (its.length) add('Pegar daqui: '+inFire, () => { for (const [id,n] of its) giveAny(who,id,n); b.inv = {}; b.cook = 0; }, !who);
   }
   if (who && !b.site && b.kind === 'fornalha') add('Abrir a fornalha', () => openLab(b));
+  if (who && !b.site && ['fogueira','fogao','fornalha'].includes(b.kind) && benchBusy(b)) add('Trabalhar aqui · '+who.name, () => order(who,{type:'work',w:'bench',id:b.id}));
   if (who && !b.site && b.kind === 'cadeira' && b.seat) add('Sentar · '+who.name, () => order(who,{type:'sit',seat:b.seat.id}));
   if (who && b.site) add('Continuar a obra · '+who.name, () => order(who,{type:'work',w:'site',id:b.id}));
   if (who && !b.site && SLEEPERS.includes(b.kind)) add('Dormir aqui · '+who.name+' (cura '+campHeal(b).toFixed(2).replace('.',',')+' por s)', () => { order(who,{type:'rest',id:b.id}); log(who.name+' vai dormir no saco de dormir.'); });
@@ -5507,7 +5511,7 @@ function workSpots(u,b){
   return out.filter(p => free(p.x,p.z) && room1(p.x,p.z)).sort((a,c) => dist(u,a)-dist(u,c));
 }
 function workOrder(u,o,dt,finish){
-  const B = o.w === 'site' || o.w === 'unbuild' || o.w === 'cancel', b = B && BUILT.find(k => k.id === o.id), k = !B && BEDS[o.bed];
+  const B = o.w === 'site' || o.w === 'unbuild' || o.w === 'cancel' || o.w === 'bench', b = B && BUILT.find(k => k.id === o.id), k = !B && BEDS[o.bed];
   if (B && !b || !B && (!k || !G.owned)) return finish();
   let t, base;
   if (B && b.orig && !G.owned){ log('Compre a casa antes de mexer nos móveis dela.', BAD); return finish(); }
@@ -5520,6 +5524,12 @@ function workOrder(u,o,dt,finish){
   if (!near){ walk(u,t,B ? (o.spot ? .4 : b.floor ? Math.max(...footOf(b.kind,b.face))/2+.7 : 1.2) : .3,dt);
     if (u.stuck){ if (B && o.spot && (o.skip||0) < 5){ o.skip = (o.skip||0)+1; o.spot = null; u.stuck = false; return; } log(u.name+' não consegue chegar lá.', BAD); finish(); } return; }
   u.path = []; u.face = Math.atan2((B ? b.x : k.x)-u.x, (B ? b.z : k.z)-u.z);
+  if (o.w === 'bench'){   // fica na bancada até o pedido acabar; ela só produz enquanto alguém está lá
+    if (!benchBusy(b)){ u.act = null; return finish(); }
+    b.att = .6; b.cookBy = u.id; u.act = 'trabalhando na bancada';
+    if (POWER[b.kind] && eqRun(b) <= .02){ if ((o.bl = (o.bl||0)+dt) > 4){ log(BUILD_DEFS[b.kind].name+': sem energia, '+u.name+' parou.', BAD); u.act = null; return finish(); } } else o.bl = 0;
+    return;
+  }
   if (o.w === 'rebed' && !o.paid){
     const have = id => squad().reduce((n,q) => n+count(q,id),0);
     if (have('material') < 3 || have('pano') < 2){ log('Faltam 3 material de construção e 2 pano.', BAD); return finish(); }
@@ -5547,7 +5557,8 @@ function status(u){
   if (u.down) return 'Inconsciente';
   if (u.climb) return 'Na escada';
   if (u.pose) return u.pose === 'sleep' ? 'Dormindo' : 'Sentado';
-  const o = u.order; if (!o) return u.hunger <= 0 ? 'Faminto' : u.sick > 0 ? 'Com febre' : u.hold ? 'Em posição' : u.passive ? 'Passivo' : 'Parado';
+  const o = u.order; if (o && o.type === 'work' && o.w === 'bench') return 'Trabalhando na bancada';
+  if (!o) return u.hunger <= 0 ? 'Faminto' : u.sick > 0 ? 'Com febre' : u.hold ? 'Em posição' : u.passive ? 'Passivo' : 'Parado';
   return {move:'Andando',attack:'Lutando',mine:'Minerando',loot:'Saqueando',visit:'Indo conversar',sit:'Indo sentar',sleep:'Indo dormir',train:'Treinando',practice:'Treinando',jail:'Prendendo'}[o.type] || 'Ocupado';
 }
 const setText = (el,t) => { if (el.textContent !== t) el.textContent = t; };
