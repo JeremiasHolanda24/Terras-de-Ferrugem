@@ -6433,32 +6433,35 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const BENCH_PH = [{n:'Parado', t:5}, {n:'Câmera correndo pelo mapa', t:7}, {n:'Câmera alta', t:5}, {n:'Girando e dando zoom', t:7}, {n:'Perto das serras', t:6, k:'mtn'}, {n:'Acampamento inimigo', t:6, k:'camp'}];
+const BENCH_PH = [{n:'Parado', t:5}, {n:'Câmera correndo pelo mapa', t:7}, {n:'Câmera alta', t:5}, {n:'Girando e dando zoom', t:7}, {n:'Perto das serras', t:6, k:'mtn'}, {n:'Acampamento inimigo', t:6, k:'camp'}, {n:'Esquadrão e moradores andando', t:10, k:'walk'}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
 function benchSpots(){   // pontos para as fases extras: uma serra de verdade e o acampamento inimigo mais perto
   let mtn = null; if (BIGT && FNZ){ outer: for (let d=60; d<H-40; d+=50) for (let k=0; k<20; k++){ const a = k*.314+d*.01, x = cam.x+Math.cos(a)*d, z = cam.z+Math.sin(a)*d; if (Math.abs(x) < H-60 && Math.abs(z) < H-60 && MTNF.mask(x,z) > .5){ mtn = {x,z}; break outer; } } }
   const ca = CAMPS.slice().sort((p,q) => Math.hypot(p.x-cam.x,p.z-cam.z)-Math.hypot(q.x-cam.x,q.z-cam.z))[0];
-  return {mtn, camp:ca ? {x:ca.x, z:ca.z} : null};
+  return {mtn, camp:ca ? {x:ca.x, z:ca.z} : null, walk:squad().length ? true : null};
 }
 function benchStart(){
   if (!G.running) return;
   const sv = {follow:cam.follow, td:cam.td, tx:cam.tx, tz:cam.tz}, sp = benchSpots(), phs = BENCH_PH.filter(p => !p.k || sp[p.k]);
-  Object.assign(BM, {on:true, tb:0, gc:0, cl:0, lb:0, tile:0, t0:performance.now(), ph:-1, sv, sp, phs, rec:phs.map(() => ({dt:[], sec:BENCH_SEC.map(() => 0), tile:0, tb:0, gc:0, cl:0, lb:0, calls:0, tris:0, units:0})), dir:[cam.x < H-700 ? 1 : -1, cam.z < H-700 ? .5 : -.5], q0:{level:Q.level, scale:Q.scale, pr:renderer.getPixelRatio()}});
+  Object.assign(BM, {on:true, tb:0, gc:0, cl:0, lb:0, tile:0, t0:performance.now(), ph:-1, sv, sp, phs, rec:phs.map(() => ({dt:[], sec:BENCH_SEC.map(() => 0), tile:0, tb:0, gc:0, cl:0, lb:0, calls:0, tris:0, units:0, mov:0})), dir:[cam.x < H-700 ? 1 : -1, cam.z < H-700 ? .5 : -.5], q0:{level:Q.level, scale:Q.scale, pr:renderer.getPixelRatio()}});
   hideModal(); paused = false; ui.view = null;
 }
 function benchDrive(dt){
   const el = (performance.now()-BM.t0)/1000, P = BM.phs; let acc = 0, ph = P.length;
   for (let i=0;i<P.length;i++){ acc += P[i].t; if (el < acc){ ph = i; break; } }
   if (ph >= P.length){ return benchEnd(); }
-  if (ph !== BM.ph){ BM.ph = ph; BM.mark = {tb:BM.tb, gc:BM.gc, cl:BM.cl, lb:BM.lb, tile:BM.tile}; if (ph === 0) cam.follow = true; if (ph === 1) cam.follow = false; if (ph === 2){ cam.follow = true; cam.td = 110; } if (ph === 3) cam.follow = true; const k = P[ph].k; if (k){ cam.follow = false; cam.tx = BM.sp[k].x; cam.tz = BM.sp[k].z; cam.td = k === 'mtn' ? 95 : 48; } }
+  if (ph !== BM.ph){ BM.ph = ph; BM.mark = {tb:BM.tb, gc:BM.gc, cl:BM.cl, lb:BM.lb, tile:BM.tile}; if (ph === 0) cam.follow = true; if (ph === 1) cam.follow = false; if (ph === 2){ cam.follow = true; cam.td = 110; } if (ph === 3) cam.follow = true; const k = P[ph].k; if (k === 'walk'){ cam.follow = true; cam.td = 70; const sq = squad(); BM.wa = {x:sq[0].x, z:sq[0].z}; BM.wt = 0; BM.wi = 0; } else if (k){ cam.follow = false; cam.tx = BM.sp[k].x; cam.tz = BM.sp[k].z; cam.td = k === 'mtn' ? 95 : 48; } }
+  if (P[ph].k === 'walk' && (BM.wt -= dt) <= 0){ BM.wt = 3.5; BM.wi++; const A = BM.wa;   // o esquadrão marcha em volta de um circuito e os moradores perto saem andando
+    squad().forEach((u,i) => { if (!standing(u)) return; const a = BM.wi*1.3 + i*.5, p = nearestFree(A.x+Math.cos(a)*45, A.z+Math.sin(a)*45); order(u,{type:'move', x:p.x, z:p.z}); });
+    for (const u of units) if ((u.team === 'civil' || u.team === 'guard') && standing(u) && u.jailed == null && Math.hypot(u.x-A.x,u.z-A.z) < 120 && (!u.order || Math.random() < .5)){ const p = nearestFree(u.x+rand(-30,30), u.z+rand(-30,30)); order(u,{type:'move', x:p.x, z:p.z}); } }
   if (P[ph].k === 'mtn') cam.tyaw += .5*dt;
   if (ph === 3){ cam.tyaw += 1.4*dt; cam.td = 62 + Math.sin((performance.now()-BM.t0)/1000*2.1)*40; }
   if (ph === 1){ cam.tx = clamp(cam.tx + BM.dir[0]*70*dt, -H+20, H-20); cam.tz = clamp(cam.tz + BM.dir[1]*70*dt, -H+20, H-20); }
 }
 function benchRec(raw, sec){
   const r = BM.rec[BM.ph]; if (!r || BM.ph < 0) return;
-  r.dt.push(raw*1000); sec.forEach((v,i) => r.sec[i] += v); r.calls += renderer.info.render.calls; r.tris += renderer.info.render.triangles; r.units += units.length;
+  r.dt.push(raw*1000); sec.forEach((v,i) => r.sec[i] += v); r.calls += renderer.info.render.calls; r.tris += renderer.info.render.triangles; r.units += units.length; for (const u of units) if (u.order && u.order.type === 'move' && !u.dead) r.mov++;
   Object.assign(r, {tb:BM.tb-BM.mark.tb, gc:BM.gc-BM.mark.gc, cl:BM.cl-BM.mark.cl, lb:BM.lb-BM.mark.lb, tile:BM.tile-BM.mark.tile});
 }
 function benchEnd(){
@@ -6477,7 +6480,7 @@ function benchEnd(){
     const a = r.dt.slice().sort((x,y) => x-y), q = p => a[Math.min(n-1, Math.floor(n*p))], tot = r.dt.reduce((x,y) => x+y, 0);
     L.push('', ph.n+' ('+ph.t+' s): '+f(n/(tot/1000))+' FPS médio · quadro p50 '+f(q(.5),0)+' ms · p95 '+f(q(.95),0)+' ms · pior '+f(a[n-1],0)+' ms · travadas >80 ms: '+r.dt.filter(v => v > 80).length);
     const cpu = r.sec.reduce((x,y) => x+y, 0)/n, fr = tot/n, low = r.dt.filter(v => v > 33.4).length/n*100, good = r.dt.filter(v => v <= 18.2).length/n*100;
-    L.push('  quadros abaixo de 30 FPS: '+f(low,0)+'% · a 55 FPS ou mais: '+f(good,0)+'% · '+Math.round(r.calls/n)+' desenhos · '+Math.round(r.tris/n/1000)+'k triângulos · '+Math.round(r.units/n)+' personagens');
+    L.push('  quadros abaixo de 30 FPS: '+f(low,0)+'% · a 55 FPS ou mais: '+f(good,0)+'% · '+Math.round(r.calls/n)+' desenhos · '+Math.round(r.tris/n/1000)+'k triângulos · '+Math.round(r.units/n)+' personagens ('+Math.round(r.mov/n)+' andando)');
     L.push('  CPU por quadro (ms): '+BENCH_SEC.map((s,k) => s+' '+f(r.sec[k]/n,1)).join(' · '));
     const gpuB = fr - cpu > fr*.45, top = r.sec.map((v,k) => [v/n,k]).sort((x,y) => y[0]-x[0])[0];
     verdict.push({n:ph.n, fps:n/(tot/1000), p95:q(.95), why: gpuB ? 'GPU (o quadro leva '+f(fr,0)+' ms e a CPU só '+f(cpu,0)+')' : 'CPU, sobretudo '+BENCH_SEC[top[1]]+' ('+f(top[0],1)+' ms)'});
