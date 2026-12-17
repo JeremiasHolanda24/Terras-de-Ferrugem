@@ -150,3 +150,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V191: teste de desempenho mede o tempo de abrir o jogo até o mundo ficar pronto (e não até o primeiro quadro, que esperava a aba ficar visível).
 - V192: terreno em fatias: cada pedaço de 100 m é montado aos poucos (~5 ms por quadro) em vez de 20–40 ms de uma vez, o que causava as travadas ao correr com a câmera.
 - V193: aba Atributos no estilo do Kenshi: caixa de atributos, habilidades em colunas por grupo (Armas, Combate, Corpo, Furtividade, Ciências, Ofícios) e painel de descrição com o que afeta, como treinar e barra do próximo nível.
+- V194: Ataque virou Força e, com Resistência, passou para a caixa de Atributos da ficha.
