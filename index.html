@@ -1162,6 +1162,46 @@ function houseKit(emit, o){
   }
 }
 const LOOKS_OF = {mochilas:'barraco', armaduras:'barro', armas:'barro', bar:'cupula', casa2:'barraco', home:'barro', house:'cupula', posto:'torre', baterias:'industrial', deposito:'cupula', inn:'barro', biblioteca:'industrial'};
+// todas as portas dos prédios viram uma malha só (a pose de cada uma é regravada nos vértices quando ela abre ou fecha)
+const DOORS = {rec:[], mesh:null, dirty:false};
+function addDoor(m,hx,hz){
+  const g = m.geometry, cp = n => g.attributes[n] ? g.attributes[n].array.slice() : null;
+  const r = {hx, hz, want:0, ang:null, off:0, n:g.attributes.position.count, base:{position:cp('position'), normal:cp('normal'), color:cp('color'), tex:cp('tex')}};
+  scene.remove(m); g.dispose(); DOORS.rec.push(r); DOORS.dirty = true; return r;
+}
+function doorPose(r,ang){
+  r.want = ang; if (!DOORS.mesh || (r.ang !== null && Math.abs(r.ang-ang) < 1e-3)) return; r.ang = ang;
+  const A = DOORS.mesh.geometry.attributes, P = A.position.array, N = A.normal.array, bp = r.base.position, bn = r.base.normal, c = Math.cos(ang), s = Math.sin(ang);
+  for (let i=0; i<r.n; i++){ const k = i*3, o = (r.off+i)*3;
+    P[o] = r.hx + bp[k]*c + bp[k+2]*s; P[o+1] = bp[k+1]; P[o+2] = r.hz - bp[k]*s + bp[k+2]*c;
+    N[o] = bn[k]*c + bn[k+2]*s; N[o+1] = bn[k+1]; N[o+2] = -bn[k]*s + bn[k+2]*c; }
+  A.position.needsUpdate = A.normal.needsUpdate = true;
+}
+function doorsRebuild(){
+  DOORS.dirty = false; if (DOORS.mesh){ scene.remove(DOORS.mesh); DOORS.mesh.geometry.dispose(); }
+  let tot = 0; for (const r of DOORS.rec){ r.off = tot; tot += r.n; }
+  const g = new THREE.BufferGeometry(), put = (n,sz,fill) => { const a = new Float32Array(tot*sz); for (const r of DOORS.rec) if (r.base[n]) a.set(r.base[n], r.off*sz); g.setAttribute(n, new THREE.BufferAttribute(a,sz)); };
+  put('position',3); put('normal',3); put('color',3); put('tex',2);
+  g.attributes.position.setUsage(THREE.DynamicDrawUsage); g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+  DOORS.mesh = new THREE.Mesh(g, world); DOORS.mesh.castShadow = DOORS.mesh.receiveShadow = true; DOORS.mesh.frustumCulled = false; scene.add(DOORS.mesh);
+  for (const r of DOORS.rec){ const w = r.want; r.ang = null; doorPose(r,w); }
+}
+// névoa escura das entradas: as que estão totalmente fechadas vão numa malha só (índices regravados quando muda quais são); as que estão aparecendo ou sumindo ficam à parte
+const FOGALL = {mesh:null, n:-1, key:''};
+function fogRebuild(){
+  if (FOGALL.mesh){ scene.remove(FOGALL.mesh); FOGALL.mesh.geometry.dispose(); }
+  const list = BUILDINGS.filter(b => b.fog), pos = new Float32Array(list.length*12), uv = new Float32Array(list.length*8), v = new THREE.Vector3();
+  list.forEach((b,i) => { b.fi = i; b.fog.updateMatrixWorld(true); const a = b.fog.geometry.attributes; for (let k=0;k<4;k++){ v.fromBufferAttribute(a.position,k).applyMatrix4(b.fog.matrixWorld); pos.set([v.x,v.y,v.z], i*12+k*3); uv.set([a.uv.getX(k),a.uv.getY(k)], i*8+k*2); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setAttribute('uv', new THREE.BufferAttribute(uv,2));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(list.length*6),1)); g.index.setUsage(THREE.DynamicDrawUsage); g.setDrawRange(0,0);
+  FOGALL.mesh = new THREE.Mesh(g, FOGMAT); FOGALL.mesh.renderOrder = 3; FOGALL.mesh.frustumCulled = false; scene.add(FOGALL.mesh); FOGALL.n = BUILDINGS.length; FOGALL.key = '';
+}
+function fogSync(){
+  if (!FOGALL.mesh) return; const key = BUILDINGS.map(b => b.fog && b.fogS ? 1 : 0).join(''); if (key === FOGALL.key) return; FOGALL.key = key;
+  const ix = FOGALL.mesh.geometry.index, arr = ix.array; let n = 0;
+  for (const b of BUILDINGS) if (b.fog && b.fogS){ const o = b.fi*4; arr.set([o,o+2,o+1,o+2,o+3,o+1], n); n += 6; }
+  FOGALL.mesh.geometry.setDrawRange(0,n); ix.needsUpdate = true;
+}
 const FOGMAT = new THREE.MeshBasicMaterial({map:(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0,0,0,64); gr.addColorStop(0,'#1a130e'); gr.addColorStop(.5,'#2a1f17'); gr.addColorStop(1,'#120d09'); g.fillStyle = gr; g.fillRect(0,0,64,64);
   for (let i=0;i<70;i++){ g.fillStyle = 'rgba(70,55,42,'+(Math.random()*.16)+')'; g.beginPath(); g.arc(Math.random()*64,Math.random()*64,3+Math.random()*9,0,6.283); g.fill(); }
@@ -1223,7 +1263,7 @@ function building(b){
   // porta de madeira no vão da entrada: fechada de fora, abre para dentro quando alguém do grupo chega ou entra
   { const L = door-.12, hp = bw(b,-door/2+.06,d/2), wd = 0x6b4a2c, dk = 0x3d2a1a;
     b.door = mount([cube(L,2.4,.14,wd,L/2,1.2,0), cube(L,.14,.18,dk,L/2,.5,0), cube(L,.14,.18,dk,L/2,1.9,0), cube(.14,2.4,.18,dk,.2,1.2,0), cube(.14,2.4,.18,dk,L-.2,1.2,0), cube(.12,.3,.26,0xb9a46a,L-.55,1.15,0)]);
-    b.door.position.set(hp.x,0,hp.z); b.dopen = 0;
+    b.door = addDoor(b.door, hp.x, hp.z); b.dopen = 0;
     // névoa escura no vão: de fora ninguém enxerga o que há dentro (como no Kenshi), some quando alguém do grupo entra
     const fp = bw(b,0,d/2-.12); b.fog = new THREE.Mesh(new THREE.PlaneGeometry(door-.05,2.42), FOGMAT); b.fog.position.set(fp.x,1.21,fp.z); b.fog.rotation.y = b.s > 0 ? 0 : Math.PI; b.fog.renderOrder = 3; scene.add(b.fog); b.fogA = 1; }
   // brilho da lanterna do 2º andar: só aparece com alguém lá em cima (de fora ele vazava pela parede e ficava flutuando)
@@ -2113,13 +2153,14 @@ function moveArrow(){
 const WEAPONS = [
   {name:'Porrete',dmg:8,cd:1,reach:1.9}, {name:'Facão',dmg:12,cd:1,reach:1.9}, {name:'Sabre pesado',dmg:18,cd:1.1,reach:2.1},
   {name:'Faca de osso',dmg:9,cd:.7,reach:1.6}, {name:'Machado',dmg:16,cd:1.2,reach:1.9}, {name:'Lança',dmg:13,cd:1.05,reach:3},
-  {name:'Marreta',dmg:27,cd:1.65,reach:2}, {name:'Espada longa',dmg:21,cd:1.15,reach:2.5}
+  {name:'Marreta',dmg:27,cd:1.65,reach:2}, {name:'Espada longa',dmg:21,cd:1.15,reach:2.5},
+  {name:'Cimitarra de cobre',dmg:19,cd:1,reach:2.3}, {name:'Maça de cobre',dmg:23,cd:1.35,reach:2}
 ];
 const ARMORS = [ {name:'Trapos',cut:0,color:null}, {name:'Colete de couro',cut:.15,color:0x6b4426}, {name:'Armadura de placas',cut:.32,slow:.07,color:0x8d9499},
-  {name:'Gibão acolchoado',cut:.1,color:0xb8a67a}, {name:'Cota de malha',cut:.23,slow:.04,color:0x6f777f}, {name:'Armadura de aço',cut:.4,slow:.16,color:0x46505a} ];
-const HELMS = [ null, {name:'Capuz de pano',cut:.03,color:0x8a754c}, {name:'Capacete de couro',cut:.06,color:0x5a3a22}, {name:'Elmo de ferro',cut:.11,slow:.02,color:0x9aa2a8} ];
+  {name:'Gibão acolchoado',cut:.1,color:0xb8a67a}, {name:'Cota de malha',cut:.23,slow:.04,color:0x6f777f}, {name:'Armadura de aço',cut:.4,slow:.16,color:0x46505a}, {name:'Armadura de cobre',cut:.36,slow:.1,color:0xb5703d} ];
+const HELMS = [ null, {name:'Capuz de pano',cut:.03,color:0x8a754c}, {name:'Capacete de couro',cut:.06,color:0x5a3a22}, {name:'Elmo de ferro',cut:.11,slow:.02,color:0x9aa2a8}, {name:'Elmo de cobre',cut:.09,slow:.02,color:0xb5703d} ];
 const PACKS = [ null, {name:'Sacola de pano',cap:15}, {name:'Mochila de couro',cap:30}, {name:'Mochila de viagem',cap:50}, {name:'Mochila de carga',cap:80} ];
-const PANTS = [ null, {name:'Calça reforçada',cut:.04,color:0x74502e}, {name:'Grevas de ferro',cut:.09,slow:.04,color:0x818990} ];
+const PANTS = [ null, {name:'Calça reforçada',cut:.04,color:0x74502e}, {name:'Grevas de ferro',cut:.09,slow:.04,color:0x818990}, {name:'Grevas de cobre',cut:.08,slow:.03,color:0xa8693a} ];
 const NAMES = ['Brasa','Tonho','Nara','Caco','Vilma','Juca','Dandara','Severo','Lume','Quitéria','Bento','Faísca','Iara','Zeca','Ossian','Mirtes','Corvo','Tainá','Rufino','Sal'];
 const COLORS = [0x3d6f8f,0x8f3d6f,0x4f7f4a,0xc08a2e,0x5d5199,0x2f8a86,0xa6563a,0x6f7d35];
 const SKINS = [0xe0ac82,0xb87a52,0x8a5a3c,0xf0c8a0];
@@ -2215,11 +2256,11 @@ function lookParts(u){
 }
 function trunkShape(u){
   return shape(['trunk',u.team,u.color,u.skin,u.armor,u.helm,u.pack,lookKey(u)].join(), () => {
-    const a = ARMORS[u.armor], h = HELMS[u.helm], am = [1,4,3,1,3,3][u.armor], list = [
+    const a = ARMORS[u.armor], h = HELMS[u.helm], am = [1,4,3,1,3,3,4][u.armor], list = [
       a.color === null ? cube(.72,.82,.42,u.color,0,1.25,0) : mk(am, cube(.82,.86,.5,a.color,0,1.25,0)),
       mk(2, cube(.44,.44,.42,u.skin,0,1.9,0))
     ];
-    if (u.armor === 2 || u.armor === 5) for (const x of [-.48,.48]) list.push(mk(am, cube(.34,.22,.46,a.color,x,1.66,0)));
+    if (u.armor === 2 || u.armor === 5 || u.armor === 6) for (const x of [-.48,.48]) list.push(mk(am, cube(.34,.22,.46,a.color,x,1.66,0)));
     if (u.armor === 4 || u.armor === 5) list.push(mk(4, cube(.86,.14,.54,0x2c2620,0,.94,0)));
     const tw = WEIGHT_S[LD(u,'weight',1)], hs = HEAD_S[LD(u,'head',1)], heads = [list[1]];
     if (u.armor === 0 && u.jacket){   // peça por cima da camisa (só quando não há armadura)
@@ -2248,10 +2289,10 @@ function trunkShape(u){
     }
     if (!h){ if (u.hair === undefined) list.push(mk(u.team==='guard'||u.team==='bandit' ? 1 : 5, cube(.52,.18,.5,u.team==='guard'?0x4a5a66:u.team==='bandit'?0x8f2a20:0x4a3524,0,2.15,0))); }
     else {
-      const hm = [0,1,4,3][u.helm], from = list.length;
+      const hm = [0,1,4,3,3][u.helm], from = list.length;
       list.push(cube(.56,.24,.54,h.color,0,2.15,0));
       if (u.helm === 1) list.push(cube(.56,.52,.2,h.color,0,1.9,-.2));
-      if (u.helm === 3) list.push(cube(.1,.36,.06,h.color,0,1.94,.24), cube(.1,.14,.5,0x5f676d,0,2.32,0));
+      if (u.helm === 3 || u.helm === 4) list.push(cube(.1,.36,.06,h.color,0,1.94,.24), cube(.1,.14,.5,0x5f676d,0,2.32,0));
       for (let i=from;i<list.length;i++){ list[i].mk = hm; heads.push(list[i]); }
     }
     if (u.pack){ const k = u.pack; list.push(mk(k > 1 ? 4 : 1, cube(.3+k*.07,.4+k*.07,.2+k*.05,[0,0x8a7a58,0x6e5036,0x4f5f3c,0x3d4048][k],0,1.28,-.3-k*.03))); if (k>=3) list.push(cube(.4+k*.04,.14,.16,0x6a5a46,0,1.62+k*.03,-.3-k*.03)); }
@@ -2260,8 +2301,8 @@ function trunkShape(u){
   });
 }
 const legShape = (pants, own, boots, bc, mus) => shape('leg'+pants+(own === undefined ? '' : ':'+own)+(boots ? 'b'+boots+':'+bc : '')+(mus === undefined || mus === 1 ? '' : 'm'+mus), () => {
-  const c = PANTS[pants] ? PANTS[pants].color : own === undefined ? 0x3b2d24 : own, ms = MUSCLE_S[mus === undefined ? 1 : mus], list = [mk([1,4,3][pants||0], cube(.27*ms,.85,.3*ms,c,0,-.42,0))];
-  if (pants === 2) list.push(mk(3, cube(.33,.3,.4,0x5f676d,0,-.72,.03)));
+  const c = PANTS[pants] ? PANTS[pants].color : own === undefined ? 0x3b2d24 : own, ms = MUSCLE_S[mus === undefined ? 1 : mus], list = [mk([1,4,3,3][pants||0], cube(.27*ms,.85,.3*ms,c,0,-.42,0))];
+  if (pants === 2 || pants === 3) list.push(mk(3, cube(.33,.3,.4,0x5f676d,0,-.72,.03)));
   if (boots){ const k = bc === undefined ? LOOK.bootsColor[0] : bc; list.push(boots === 2 ? mk(2, cube(.31*ms,.5,.35*ms,k,0,-.6,.02)) : mk(2, cube(.3*ms,.26,.34*ms,k,0,-.72,.03))); }
   return list;
 }, .85);
@@ -2274,8 +2315,10 @@ const BLADES = [
   [cube(.09,.09,2.4,0x7a5a3a,0,-.7,.75), cube(.16,.1,.45,0xd7dde0,0,-.7,2.12)],
   [cube(.14,.14,1.2,0x4a301f,0,-.7,.55), cube(.6,.55,.42,0x6a7076,0,-.7,1.18)],
   [cube(.08,.17,1.8,0xe8ecef,0,-.7,.82), cube(.42,.1,.12,0x6a4a2a,0,-.7,-.04)],
-  [cube(.1,.1,1.15,0x6b4a2c,0,-.7,.5), cube(.12,.8,.16,0x9aa2a8,0,-.72,1.08), cube(.08,.26,.1,0xd7dde0,0,-1.2,1.08), cube(.08,.2,.1,0xd7dde0,0,-.2,1.08)] // 8: picareta (cabeça no plano da batida, pontas em cima e embaixo)
+  [cube(.09,.2,1.4,0xd38a54,0,-.7,.6), cube(.36,.1,.1,0x7a4a24,0,-.7,-.02)],   // 8: cimitarra de cobre
+  [cube(.14,.14,1.15,0x4a301f,0,-.7,.5), cube(.46,.46,.4,0xc27a45,0,-.7,1.1)]   // 9: maça de cobre
 ];
+BLADES[12] = [cube(.1,.1,1.15,0x6b4a2c,0,-.7,.5), cube(.12,.8,.16,0x9aa2a8,0,-.72,1.08), cube(.08,.26,.1,0xd7dde0,0,-1.2,1.08), cube(.08,.2,.1,0xd7dde0,0,-.2,1.08)];   // 12: picareta (cabeça no plano da batida, pontas em cima e embaixo)
 const armShape = (color,weapon,mus) => shape(['arm',color,weapon,mus].join(), () => [cube(.2*MUSCLE_S[mus === undefined ? 1 : mus],.75,.22*MUSCLE_S[mus === undefined ? 1 : mus],color,0,-.34,0), ...(BLADES[weapon]||[]).map(p => ({...p, mk: p.color === 0xe8dcc4 ? 0 : KIND.get(p.color) === 2 || p.color === 0x6a4a2a ? 4 : 3}))], 1.6);
 // pessoa parada em pé: corpo, pernas e braços num desenho só (em vez de cinco)
 const legOf = u => legShape(u.pants,u.pantsColor,u.boots,u.bootsColor,u.muscle);
@@ -2364,7 +2407,7 @@ function makeUnit(o){
 function removeUnit(u){ scene.remove(u.mesh); if (u.ring) scene.remove(u.ring); units.splice(units.indexOf(u),1); }
 const squad = () => units.filter(u => u.team==='player' && !u.dead);
 const standing = u => !u.down && !u.dead;
-const WCLS = ['Contusão','Lâmina curta','Espadas','Lâmina curta','Machados','Lanças','Contusão','Espadas'], WS_CAP = 40;
+const WCLS = ['Contusão','Lâmina curta','Espadas','Lâmina curta','Machados','Lanças','Contusão','Espadas','Espadas','Contusão'], WS_CAP = 40;
 // habilidade com o tipo de arma que o personagem está usando (Lâmina curta, Espadas, Machados...)
 const wsOf = u => (u.ws && u.ws[WCLS[u.weapon]]) || 0;
 function gainWs(u,v){
@@ -2742,6 +2785,7 @@ const ITEMS = {
   cirurgia:{name:'Estojo cirúrgico', cat:'cura', w:2, price:95, hp:90, stack:2},
   w0:{name:'Porrete', w:3, price:40}, w3:{name:'Faca de osso', w:1, price:60}, w1:{name:'Facão', w:4, price:150},
   w4:{name:'Machado', w:6, price:260}, w5:{name:'Lança', w:5, price:300}, w7:{name:'Espada longa', w:7, price:520},
+  w8:{name:'Cimitarra de cobre', w:6, price:640}, w9:{name:'Maça de cobre', w:11, price:720}, a6:{name:'Armadura de cobre', w:14, price:1100}, h4:{name:'Elmo de cobre', w:3, price:380}, p3:{name:'Grevas de cobre', w:5, price:340},
   w2:{name:'Sabre pesado', w:7, price:450}, w6:{name:'Marreta', w:12, price:580},
   a3:{name:'Gibão acolchoado', w:3, price:110}, a1:{name:'Colete de couro', w:5, price:200}, a4:{name:'Cota de malha', w:9, price:420},
   a2:{name:'Armadura de placas', w:12, price:600}, a5:{name:'Armadura de aço', w:18, price:950},
@@ -2788,21 +2832,22 @@ for (const id of Object.keys(ITEMS)){
   }
 }
 // Forja de equipamentos: um diagrama ensina a receita (cada grau de qualidade tem o seu, bem mais caro) e a bigorna gasta placas de ferro
-const FORGE_BASE = {w1:[2,40], w4:[3,55], w5:[2,45], w2:[4,70], w6:[5,85], w7:[5,80], a4:[6,100], a2:[9,140], a5:[14,200], h3:[3,50], p2:[4,60]};   // placas de ferro e segundos
+const FORGE_BASE = {w1:[2,40], w4:[3,55], w5:[2,45], w2:[4,70], w6:[5,85], w7:[5,80], a4:[6,100], a2:[9,140], a5:[14,200], h3:[3,50], p2:[4,60], w8:[3,75,'placacobre'], w9:[4,85,'placacobre'], a6:[8,130,'placacobre'], h4:[3,55,'placacobre'], p3:[4,65,'placacobre']};   // placas (ferro, ou cobre quando indicado) e segundos
 const FORGE = {};
 for (const id in FORGE_BASE) for (let q=0;q<=4;q++){
-  const oid = q ? id+'q'+q : id, [pl,t] = FORGE_BASE[id], it = ITEMS[oid];
-  FORGE[oid] = {plates:Math.round(pl*(1+q*.5)), t:Math.round(t*(1+q*.4)), q};
-  ITEMS['dg_'+oid] = {name:'Diagrama: '+it.name, cat:'diagrama', w:.1, stack:1, sz:[1,1], q, price:Math.round(it.price*(q ? 1.0 : .5)), sell:Math.round(it.price*(q ? .3 : .15)), desc:'Ensina a forjar '+it.name+' na bigorna ('+FORGE[oid].plates+' placas de ferro). Abra a fornalha e toque em Aprender.'+(q ? ' Diagrama de qualidade: raro e caro.' : '')};
+  const oid = q ? id+'q'+q : id, [pl,t,mat] = FORGE_BASE[id], it = ITEMS[oid];
+  FORGE[oid] = {plates:Math.round(pl*(1+q*.5)), t:Math.round(t*(1+q*.4)), q, mat:mat || 'placaferro'};
+  ITEMS['dg_'+oid] = {name:'Diagrama: '+it.name, cat:'diagrama', w:.1, stack:1, sz:[1,1], q, price:Math.round(it.price*(q ? 1.0 : .5)), sell:Math.round(it.price*(q ? .3 : .15)), desc:'Ensina a forjar '+it.name+' na bigorna ('+FORGE[oid].plates+' placas de '+(FORGE[oid].mat === 'placacobre' ? 'cobre' : 'ferro')+'). Abra a fornalha e toque em Aprender.'+(q ? ' Diagrama de qualidade: raro e caro.' : '')};
 }
-const DG_COMMON = Object.keys(FORGE).filter(k => !FORGE[k].q), DG_FINE = Object.keys(FORGE).filter(k => FORGE[k].q);
+FORGE.eletronico = {plates:1, t:18, q:0, mat:'placacobre', out:'eletronico', n:3, basic:true, label:'Fios e eletrônicos (x3)'};   // receita básica da bigorna: não precisa de diagrama
+const DG_COPPER = Object.keys(FORGE).filter(k => !FORGE[k].q && !FORGE[k].basic && FORGE[k].mat === 'placacobre'), DG_COMMON = Object.keys(FORGE).filter(k => !FORGE[k].q && !FORGE[k].basic && FORGE[k].mat === 'placaferro'), DG_FINE = Object.keys(FORGE).filter(k => FORGE[k].q);
 const STOCK = {
   armas:{w0:3,w3:3,w1:2,w4:2,w5:1,w7:1,w2:1,w6:1,dg_w1:1,dg_w4:1,dg_w5:1},
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1,dg_h3:1,dg_p2:1,dg_a4:1},
   mochilas:{saco:2,material:6,eletronico:5,pano:10,k1:4,k2:3,k3:2,k4:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
   bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
   biblioteca:{livro:14},
-  cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1,dg_w2:1,dg_w6:1,dg_w7:1,dg_a2:1,dg_a5:1},
+  cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1,dg_w2:1,dg_w6:1,dg_w7:1,dg_a2:1,dg_a5:1,dg_w8:1,dg_h4:1},
   cmercado:{saco:2,material:6,eletronico:4,pano:8,k1:3,k2:3,k3:2,k4:2,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
   cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
 };
@@ -3686,7 +3731,7 @@ function act(u,dt){
     if (o.crate !== undefined){
       t.open = t.relic ? 1e9 : 360; t.mesh.scale.set(1,.45,1); const rc = t.rich || 1; L = {money:Math.round(rand(120,260)*rc), food:Math.round(rand(1,4)*Math.min(rc,1.5)), kit:Math.round(rand(1,3)*Math.min(rc,1.5))};
       if (Math.random() < .7) found.push(pick(['w4','w5','w7','a3','a4','h2','h3','p1','p2','cirurgia','tala']));
-      if (Math.random() < .22*Math.min(rc,1.6)) found.push('dg_'+pick(DG_COMMON)); if (rc > 1 && Math.random() < .05) found.push('dg_'+pick(DG_FINE));
+      if (Math.random() < .22*Math.min(rc,1.6)) found.push('dg_'+pick(DG_COMMON)); if (rc > 1 && Math.random() < .1) found.push('dg_'+pick(DG_COPPER)); if (rc > 1 && Math.random() < .05) found.push('dg_'+pick(DG_FINE));
       if (rc > 1 && Math.random() < .55) found.push(pick(['w2','w6','a2','a5','h3','p2','cirurgia']));
       if (t.relic){ for (const id of t.relic) found.push(id); found.push('dg_'+pick(Math.random() < .5 ? DG_FINE : DG_COMMON)); G.live.chests[t.ri] = 1; SFX.play('chest', t.x, t.z); log('Baú antigo aberto!', GOLD); }
     } else {
@@ -3857,17 +3902,17 @@ function npcParts(t){
   return out;
 }
 function forgeGear(b,u,all){   // seção de forja de armas e armaduras: aprender diagramas, escolher receita e pegar a peça pronta
-  const rec = Object.keys(FORGE).filter(k => G.unlocked['dg_'+k]), sel = rec.includes(ui.rcp) ? ui.rcp : rec[0], F = sel && FORGE[sel];
+  const rec = Object.keys(FORGE).filter(k => FORGE[k].basic || G.unlocked['dg_'+k]), sel = rec.includes(ui.rcp) ? ui.rcp : rec[0], F = sel && FORGE[sel];
   const dgs = u ? Object.keys(u.inv).filter(k => ITEMS[k] && ITEMS[k].cat === 'diagrama' && u.inv[k] > 0 && !G.unlocked[k]) : [];
-  const gear = all.filter(o => ITEMS[o.id].cat === 'arma' || ITEMS[o.id].cat === 'armadura');
-  const have = count(b,'placaferro'), j = b.job, jf = j ? clamp(j.p/FORGE[j.id].t,0,1) : 0;
+  const gear = all.filter(o => ITEMS[o.id].cat === 'arma' || ITEMS[o.id].cat === 'armadura' || o.id === 'eletronico');
+  const have = F ? count(b,F.mat) : 0, j = b.job, jf = j ? clamp(j.p/FORGE[j.id].t,0,1) : 0;
   let h = `<h3 class="fh2"><span>Forja de equipamentos</span><span>${rec.length} receita${rec.length === 1 ? '' : 's'}</span></h3>`;
-  if (j) h += mrow('Forjando', ITEMS[j.id].name+' · '+Math.round(jf*100)+'%', jf, b.att > 0 ? '' : 'bad') + (b.att > 0 ? '' : '<p><small>Ninguém trabalhando na bigorna. Peça a alguém do grupo para trabalhar aqui.</small></p>');
+  if (j) h += mrow('Forjando', (FORGE[j.id].label || ITEMS[j.id].name)+' · '+Math.round(jf*100)+'%', jf, b.att > 0 ? '' : 'bad') + (b.att > 0 ? '' : '<p><small>Ninguém trabalhando na bigorna. Peça a alguém do grupo para trabalhar aqui.</small></p>');
   if (dgs.length) h += `<p><small>Diagramas na mochila:</small></p><div class="actions">${dgs.map(k => `<button data-a="learn" data-id="${k}">Aprender · ${ITEMS[k].name.replace('Diagrama: ','')}</button>`).join('')}</div>`;
-  if (!rec.length) h += '<p><small>Nenhuma receita ainda. Ache diagramas em vilas e acampamentos inimigos, ou compre nas lojas de armas, de armaduras e na forja de Pedralva. Cada grau de qualidade pede o seu diagrama.</small></p>';
+  if (rec.every(k => FORGE[k].basic)) h += '<p><small>Nenhum diagrama de arma ou armadura aprendido ainda. Ache diagramas em vilas e acampamentos inimigos, ou compre nas lojas de armas, de armaduras e na forja de Pedralva. Cada grau de qualidade pede o seu diagrama.</small></p>';
   else {
-    h += `<div class="actions">${rec.map(k => `<button data-a="rcp" data-id="${k}"${k === sel ? ' class="primary"' : ''}>${ITEMS[k].name}</button>`).join('')}</div>`;
-    h += `<p><small>${ITEMS[sel].desc} Custa ${F.plates} placas de ferro (saída da bigorna: ${have}) e ${F.t} s de trabalho.</small></p><div class="actions"><button data-a="forjar" data-id="${sel}"${!j && have >= F.plates && u ? '' : ' disabled'} class="primary">Forjar ${ITEMS[sel].name}</button></div>`;
+    h += `<div class="actions">${rec.map(k => `<button data-a="rcp" data-id="${k}"${k === sel ? ' class="primary"' : ''}>${FORGE[k].label || ITEMS[k].name}</button>`).join('')}</div>`;
+    h += `<p><small>${F.basic ? 'Transforma placa de cobre em fio e peças de eletrônico.' : ITEMS[sel].desc} Custa ${F.plates} ${F.mat === 'placacobre' ? 'placa'+(F.plates > 1 ? 's' : '')+' de cobre' : 'placas de ferro'} (saída da bigorna: ${have}) e ${F.t} s de trabalho.</small></p><div class="actions"><button data-a="forjar" data-id="${sel}"${!j && have >= F.plates && u ? '' : ' disabled'} class="primary">Forjar ${F.label || ITEMS[sel].name}</button></div>`;
   }
   if (gear.length) h += `<div class="fz"><div class="fc"><small>Peças prontas</small>${grid('mach', gear, null, 4)}</div></div>`;
   return h;
@@ -4490,6 +4535,9 @@ Object.assign(ICON, {
   sleep: `<path d="M5 10v30M5 30h38v10M14 30v-8h29v8" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="11" cy="23" r="3" fill="currentColor"/>`
 });
 const dgSvg = q => `<path d="M8 6h32v36H8z" fill="#2f5d8a" ${S}/><path d="M13 14h22M13 20h14M13 26h22M13 32h10" stroke="#cfe4f7" stroke-width="2"/><circle cx="35" cy="34" r="5" fill="${['#9aa6b0','#7fbf6a','#5aa8e8','#b476e6','#f0b840'][q||0]}" ${S}/>`;
+{ const cu = (src,from,to) => ICON[src].replace(from,to);
+  ICON.w8 = cu('w2',/fill="#dce2e6"/,'fill="#d38a54"'); ICON.w9 = cu('w6',/fill="#6a7076"/,'fill="#c27a45"');
+  ICON.a6 = cu('a5',/fill="#46505a"/,'fill="#b5703d"'); ICON.h4 = cu('h3',/fill="#9aa2a8"/,'fill="#b5703d"'); ICON.p3 = cu('p2',/fill="#818990"/,'fill="#a8693a"'); }
 const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[id] || ICON[baseId(id)] || (id.startsWith('dg_') ? dgSvg(ITEMS[id].q) : '')}</svg>`;
 const hex = n => '#'+n.toString(16).padStart(6,'0');
 function lookPortrait(u, helm, shirt, skin){
@@ -4515,7 +4563,7 @@ function portrait(u){
     `<path d="M20 29h8" stroke="#3a1f16" stroke-width="1.5"/><path d="M29 15l3 12" stroke="#8c4a3c" stroke-width="1.2"/>`,
     `<path d="M20 29q4 2 8 0" fill="none" stroke="#3a1f16" stroke-width="1.5"/>`
   ][(h>>2)%4];
-  const hat = helm ? `<path d="M12 20C11 1 37 1 36 20l-4 2c-3-6-13-6-16 0z" fill="${hex(helm.color)}" stroke="#14100c"/>`+(u.helm===3?`<path d="M23 16h2v13h-2z" fill="${hex(helm.color)}"/>`:'')
+  const hat = helm ? `<path d="M12 20C11 1 37 1 36 20l-4 2c-3-6-13-6-16 0z" fill="${hex(helm.color)}" stroke="#14100c"/>`+((u.helm===3||u.helm===4)?`<path d="M23 16h2v13h-2z" fill="${hex(helm.color)}"/>`:'')
     : (h>>4)%3 === 0 ? `<path d="M11 36V17C13 2 35 2 37 17v19l-4-5V18c-5-5-13-5-18 0v13z" fill="${cloth}"/>`
     : (h>>4)%3 === 1 ? `<path d="M7 17h34l-8-4c-2-10-16-10-18 0z" fill="${cloth}"/>`
     : `<path d="M13 20C11 3 37 3 35 20c-5-7-17-7-22 0z" fill="#2a1d14"/>`;
@@ -5431,7 +5479,7 @@ const campTick = dt => { for (const b of BUILT){ if (b.site) continue;
       if (b.hit >= SMITH[id]){ b.hit = 0; if (ck) gain(ck,'cons',.6); b.anv[id]--; if (!b.anv[id]) delete b.anv[id]; const o = 'placa'+id.slice(7); b.inv[o] = (b.inv[o] || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Uma placa de '+id.slice(7)+' ficou pronta na bigorna.', GOOD); } } }
   if (b.kind === 'fornalha' && b.job){ const F = FORGE[b.job.id], ck = skiller(b.cookBy);
     if (att){ b.job.p += dt*skillRate(ck,'cons'); if (ck) gain(ck,'cons',.03*dt);
-      if (b.job.p >= F.t){ const id = b.job.id; b.job = null; if (ck) gain(ck,'cons',1.5); b.inv[id] = (b.inv[id] || 0) + 1; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Forjado na bigorna: '+ITEMS[id].name+'.', GOOD); SFX.play('hit', b.x, b.z); } } }
+      if (b.job.p >= F.t){ const id = b.job.id, oid = F.out || id; b.job = null; if (ck) gain(ck,'cons',1.5); b.inv[oid] = (b.inv[oid] || 0) + (F.n || 1); if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log('Forjado na bigorna: '+(F.n > 1 ? F.n+'× ' : '')+ITEMS[oid].name+'.', GOOD); SFX.play('hit', b.x, b.z); } } }
   if (b.kind === 'estante' && b.res){ const rs = skiller(b.res.by), rid = b.res.id, R = RESEARCH[rid]; b.res.t += dt*skillRate(rs,'res'); if (rs) gain(rs,'res',.02*dt);
     if (b.res.t >= R.t){ G.unlocked[rid] = 1; if (rs) gain(rs,'res',1); b.res = null; log('Pesquisa concluída: '+R.name+' liberado na aba '+TABS.find(t => t[0] === BUILD_DEFS[rid].tab)[1]+'.', GOOD); SFX.play('hit', b.x, b.z); } } } };
 const fireItems = b => Object.entries(b.inv || {}).filter(([,n]) => n > 0);
@@ -5619,9 +5667,9 @@ function buildAnim(now){
   if (BUILD && BUILD.ghost.userData.flame) BUILD.ghost.userData.flame.scale.y = 1 + Math.sin(t*9)*.16;
 }
 function startForge(b,u,id){
-  const F = FORGE[id]; if (!F || !G.unlocked['dg_'+id] || b.job) return;
-  if (count(b,'placaferro') < F.plates) return log('Faltam placas de ferro na saída: '+ITEMS[id].name+' pede '+F.plates+'.', BAD);
-  take(b,'placaferro',F.plates); b.job = {id, p:0}; b.cookBy = u.id; order(u,{type:'work',w:'bench',id:b.id}); log(u.name+' começa a forjar '+ITEMS[id].name+'.');
+  const F = FORGE[id]; if (!F || !(F.basic || G.unlocked['dg_'+id]) || b.job) return;
+  if (count(b,F.mat) < F.plates) return log('Faltam '+ITEMS[F.mat].name.toLowerCase()+'s na saída: '+(F.label || ITEMS[id].name)+' pede '+F.plates+'.', BAD);
+  take(b,F.mat,F.plates); b.job = {id, p:0}; b.cookBy = u.id; order(u,{type:'work',w:'bench',id:b.id}); log(u.name+' começa a forjar '+ITEMS[id].name+'.');
 }
 function startResearch(b,id,who){
   const R = RESEARCH[id];
@@ -6502,17 +6550,19 @@ function animate(dt){
   if (Math.abs(LIGHT.level-LIGHT.shown) > .01){ LIGHT.shown = LIGHT.level; const l = LIGHT.level; poolMat.opacity = l*.8; poolMesh.visible = l > .02; bulbMat.color.setRGB(.29+.71*l, .29+.71*l, .29+.71*l); Q.dirty = true; }
   if (!paused && G.speed){ const sp = dt*G.speed*(.5+PW.wind*5); for (const r of ROTORS) r.rotation.x += sp; }
   if ((PW.ledT -= dt) <= 0){ PW.ledT = .3; for (const m of MACH) if (m.led){ const k = ledMat[machState(m).led]; if (m.led.material !== k) m.led.material = k; } }
+  if (DOORS.dirty) doorsRebuild(); if (FOGALL.n !== BUILDINGS.length) fogRebuild();
   for (const b of BUILDINGS){
     const lv = levelOf(b);
     if (b.door){
       const S = SHOPBY[b.key]; let want = lv < 2 ? 1 : S && (!S.locked || S.picked) ? 1 : 0; // lojas ficam de porta aberta de dia
       if (!want){ const dx = b.x, dz = b.z + b.s*(b.d/2+1.2), r = S ? 1.5 : 3; for (const u of SQ) if (!u.dead && Math.abs(u.x-dx) < r && Math.abs(u.z-dz) < r){ want = 1; break; } }
-      if (b.fog){ const fa = lv === 2 ? 1 : 0; b.fogA += clamp(fa-b.fogA, -dt*4, dt*4); b.fog.visible = b.fogA > .01; FOGMAT.opacity = 1; b.fog.material = b.fogA > .99 ? FOGMAT : (b.fogM || (b.fogM = FOGMAT.clone())); if (b.fogM) b.fogM.opacity = b.fogA; }
-      b.dopen += clamp(want-b.dopen, -dt*3.2, dt*3.2); b.door.rotation.y = b.s*b.dopen*Math.PI*.46; b.door.visible = true;
+      if (b.fog){ const fa = lv === 2 ? 1 : 0; b.fogA += clamp(fa-b.fogA, -dt*4, dt*4); b.fogS = b.fogA > .99 && FOGALL.mesh && b.fi !== undefined; b.fog.visible = b.fogA > .01 && !b.fogS; FOGMAT.opacity = 1; if (!b.fogS){ b.fog.material = b.fogM || (b.fogM = FOGMAT.clone()); b.fogM.opacity = b.fogA; } }
+      b.dopen += clamp(want-b.dopen, -dt*3.2, dt*3.2); doorPose(b.door, b.s*b.dopen*Math.PI*.46);
     }
     if (lv === b.level && b.top.visible === (lv === 1) && b.closed.visible === (lv === 2)) continue;
     b.level = lv; b.top.visible = b.upper.visible = lv === 1; b.closed.visible = lv === 2; if (b.front) b.front.visible = lv === 2; if (b.inner) b.inner.visible = lv < 2; if (b.pool) b.pool.visible = lv === 1; Q.dirty = true;
   }
+  fogSync();
   const dark = isNight();
   // lojistas e moradores parados só aparecem quando há alguém do jogador dentro do prédio (como no Kenshi)
   const shut = key => { const b = bld(key); return !!b && b.level === 2; };
@@ -6584,7 +6634,7 @@ function animate(dt){
     if (pose==='sit' || pose==='sleep') held = -1;
     else if (u.team === 'player'){
       const o = u.order, fight = (o && o.type === 'attack') || u.combatT > 0 || u.hurt > 0;
-      if (!fight){ if (o && o.type === 'mine') held = 8; else if (!o || o.type !== 'train') held = -1; }
+      if (!fight){ if (o && o.type === 'mine') held = 12; else if (!o || o.type !== 'train') held = -1; }
     }
     if (u.arm && u.held !== held){ u.held = held; u.arm.geometry = armShape(u.color, held, u.muscle); }
     if (u.arm){
