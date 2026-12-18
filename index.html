@@ -4245,7 +4245,7 @@ function tick(dt){
     if (u.team === 'player' && u.moving && u.run) { u.hunger = Math.max(0, u.hunger - dt*.12); gain(u,'ath',dt*.03); }
     u.run = false;
     u.moving = false; u.cd -= dt; if (u.hs > 0) u.hs -= dt; else { const sw0 = u.swing; u.swing = Math.max(0, u.swing - dt*3.5); if (u.hitP && sw0 > .65 && u.swing <= .65){ const hp = u.hitP; u.hitP = null; u.hs = hp.s; const v = byId(hp.id); if (v) v.hs = hp.s; if (hp.k > 0) camShake(u, hp.k); } } if (u.combatT > 0) u.combatT -= dt;
-    if (u.dead){ if (u.team!=='player' && (u.deadT += dt) > 150) removeUnit(u); continue; }
+    if (u.dead){ if (u.team!=='player' && (u.deadT += dt) > (u.team === 'pet' ? 1500 : 150)) removeUnit(u); continue; }   // o corpo do animal fica um bom tempo, com a carga dentro
     if (u.far) continue;
     if (u.jailed != null){   // preso: os guardas tratam os ferimentos e dão de comer até a soltura
       u.hunger = Math.min(100, u.hunger + dt*4); u.bleed = 0; u.sick = 0;
@@ -4951,7 +4951,7 @@ function draw(){
     const P = labParts(b);
     showWin((b.kind === 'fornalha' ? head('Fornalha e bigorna','Funde minério, bate placas e forja armas e armaduras com diagramas. A energia é o combustível.', icon('lingoteferro')) : STORE[b.kind] ? head(STORE[b.kind].name, STORE[b.kind].sub, icon(b.kind === 'armario' ? 'pao' : b.kind === 'caixa' ? 'ferro' : 'material')) : head('Estante de pesquisa', 'Guarde livros comuns e escolha o que pesquisar.', icon('livro'))) + `<div id="lstats" class="mstats">${P.stats}</div><div id="lbody">${P.body}</div>`, 'wide');
   } else if (view === 'machine' && ui.npc != null){
-    const t = byId(ui.npc); if (!t || t.dead) return closeModal();
+    const t = byId(ui.npc); if (!t || (t.dead && t.team !== 'pet')) return closeModal();
     const P = npcParts(t);
     showWin(head(t.name, status(t)+', vida '+Math.round(t.hp)+' de '+t.max, portrait(t)) + (P.near.length > 1 ? tabs(P.near) : '')
       + `<div class="trade"><section id="mme">${P.me}</section><section id="mmach">${P.mach}</section></div><div class="foot" id="mfoot">${P.foot}</div>`, 'wide');
@@ -6172,7 +6172,7 @@ function openNpcMenu(t,x,y,fromStatic){
   const h = helperFor(t); if (!h) return;
   umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = t.name + ' · ' + facOf(t).name + ' (' + stanceOf(t) + ')' + (t.act && !t.down ? ' · '+t.act : '');
   const add = (text,fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(b); };
-  if (t.team === 'pet'){
+  if (t.team === 'pet' && !t.dead){
     if (t.forSale){ add('Comprar '+t.name+' · '+t.forSale+' moedas', () => buyPet(t), G.money < t.forSale); }
     else { add(t.stay ? 'Mandar seguir o grupo' : 'Mandar ficar aqui', () => { t.stay = !t.stay; if (t.stay){ t.order = null; t.path = []; } log(t.name+(t.stay ? ' vai ficar aqui.' : ' volta a seguir o grupo.')); });
       add('Soltar no deserto', () => { log(t.name+' foi solto.'); removeUnit(t); }); }
@@ -6181,7 +6181,7 @@ function openNpcMenu(t,x,y,fromStatic){
   if (t.hp < t.max-3 && t.team !== 'bandit' && t.team !== 'beast') add('Curar (com '+h.name+')', () => { order(h,{type:'tend',id:t.id}); log(h.name+' vai cuidar de '+t.name+'.'); });
   if (t.down && !h.carry) add('Carregar', () => { order(h,{type:'carry',id:t.id}); log(h.name+' vai carregar '+t.name+'.'); });
   if (t.team === 'beast' && t.down && !t.dead && !t.looted) add('Saquear (mata o bicho)', () => { order(h,{type:'loot',id:t.id}); log(h.name+' vai saquear '+t.name+'. Isso vai matá-lo.'); });
-  if (t.team !== 'beast' && !(t.team === 'pet' && (t.forSale || t.role !== 'carga'))) add('Inventário', () => openWin('machine',{npc:t.id, mach:null, who:h.id}));
+  if (t.team !== 'beast' && !(t.team === 'pet' && !t.dead && (t.forSale || t.role !== 'carga'))) add('Inventário', () => openWin('machine',{npc:t.id, mach:null, who:h.id}));
   add('Atacar', () => { chosen().filter(standing).forEach(o => order(o,{type:'attack',id:t.id})); log(h.name+' ataca '+t.name+'!', BAD); });
   add('Cancelar', () => {});
   umenu.hidden = false;
