@@ -161,3 +161,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V202: Tenda no menu de construção (o antigo varal): 4 postes de 2,7 m com pano, dá para andar por baixo e construir dentro, como no tapete (4 material + 4 pano)
 - V203: cobre em uso (bigorna faz Fios e eletrônicos: 1 placa de cobre → 3 eletrônicos, sem diagrama; receitas com diagrama de Cimitarra, Maça, Armadura, Elmo e Grevas de cobre); portas e névoa das entradas fundidas em uma malha cada (143 → 121 desenhos na vila). A picareta passou a usar o modelo 12 para liberar os índices 8 e 9 de arma
 - V204: Cama de qualidade (colchão com ventilador/aquecedor: cura 1,6/s, 2,0/s com energia; menu Acampamento) e Carroça de mão (costas: +140 kg de carga, 20% mais lento; vendida em Areiaberta e Pedralva)
+- V205: otimização — assinatura numérica da névoa (sem criar string a cada quadro) e checagem de rede local sem hypot/ somente com geradores existentes.

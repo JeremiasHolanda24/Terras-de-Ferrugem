@@ -1197,7 +1197,7 @@ function fogRebuild(){
   FOGALL.mesh = new THREE.Mesh(g, FOGMAT); FOGALL.mesh.renderOrder = 3; FOGALL.mesh.frustumCulled = false; scene.add(FOGALL.mesh); FOGALL.n = BUILDINGS.length; FOGALL.key = '';
 }
 function fogSync(){
-  if (!FOGALL.mesh) return; const key = BUILDINGS.map(b => b.fog && b.fogS ? 1 : 0).join(''); if (key === FOGALL.key) return; FOGALL.key = key;
+  if (!FOGALL.mesh) return; let key = 0, k2 = 0; for (let i = 0; i < BUILDINGS.length; i++){ const v = BUILDINGS[i].fog && BUILDINGS[i].fogS ? 1 : 0; key = (key*31 + v + 1) | 0; k2 += v*(i+1); } key += ':' + k2; if (key === FOGALL.key) return; FOGALL.key = key;
   const ix = FOGALL.mesh.geometry.index, arr = ix.array; let n = 0;
   for (const b of BUILDINGS) if (b.fog && b.fogS){ const o = b.fi*4; arr.set([o,o+2,o+1,o+2,o+3,o+1], n); n += 6; }
   FOGALL.mesh.geometry.setDrawRange(0,n); ix.needsUpdate = true;
@@ -5470,7 +5470,7 @@ const netLoad = net => BUILT.reduce((n,b) => n + (b.net === net ? loadOf(b) : 0)
 function netTick(w){   // quem está na vila usa a rede dela; fora dela, só quem tem um gerador montado por perto (rede local)
   let gp = 0; const gens = [];
   for (const b of BUILT) if (GEN_KW[b.kind] && !b.site){ b.out = GEN_KW[b.kind]*w; gp += b.out; gens.push(b); }
-  for (const b of BUILT) b.net = b.site ? 0 : inVila(b) ? 'v' : gens.some(g => Math.hypot(g.x-b.x,g.z-b.z) < GEN_R) ? 'c' : 0;
+  for (const b of BUILT) b.net = b.site ? 0 : inVila(b) ? 'v' : gens.length && gens.some(g => (g.x-b.x)*(g.x-b.x)+(g.z-b.z)*(g.z-b.z) < GEN_R*GEN_R) ? 'c' : 0;
   CG.prod = gp; CG.use = netLoad('c'); CG.sat = CG.use > .001 ? clamp(gp/CG.use,0,1) : 1;
 }
 const stoveLoad = () => netLoad('v');
