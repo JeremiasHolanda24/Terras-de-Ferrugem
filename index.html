@@ -5237,6 +5237,7 @@ const BUILD_DEFS = {
   balcaog:{tab:'furn', name:'Balcão grande', t:14, need:{material:7}, drop:{material:5}, desc:'O mesmo balcão, com o dobro do comprimento. Gira com o botão Girar. Ao desmontar, volta material.'},
   bau:{tab:'stor', name:'Baú', t:10, need:{material:4}, drop:{material:3}, desc:'Guarda qualquer item (até 60 kg). Toque nele para abrir e trocar itens com a mochila. Ao desmontar, tudo que está dentro volta para o personagem.'},
   prateleira:{tab:'furn', name:'Prateleira', t:6, need:{material:2}, drop:{material:2}, desc:'Prateleira de parede com livros e potes, só de enfeite. Fica bem encostada na parede.'},
+  tenda:{tab:'furn', name:'Tenda', t:12, need:{material:4, pano:4}, drop:{material:3, pano:3}, desc:'Tenda de pano em quatro postes, mais alta que qualquer personagem. Dá para andar por baixo e construir lá dentro (como no tapete). Ao desmontar, volta parte do material.'},
   tapete:{tab:'furn', name:'Tapete', t:5, need:{pano:3}, drop:{pano:2}, desc:'Tapete de pano para deixar o chão mais aconchegante. Dá para andar por cima e colocar móveis nele.'},
   lamparina:{tab:'furn', name:'Lamparina', t:4, need:{material:1, eletronico:1}, drop:{material:1, eletronico:1}, desc:'Luz pequena e fixa, boa para a casa ou o acampamento à noite. Não gasta nada. Pode ficar em cima de mesas, balcões, baús e outros móveis. Gasta 1 material de construção e 1 eletrônico.'},
   lampteto:{tab:'furn', name:'Lâmpada de teto', t:5, need:{material:1, eletronico:2}, drop:{material:1, eletronico:1}, desc:'Lâmpada pendurada no teto. Só dentro da sua casa (térreo ou 2º andar). Acende à noite e gasta 0,05 kW da rede da vila. Gasta 1 material de construção e 2 eletrônicos.'},
@@ -5254,7 +5255,7 @@ const BUILD_DEFS = {
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar a Força e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama'];
-const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
 const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog'];
 const LAMPS = {lampteto:2.55, lamppar:1.8};   // lâmpadas elétricas: altura em que ficam
@@ -5295,6 +5296,7 @@ const BUILD_SVG = {
   lamppar:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="8" height="32" fill="#6a4a2c"/><path d="M14 22h10" stroke="#35241a" stroke-width="3"/><circle cx="30" cy="22" r="8" fill="#ffd070"/><path d="M30 8v4M40 22h4M38 12l3-3" stroke="#ffd070" stroke-width="2"/></svg>',
   geop:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 44l2-22 2 22z" fill="#e3e5e6"/><circle cx="24" cy="20" r="3" fill="#c9402f"/><path d="M24 20L24 4M24 20l10 8M24 20l-10 8" stroke="#f2f4f5" stroke-width="4" stroke-linecap="round"/></svg>',
   geog:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 46l3-28 3 28z" fill="#e3e5e6"/><circle cx="24" cy="16" r="4" fill="#c9402f"/><path d="M24 16L24 1M24 16l13 8M24 16l-13 8" stroke="#f2f4f5" stroke-width="5" stroke-linecap="round"/></svg>',
+  tenda:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18l8-8h20l8 8z" fill="#b4492f"/><path d="M8 18h32v4H8z" fill="#e9dfc6"/><path d="M9 22v18M39 22v18M16 22v18M32 22v18" stroke="#4a301f" stroke-width="3"/></svg>',
   lamparina:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="26" width="16" height="14" rx="3" fill="#6a4a2c"/><rect x="18" y="14" width="12" height="12" rx="3" fill="#ffd070" opacity=".85"/><path d="M24 8c2 3 4 4 4 7h-8c0-3 2-4 4-7z" fill="#e8892e"/></svg>',
   armario:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="5" width="28" height="36" fill="#8a5f38"/><path d="M24 5v36" stroke="#35241a" stroke-width="2"/><rect x="12" y="8" width="10" height="30" fill="#6a4a2c"/><rect x="26" y="8" width="10" height="30" fill="#6a4a2c"/><circle cx="21" cy="24" r="1.5" fill="#d9b24a"/><circle cx="27" cy="24" r="1.5" fill="#d9b24a"/><path d="M10 41h28" stroke="#35241a" stroke-width="3"/></svg>',
   caixa:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="20" width="38" height="20" fill="#6a4a2c"/><path d="M5 28h38M5 34h38" stroke="#35241a" stroke-width="2"/><path d="M9 20l4-7 6 4 5-6 6 6 5-3 4 6z" fill="#b4682c"/><path d="M15 17l3-4 4 3-2 3z" fill="#8a97a0"/></svg>',
@@ -5357,6 +5359,10 @@ function buildMesh(kind){
     box(.3,.04,.3,0x35241a,0,.54,0);
     const gl = new THREE.Mesh(new THREE.CircleGeometry(2.0,20), new THREE.MeshBasicMaterial({color:0xffb050, transparent:true, opacity:.14, depthWrite:false, blending:THREE.AdditiveBlending}));
     gl.rotation.x = -Math.PI/2; gl.position.y = .06; g.add(gl); g.userData.glow = gl;
+  } else if (kind === 'tenda'){
+    for (const a of [-1,1]) for (const c of [-1,1]) box(.12,2.7,.12,0x4a301f,a*1.55,1.35,c*1.3);
+    box(3.5,.07,1.8,0xb4492f,0,2.78,-.62,.0).rotation.x = .13; box(3.5,.07,1.8,0xe9dfc6,0,2.78,.62,.0).rotation.x = -.13;
+    box(3.5,.3,.06,0xb4492f,0,2.45,1.5); box(3.5,.3,.06,0xe9dfc6,0,2.45,-1.5); box(3.4,.1,.1,0x35241a,0,2.7,0);
   } else if (kind === 'lampteto'){
     box(.05,.34,.05,0x35241a,0,.3,0); box(.34,.08,.34,0x4a301f,0,.5,0); box(.5,.1,.5,0x6a4a2c,0,.12,0,.78);
     const bl = new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.2), new THREE.MeshBasicMaterial({color:0x555555})); bl.position.y = .02; g.add(bl); g.userData.bulb = bl;
@@ -5437,7 +5443,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], tenda:[3.4,3.0], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -5461,7 +5467,7 @@ function whyNot(x,z,floor,kind,face){
   }
   if (GEN_KW[kind]){ const home = bld('home'); if (floor || (home && insideB(home,{x,z}))) return 'Só no chão, ao ar livre.'; }
   if (kind === 'lamparina'){ const bs = lampBase(x,z,floor); if (bs) return BUILT.some(b => b.kind === 'lamparina' && Math.hypot(b.x-x,b.z-z) < .45 && Math.abs((b.lift||0)-SURF[bs.kind]) < .05) ? 'Já tem uma lamparina ali.' : ''; }
-  const [fw,fd] = footOf(kind,face), near = (b,pad=0) => { if (kind === 'tapete' || b.kind === 'tapete' || LAMPS[b.kind]) return false; const [bw_,bd] = footOf(b.kind,b.face); return Math.abs(b.x-x) < (fw+bw_)/2-.03+pad && Math.abs(b.z-z) < (fd+bd)/2-.03+pad; };
+  const [fw,fd] = footOf(kind,face), near = (b,pad=0) => { if (kind === 'tapete' || b.kind === 'tapete' || (kind === 'tenda') !== (b.kind === 'tenda') || LAMPS[b.kind]) return false; const [bw_,bd] = footOf(b.kind,b.face); return Math.abs(b.x-x) < (fw+bw_)/2-.03+pad && Math.abs(b.z-z) < (fd+bd)/2-.03+pad; };
   if (floor === 2){
     const home = bld('home'); if (!G.owned || !home || !home.stairs2 || !insideB(home,{x,z})) return 'Só no terraço da sua casa.';
     if (GROUND_ONLY.includes(kind)) return 'Só no chão, fora do terraço.';
