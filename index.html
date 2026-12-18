@@ -6595,7 +6595,7 @@ function animate(dt){
     else if (u.guard > 0){ gs = Math.sin(clamp(u.guard/.4,0,1)*Math.PI); ox = ed[0]*.3*gs; oz = ed[1]*.3*gs; }   // defesa: o impacto empurra para trás
     u.mesh.visible = show; u.mesh.position.set(u.x + ox, y + hop, u.z + oz); u.mesh.rotation.y = u.face;
     // nível de detalhe: a mais de 55 m da câmera só o tronco é desenhado e animado (4 a 5 desenhos a menos por pessoa)
-    const lod = dd > 3025 ? 2 : 0;
+    const lod = dd > (cam.td > 60 && !selected.has(u.id) ? 900 : cam.td > 40 && !selected.has(u.id) ? 1764 : 3025) ? 2 : 0;   // câmera alta: gente pequena na tela, só o tronco além de 30 m (42 m a meia altura)
     if (u.lod !== lod){
       u.lod = lod; const vis = lod < 2 && !u.still;
       for (const m of u.legs) m.visible = vis;
