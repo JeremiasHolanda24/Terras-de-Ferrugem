@@ -2421,20 +2421,42 @@ const squad = () => units.filter(u => u.team==='player' && !u.dead);
 const standing = u => !u.down && !u.dead;
 // animais de estimação: o de carga leva uma mochila enorme, o de guerra luta ao lado do grupo; vêm de mercadores ambulantes
 const PET_KINDS = {
-  camelo:{name:'Camelo de carga', role:'carga', price:900, max:150, cap:170, atk:4, def:6, tough:12, ath:6, dmg:6, blurb:'Anda atrás do grupo e leva até 170 kg na mochila dele.'},
-  mastim:{name:'Mastim de guerra', role:'guerra', price:1300, max:130, cap:25, atk:20, def:14, tough:16, ath:22, dmg:20, blurb:'Segue o grupo e ataca quem ameaça os seus.'}
+  camelo:{name:'Camelo de carga', role:'carga', diet:'v', price:900, max:150, cap:170, atk:4, def:6, tough:12, ath:6, dmg:6, blurb:'Vegetariano. Anda atrás do grupo e leva até 170 kg na mochila dele.'},
+  mastim:{name:'Mastim de guerra', role:'guerra', diet:'c', price:1300, max:130, cap:25, atk:20, def:14, tough:16, ath:22, dmg:20, blurb:'Carnívoro. Segue o grupo e ataca quem ameaça os seus.'}
 };
-function spawnPet(kind,x,z,o){ const K = PET_KINDS[kind], q = nearestFree(x,z); return makeUnit(Object.assign({team:'pet', kind, name:K.name, role:K.role, max:K.max, atk:K.atk, def:K.def, tough:K.tough, ath:K.ath, dmg:K.dmg, cap:K.cap, x:q.x, z:q.z, face:rand(0,6.28)}, o || {})); }
+function spawnPet(kind,x,z,o){ const K = PET_KINDS[kind], q = nearestFree(x,z); return makeUnit(Object.assign({team:'pet', kind, name:K.name, role:K.role, max:K.max, atk:K.atk, def:K.def, tough:K.tough, ath:K.ath, dmg:K.dmg, cap:K.cap, diet:K.diet, x:q.x, z:q.z, face:rand(0,6.28)}, o || {})); }
+const PET_FOOD = {cacto:'v', pao:'v', carne:'c', carnecrua:'c', carnepodre:'c', queijo:'o', racao:'o', ensopado:'o'};   // v: vegetais · c: carne · o: serve para os dois
+const DIETN = {v:'vegetariano', c:'carnívoro', o:'come de tudo'};
+const petEats = (u,id) => { const d = PET_FOOD[id]; return !!d && (d === 'o' || u.diet === 'o' || d === u.diet); };
+function petEat(u){
+  const srcs = [u, ...squad().filter(q => standing(q) && dist(q,u) < 7)];
+  for (const src of srcs){
+    const id = Object.keys(src.inv).filter(k => src.inv[k] > 0 && petEats(u,k)).sort((a,b) => ITEMS[a].food - ITEMS[b].food)[0];
+    if (id){ take(src,id,1); u.hunger = Math.min(100, u.hunger + ITEMS[id].food*1.3); if (u.hunger > 50 && !u.fedLog){ u.fedLog = 1; } log(u.name+' comeu '+ITEMS[id].name.toLowerCase()+'.'); return true; }
+  }
+  return false;
+}
 function petThink(u){
+  if (u.forSale) return;
+  u.hunger = Math.max(0, (u.hunger === undefined ? 90 : u.hunger) - .055);
+  if (u.hunger < 55 && petEat(u) === false && u.hunger <= 0 && !u.starveLog){ u.starveLog = 1; log(u.name+' está com fome! Ponha comida '+(u.diet === 'v' ? 'vegetal' : u.diet === 'c' ? 'de carne' : '')+' na mochila dele.', BAD); }
+  if (u.hunger > 30) u.starveLog = 0;
   const lead = chosen()[0] || squad().find(standing);
-  if (u.forSale || !lead) return;
   if (u.order && u.order.type === 'attack') return;
-  if (u.role === 'guerra' && !u.stay){ const f = findFoe(u, 12); if (f && dist(f,lead) < 32 && (f.floor||0) === 0){ order(u,{type:'attack',id:f.id,auto:true}); return; } }
-  if (u.stay || lead.floor || buildingAt(lead)) return;
+  if (u.role === 'guerra' && !u.stay){
+    const anchor = u.post || lead;
+    if (anchor){ const f = findFoe(u, u.post ? 14 : 12); if (f && dist(f,anchor) < (u.post ? 20 : 32) && !(f.floor)){ order(u,{type:'attack',id:f.id,auto:true}); return; } }
+  }
+  if (u.stay) return;
+  if (u.post){ if (!u.order && dist(u,u.post) > 2.5) order(u,{type:'move',x:u.post.x,z:u.post.z}); return; }
+  if (!lead || lead.floor || buildingAt(lead)) return;
   const d = dist(u,lead);
   if (d > 80){ const q = nearestFree(lead.x+rand(-3,3), lead.z+rand(-3,3)); u.x = q.x; u.z = q.z; u.path = []; u.order = null; return; }
   if (!u.order && d > 5){ const q = nearestFree(lead.x+rand(-2.5,2.5), lead.z+rand(-2.5,2.5)); order(u,{type:'move',x:q.x,z:q.z}); }
 }
+const petsAttack = t => { for (const q of units) if (q.team === 'pet' && q.role === 'guerra' && !q.forSale && !q.dead && !q.down && !q.stay && q.hunger > 0 && dist(q,t) < 60) order(q,{type:'attack',id:t.id,auto:true}); };
+const TRADER_GOODS = [['cacto',1],['cacto',5],['pao',1],['carne',1],['carne',5],['racao',1],['racao',5],['pomada',1],['trapo',1],['kit',1]];
+function buyGoods(h,id,n){ const k = Math.min(n, room(h,id)), cost = Math.round(ITEMS[id].price*1.25)*k; if (k < 1) return log('Sem espaço na mochila de '+h.name+'.', BAD); if (G.money < cost) return log('Moedas insuficientes.', BAD); G.money -= cost; give(h,id,k); log(h.name+' comprou '+k+' × '+ITEMS[id].name.toLowerCase()+' por '+cost+' moedas.'); }
 function buyPet(t){
   if (!t.forSale || G.money < t.forSale) return log('Moedas insuficientes.', BAD);
   G.money -= t.forSale; log('Você comprou '+t.name+' por '+t.forSale+' moedas.', GOOD); t.forSale = 0; t.stay = false; t.trader = null; t.order = null;
@@ -2450,7 +2472,7 @@ function traderTick(){
     const q = nearestFree(x,z); m.x = q.x; m.z = q.z; m.home = {x:q.x, z:q.z}; TRADER.ids = [m.id];
     const kinds = ['camelo','mastim'];
     kinds.forEach((k,i) => { const pt = spawnPet(k, q.x+(i ? 2.8 : -2.8), q.z+2.2, {forSale:PET_KINDS[k].price, stay:true, trader:m.id}); TRADER.ids.push(pt.id); });
-    TRADER.until = G.day+3; log('Um mercador de animais acampou perto da vila: toque no camelo ou no mastim para comprar. Fica 3 dias.', GOLD);
+    TRADER.until = G.day+3; log('Um mercador de animais acampou perto da vila: toque nele para comprar comida e curativos, ou no camelo e no mastim para comprar os bichos. Fica 3 dias.', GOLD);
   }
 }
 
@@ -3040,6 +3062,7 @@ const runMul = u => 1.35 + u.ath*.006;
 const runs = u => u.team === 'player' && G.gait && G.gait !== 'walk' && !u.carry && u.hunger > 0 && u.order && u.order.type !== 'attack' && u.jailed == null;
 function baseSpeed(u){
   let v = (3.6 + u.ath*.05) * (1 - heaviness(u)); if (u.carry) v *= .62;
+  if (u.team==='pet' && u.hunger <= 0) v *= .7;
   if (u.team==='player'){ if (u.hunger <= 0) v *= .7; if (u.hp < u.max*.35) v *= .75; if (load(u) > capOf(u)*.85) v *= .85; }
   const lg = limb(u,5)+limb(u,6); v *= .6 + .2*lg; if (lg < .3) v *= .5; // sem as pernas só rasteja
   return v;
@@ -3332,7 +3355,7 @@ function strike(a,b){
     else { pop(b,'bloqueou','#cfd8dc'); SFX.play('block',b.x,b.z); return; }
   }
   let dmg = WEAPONS[a.weapon].dmg * QUAL[ql(a,'weapon')].dmg * (1 + a.atk/60 + ws/120) * rand(.75,1.2) * soak;
-  if (a.team==='pet') dmg = (a.dmg || 10)*rand(.8,1.25);
+  if (a.team==='pet') dmg = (a.dmg || 10)*rand(.8,1.25)*(a.hunger <= 0 ? .6 : 1);
   else if (a.team==='beast') dmg = 13*(a.kind==='jackal' ? .6 : a.kind==='scorpion' ? .85 : 1)*rand(.8,1.25);
   else dmg *= .65 + .35*limb(a,4);
   if (a.team==='player' && a.hunger <= 0) dmg *= .6;
@@ -4300,7 +4323,7 @@ function tick(dt){
       continue;
     }
     if (u.hunger > 0 && !u.bleed && !(u.order && u.order.type==='attack')) healBy(u, dt*(u.pose==='sit'?2.4:safeTown?1.2:u.order?.15:.5));
-    if (u.team!=='player') u.hunger = 90;
+    if (u.team!=='player' && u.team!=='pet') u.hunger = 90;
     if ((u.thinkT = (u.thinkT||rand(0,.4)) - dt) <= 0){ u.thinkT = .4; think(u); }
     act(u,dt);
     // quem anda sem sair do lugar (colado num poste, numa quina) desiste da ordem e sai da quina, em vez de andar para sempre
@@ -4350,7 +4373,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,ch:b.ch||0,lv:b.lv||0,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, pets:units.filter(u => u.team === 'pet' && !u.forSale && !u.dead).map(u => ({kind:u.kind, name:u.name, hp:u.hp, x:+u.x.toFixed(1), z:+u.z.toFixed(1), inv:u.inv, stay:!!u.stay})), squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,ch:b.ch||0,lv:b.lv||0,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, pets:units.filter(u => u.team === 'pet' && !u.forSale && !u.dead).map(u => ({kind:u.kind, name:u.name, hp:u.hp, x:+u.x.toFixed(1), z:+u.z.toFixed(1), inv:u.inv, stay:!!u.stay, post:u.post||null, hunger:Math.round(u.hunger)})), squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -4504,7 +4527,7 @@ function start(data, slot, draft){
     G.money = storyOf(draft.story).money;
     newSquad(draft);
   }
-  if (data && Array.isArray(data.pets)) for (const d of data.pets) if (PET_KINDS[d.kind] && isFinite(d.x) && isFinite(d.z)) spawnPet(d.kind, d.x, d.z, {hp:d.hp, inv:d.inv && typeof d.inv === 'object' ? d.inv : {}, stay:d.stay});
+  if (data && Array.isArray(data.pets)) for (const d of data.pets) if (PET_KINDS[d.kind] && isFinite(d.x) && isFinite(d.z)) spawnPet(d.kind, d.x, d.z, {hp:d.hp, inv:d.inv && typeof d.inv === 'object' ? d.inv : {}, stay:d.stay, post:d.post && isFinite(d.post.x) ? d.post : null, hunger:isFinite(d.hunger) ? d.hunger : 90});
   traderLeave(); G.tradedDay = G.day;
   squad().forEach(u => { if (u.hair === undefined){ lookFill(u); dress(u); if (u.body) sizeBody(u.body,u); } });
   if (data && Array.isArray(data.candidates)) G.candidates = data.candidates.map(c => c && lookFill(c));
@@ -6090,13 +6113,13 @@ function command(sx,sy,touch,additive){
   if (hit && hit.type==='unit'){
     const t = hit.obj;
     if ((t.team === 'civil' || t.team === 'guard') && stanceOf(t) === 'neutro') return log('Segure em '+t.name+' ('+facOf(t).name+', neutro) para ver as opções: curar, inventário ou atacar.');
-    if (t.team === 'pet') return openNpcMenu(t, sx, sy);
+    if (t.team === 'pet' || (t.team === 'civil' && t.trader === true)) return openNpcMenu(t, sx, sy);
     if (t.team === 'beast' && t.down && !t.dead){ return openNpcMenu(t, sx, sy); }   // bicho desmaiado: saquear o mata, então pergunta antes
     if (t.down || t.dead){ if (!t.looted && t.team!=='guard'){ order(list[0],{type:'loot',id:t.id}); log(list[0].name+' vai saquear '+t.name+'.'); return hud(); } }
     else {
       // inimigo: um toque só marca; o segundo toque no mesmo alvo manda os selecionados atacarem
       const now = performance.now();
-      if (ui.tapEn && ui.tapEn.id === t.id && now - ui.tapEn.t < 700){ ui.tapEn = null; list.forEach(u => order(u,{type:'attack',id:t.id})); log('Atacar: '+t.name+' ('+facOf(t).name+').', BAD); return hud(); }
+      if (ui.tapEn && ui.tapEn.id === t.id && now - ui.tapEn.t < 700){ ui.tapEn = null; list.forEach(u => order(u,{type:'attack',id:t.id})); petsAttack(t); log('Atacar: '+t.name+' ('+facOf(t).name+').', BAD); return hud(); }
       ui.tapEn = {id:t.id, t:now}; pop(t,'toque de novo para atacar','#ffd08a'); return;
     }
   }
@@ -6174,15 +6197,23 @@ function openNpcMenu(t,x,y,fromStatic){
   const add = (text,fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(b); };
   if (t.team === 'pet' && !t.dead){
     if (t.forSale){ add('Comprar '+t.name+' · '+t.forSale+' moedas', () => buyPet(t), G.money < t.forSale); }
-    else { add(t.stay ? 'Mandar seguir o grupo' : 'Mandar ficar aqui', () => { t.stay = !t.stay; if (t.stay){ t.order = null; t.path = []; } log(t.name+(t.stay ? ' vai ficar aqui.' : ' volta a seguir o grupo.')); });
-      add('Soltar no deserto', () => { log(t.name+' foi solto.'); removeUnit(t); }); }
+    else {
+      add('Fome '+Math.round(t.hunger)+'% · '+DIETN[t.diet], () => {}, true);
+      const mode = (m,txt) => add(txt, () => { t.stay = m === 'stay'; t.post = m === 'guard' ? {x:t.x, z:t.z} : null; t.order = null; t.path = []; log(t.name+(m === 'follow' ? ' volta a seguir o grupo.' : m === 'stay' ? ' vai ficar parado aqui.' : ' vai guardar este ponto.')); });
+      if (t.stay || t.post) mode('follow','Seguir o grupo');
+      if (!t.stay) mode('stay','Ficar parado aqui');
+      if (!t.post || t.stay) mode('guard','Guardar este ponto' + (t.role === 'guerra' ? ' (ataca quem chegar)' : ''));
+      const home = bld('home'); if (home) add('Voltar à base', () => { const q = nearestFree(home.x + 3, home.z + 4); t.stay = false; t.post = {x:q.x, z:q.z}; t.order = {type:'move', x:q.x, z:q.z}; log(t.name+' vai para a base.'); });
+      add('Soltar no deserto', () => { log(t.name+' foi solto.'); removeUnit(t); });
+    }
   }
+  if (t.team === 'civil' && t.trader === true && !t.down){ for (const [id,n] of TRADER_GOODS) add('Comprar '+(n > 1 ? n+' × ' : '')+ITEMS[id].name+' · '+Math.round(ITEMS[id].price*1.25)*n+' moedas'+(ITEMS[id].hp ? '' : ''), () => buyGoods(h,id,n), G.money < Math.round(ITEMS[id].price*1.25)*n); }
   if (!t.down && (t.team === 'civil' || t.team === 'guard')) add('Falar', () => { if (t.keeper) return talkTo(t.keeper); order(h,{type:'talkTo',id:t.id}); selected.clear(); selected.add(h.id); log(h.name+' vai falar com '+t.name+'.'); });
   if (t.hp < t.max-3 && t.team !== 'bandit' && t.team !== 'beast') add('Curar (com '+h.name+')', () => { order(h,{type:'tend',id:t.id}); log(h.name+' vai cuidar de '+t.name+'.'); });
   if (t.down && !h.carry) add('Carregar', () => { order(h,{type:'carry',id:t.id}); log(h.name+' vai carregar '+t.name+'.'); });
   if (t.team === 'beast' && t.down && !t.dead && !t.looted) add('Saquear (mata o bicho)', () => { order(h,{type:'loot',id:t.id}); log(h.name+' vai saquear '+t.name+'. Isso vai matá-lo.'); });
-  if (t.team !== 'beast' && !(t.team === 'pet' && !t.dead && (t.forSale || t.role !== 'carga'))) add('Inventário', () => openWin('machine',{npc:t.id, mach:null, who:h.id}));
-  add('Atacar', () => { chosen().filter(standing).forEach(o => order(o,{type:'attack',id:t.id})); log(h.name+' ataca '+t.name+'!', BAD); });
+  if (t.team !== 'beast' && !(t.team === 'pet' && !t.dead && t.forSale)) add('Inventário', () => openWin('machine',{npc:t.id, mach:null, who:h.id}));
+  add('Atacar', () => { chosen().filter(standing).forEach(o => order(o,{type:'attack',id:t.id})); petsAttack(t); log(h.name+' ataca '+t.name+'!', BAD); });
   add('Cancelar', () => {});
   umenu.hidden = false;
   const w = umenu.offsetWidth, hh = umenu.offsetHeight;
@@ -6217,7 +6248,7 @@ function openStaticMenu(hit,x,y){
   if (!(isNpc && o.role === 'candidate')) add('Falar', () => isNpc ? (order(h,{type:'visit',npc:o.id}), selected.clear(), selected.add(h.id), log(h.name+' vai falar com '+name+'.')) : talkTo(key));
   if (!(isNpc && o.role === 'candidate')){
     add('Inventário', () => { const t = unit(); openWin('machine',{npc:t.id, mach:null, who:h.id}); });
-    add('Atacar', () => { const t = unit(); chosen().filter(standing).forEach(q => order(q,{type:'attack',id:t.id})); log(h.name+' parte para cima de '+t.name+'!', BAD); });
+    add('Atacar', () => { const t = unit(); chosen().filter(standing).forEach(q => order(q,{type:'attack',id:t.id})); petsAttack(t); log(h.name+' parte para cima de '+t.name+'!', BAD); });
   }
   add('Cancelar', () => {});
   umenu.hidden = false;
