@@ -167,3 +167,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V208: animal morto fica no mundo (25 min) com o inventário dentro; o jogador abre e pega os itens.
 - V209: ordens dos animais (seguir, ficar parado, guardar ponto, voltar à base; o mastim ataca junto com o grupo); animais têm fome e comem por dieta (camelo vegetariano, mastim carnívoro; comida da mochila deles ou do grupo); o mercador ambulante vende comida e curativos.
 - V210: plantio — Canteiro (aba Cozinha, 5 material, só fora das vilas): planta cacto ou raiz de areia (nova, vendida em lojas e no mercador), cresce de dia, colhe e replanta sozinho no estoque dele; comida também para os animais vegetarianos.
+- V211: canteiro com 5 cultivos — cacto, raiz, batata, trigo e algodão (rende pano); sementes vendidas nas lojas e no mercador ambulante.

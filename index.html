@@ -2425,7 +2425,7 @@ const PET_KINDS = {
   mastim:{name:'Mastim de guerra', role:'guerra', diet:'c', price:1300, max:130, cap:25, atk:20, def:14, tough:16, ath:22, dmg:20, blurb:'Carnívoro. Segue o grupo e ataca quem ameaça os seus.'}
 };
 function spawnPet(kind,x,z,o){ const K = PET_KINDS[kind], q = nearestFree(x,z); return makeUnit(Object.assign({team:'pet', kind, name:K.name, role:K.role, max:K.max, atk:K.atk, def:K.def, tough:K.tough, ath:K.ath, dmg:K.dmg, cap:K.cap, diet:K.diet, x:q.x, z:q.z, face:rand(0,6.28)}, o || {})); }
-const PET_FOOD = {cacto:'v', pao:'v', raiz:'v', carne:'c', carnecrua:'c', carnepodre:'c', queijo:'o', racao:'o', ensopado:'o'};   // v: vegetais · c: carne · o: serve para os dois
+const PET_FOOD = {cacto:'v', pao:'v', raiz:'v', trigo:'v', batata:'v', carne:'c', carnecrua:'c', carnepodre:'c', queijo:'o', racao:'o', ensopado:'o'};   // v: vegetais · c: carne · o: serve para os dois
 const DIETN = {v:'vegetariano', c:'carnívoro', o:'come de tudo'};
 const petEats = (u,id) => { const d = PET_FOOD[id]; return !!d && (d === 'o' || u.diet === 'o' || d === u.diet); };
 function petEat(u){
@@ -2455,7 +2455,7 @@ function petThink(u){
   if (!u.order && d > 5){ const q = nearestFree(lead.x+rand(-2.5,2.5), lead.z+rand(-2.5,2.5)); order(u,{type:'move',x:q.x,z:q.z}); }
 }
 const petsAttack = t => { for (const q of units) if (q.team === 'pet' && q.role === 'guerra' && !q.forSale && !q.dead && !q.down && !q.stay && q.hunger > 0 && dist(q,t) < 60) order(q,{type:'attack',id:t.id,auto:true}); };
-const TRADER_GOODS = [['cacto',1],['cacto',5],['raiz',1],['raiz',5],['pao',1],['carne',1],['carne',5],['racao',1],['racao',5],['pomada',1],['trapo',1],['kit',1]];
+const TRADER_GOODS = [['cacto',1],['cacto',5],['raiz',1],['raiz',5],['batata',1],['batata',5],['trigo',5],['algodao',1],['algodao',5],['pao',1],['carne',1],['carne',5],['racao',1],['racao',5],['pomada',1],['trapo',1],['kit',1]];
 function buyGoods(h,id,n){ const k = Math.min(n, room(h,id)), cost = Math.round(ITEMS[id].price*1.25)*k; if (k < 1) return log('Sem espaço na mochila de '+h.name+'.', BAD); if (G.money < cost) return log('Moedas insuficientes.', BAD); G.money -= cost; give(h,id,k); log(h.name+' comprou '+k+' × '+ITEMS[id].name.toLowerCase()+' por '+cost+' moedas.'); }
 function buyPet(t){
   if (!t.forSale || G.money < t.forSale) return log('Moedas insuficientes.', BAD);
@@ -2827,6 +2827,9 @@ const ITEMS = {
   cobre:{name:'Minério de cobre', cat:'minério', w:2, price:30, sell:12, stack:5, desc:'Raro e valioso. Fica longe da cidade.'},
   cacto:{name:'Fruto de cacto', cat:'comida', w:1, price:5, food:20, stack:5},
   pao:{name:'Pão de areia', cat:'comida', w:1, price:8, food:30, stack:5},
+  trigo:{name:'Trigo', cat:'comida', w:.6, price:4, food:14, stack:10, desc:'Grão colhido no canteiro. Mata a fome pouco, mas rende muito. Também serve de semente.'},
+  batata:{name:'Batata do deserto', cat:'comida', w:1, price:10, food:34, stack:5, desc:'Rende bem e enche o estômago. Também serve de semente para o canteiro.'},
+  algodao:{name:'Semente de algodão', cat:'material', w:.2, price:7, sell:3, stack:10, desc:'Plante no canteiro: rende pano e mais sementes.'},
   raiz:{name:'Raiz de areia', cat:'comida', w:1, price:9, food:28, stack:5, desc:'Tubérculo do deserto. Serve de comida e de semente para o canteiro.'},
   queijo:{name:'Queijo de cabra', cat:'comida', w:1, price:14, food:35, stack:5},
   carne:{name:'Carne seca', cat:'comida', w:1, price:16, food:45, stack:5},
@@ -2920,11 +2923,11 @@ const dgRoll = (rare) => { const lv = rare ? (Math.random() < .6 ? 2 : Math.rand
 const STOCK = {
   armas:{w0:3,w3:3,w1:2,w4:2,w5:1,w7:1,w2:1,w6:1,dg_w1:1,dg_w4:1,dg_w5:1},
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1,dg_h3:1,dg_p2:1,dg_a4:1},
-  mochilas:{raiz:8,saco:2,material:6,eletronico:5,pano:10,k1:4,k2:3,k3:2,k4:1,k5:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
+  mochilas:{raiz:8,batata:8,trigo:12,algodao:8,saco:2,material:6,eletronico:5,pano:10,k1:4,k2:3,k3:2,k4:1,k5:1,gazua:4,trapo:8,pomada:5,kit:6,tala:3,cirurgia:2,racao:10},
   bar:{cacto:15,pao:15,queijo:10,carne:10,racao:8,ensopado:8,tonico:5},
   biblioteca:{livro:14},
   cforja:{w0:2,w3:2,w1:2,w4:2,w5:2,w7:1,w2:1,w6:1,a3:2,a1:2,a4:2,a2:1,a5:1,h1:2,h2:2,h3:1,p1:2,p2:1,dg_w2:1,dg_w6:1,dg_w7:1,dg_a2:1,dg_a5:1,dg_w8:1,dg_h4:1},
-  cmercado:{raiz:6,saco:2,material:6,eletronico:4,pano:8,k1:3,k2:3,k3:2,k4:2,k5:1,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
+  cmercado:{raiz:6,batata:6,trigo:10,algodao:6,saco:2,material:6,eletronico:4,pano:8,k1:3,k2:3,k3:2,k4:2,k5:1,gazua:3,trapo:6,pomada:4,kit:5,tala:3,cirurgia:2,racao:8,cacto:8,pao:8,carne:5},
   cpousada:{cacto:8,pao:10,queijo:6,carne:6,ensopado:6,tonico:4}
 };
 // cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja de Pedralva tem mais sorte)
@@ -3900,14 +3903,24 @@ function newDay(){ traderTick(); if (!units.some(p => p.hauler && !p.dead)) spaw
 const CG = {prod:0, use:0, sat:1, flow:0, bat:0, cap:0}; const BAT_KWH = 8, BAT_IN = 4, BAT_OUT = 6;   // rede local dos geradores montados pelo jogador
 const PW = {t:0, ph:Math.random()*6, wind:.55, prod:0, use:0, sat:1, flow:0, batt:30, ledT:0, uiT:0};
 const rateOf = f => f >= .66 ? 'Alta' : f >= .33 ? 'Média' : 'Baixa';
-const CROPS = {cacto:{t:240, n:4, col:0x5f9a4a, w:.24, h:.9}, raiz:{t:330, n:5, col:0x8aa84a, w:.34, h:.55}};   // segundos de jogo até colher, quantas saem e o visual
+const CROPS = {   // seed: o que se planta · out: o que a colheita dá (uma semente fica para replantar) · t: segundos de jogo até colher
+  cacto:{name:'Cacto', t:240, out:{cacto:4}, col:0x5f9a4a, w:.24, h:.9},
+  raiz:{name:'Raiz', t:330, out:{raiz:5}, col:0x8aa84a, w:.34, h:.55},
+  batata:{name:'Batata', t:360, out:{batata:5}, col:0x6f9a3a, w:.4, h:.5},
+  trigo:{name:'Trigo', t:200, out:{trigo:7}, col:0xb8b04a, w:.16, h:.95},
+  algodao:{name:'Algodão', t:300, out:{pano:3, algodao:1}, col:0x9ab06a, w:.3, h:.7}
+};
+const SEEDS = ['batata','raiz','trigo','algodao','cacto'];
 function farmTick(dt){
   const sun = clamp((daylight()-.2)/.5, .2, 1)*(STORM > .5 ? .5 : 1);
   for (const b of BUILT){
     if (b.kind !== 'canteiro' || b.site) continue;
-    if (!b.crop){ const sd = ['raiz','cacto'].find(k => count(b,k) > 0); if (sd){ take(b,sd,1); b.crop = sd; b.grow = 0; } }
+    if (!b.crop){ const sd = SEEDS.find(k => count(b,k) > 0); if (sd){ take(b,sd,1); b.crop = sd; b.grow = 0; } }
     else if (b.grow < 1){ b.grow = Math.min(1, b.grow + dt*sun/CROPS[b.crop].t); }
-    else { const C = CROPS[b.crop], got = Math.min(C.n, room(b,b.crop)); if (got >= 1){ give(b,b.crop,got); b.ripe = 0; if (count(b,b.crop) > 0){ take(b,b.crop,1); b.grow = 0; } else b.crop = null; } }   // colheu: tira 1 para replantar
+    else {
+      const C = CROPS[b.crop], need = Object.keys(C.out).reduce((w,k) => w + C.out[k]*ITEMS[k].w, 0);
+      if (capOf(b) - load(b) >= need){ const key = b.crop; for (const k in C.out) give(b,k,C.out[k]); b.crop = null; b.grow = 0; if (count(b,key) > 0){ take(b,key,1); b.crop = key; } }
+    }
     const pl = b.mesh && b.mesh.userData.plants; if (pl){
       const C = b.crop && CROPS[b.crop], g = b.grow || 0, key = b.crop+':'+Math.round(g*20);
       if (b._pk !== key){ b._pk = key; if (C) pl[0].material.color.setHex(g >= 1 ? 0xd8c34a : C.col); for (const m of pl){ m.visible = !!C; if (C){ m.scale.set(C.w/.24, Math.max(.05, g*C.h/.8), C.w/.24); m.position.y = .16 + Math.max(.05, g*C.h)/2; } } }
@@ -4586,6 +4599,9 @@ Object.assign(ICON, {
   carnepodre: `<path d="M8 30C5 19 16 9 28 11s16 10 11 18-13 4-17 9-11 3-14-8z" fill="#6f7a45" ${S}/><path d="M17 24c5-7 12-8 18-5M18 31c4-5 9-3 13-8" fill="none" stroke="#a9b56a" stroke-width="2.5"/><circle cx="30" cy="26" r="3" fill="#3f4a2a"/><circle cx="20" cy="20" r="2" fill="#3f4a2a"/>`,
   couro: `<path d="M10 10l9 4h10l9-4 5 12-6 4v14H11V26l-6-4z" fill="#a8683a" ${S}/><path d="M17 20v16M31 20v16" stroke="#6b4022" stroke-width="2" stroke-dasharray="3 3"/>`,
   cacto: `<ellipse cx="24" cy="29" rx="13" ry="15" fill="#b5446e" ${S}/><path d="M24 14c-1-6 3-9 8-9-1 5-3 8-8 9z" fill="#6f9a46" ${S}/><path d="M17 22h2M28 20h2M31 30h2M20 33h2M26 38h2" stroke="#f3d9a0" stroke-width="2.5"/>`,
+  trigo: `<path d="M24 44V14" stroke="#7a5a22" stroke-width="3" stroke-linecap="round"/><path d="M24 14c-5-1-7-5-6-9 5 1 7 5 6 9zM24 14c5-1 7-5 6-9-5 1-7 5-6 9zM24 24c-5-1-7-5-6-9 5 1 7 5 6 9zM24 24c5-1 7-5 6-9-5 1-7 5-6 9zM24 34c-5-1-7-5-6-9 5 1 7 5 6 9zM24 34c5-1 7-5 6-9-5 1-7 5-6 9z" fill="#e0b84a" ${S}/>`,
+  batata: `<ellipse cx="24" cy="27" rx="16" ry="12" fill="#b98a52" ${S}/><circle cx="18" cy="24" r="1.6" fill="#6a4a22"/><circle cx="28" cy="30" r="1.6" fill="#6a4a22"/><circle cx="30" cy="22" r="1.4" fill="#6a4a22"/>`,
+  algodao: `<circle cx="18" cy="22" r="8" fill="#f4f1e8" ${S}/><circle cx="28" cy="20" r="8" fill="#f4f1e8" ${S}/><circle cx="24" cy="29" r="8" fill="#f4f1e8" ${S}/><path d="M24 36v8" stroke="#5f7a3a" stroke-width="3"/>`,
   raiz: `<path d="M10 18c8-6 22-6 28 2-4 10-14 18-24 20-6-6-8-14-4-22z" fill="#c78b52" ${S}/><path d="M30 14c1-6 6-9 11-8-1 5-4 8-11 8zM18 14c-3-5-8-6-12-3 3 4 7 5 12 3z" fill="#6f9a46" ${S}/><path d="M16 28l6 3M22 22l7 3" stroke="#7a4a22" stroke-width="2" stroke-linecap="round"/>`,
   pao: `<path d="M6 30c0-13 8-19 18-19s18 6 18 19c0 6-4 8-8 8H14c-4 0-8-2-8-8z" fill="#c98f46" ${S}/><path d="M15 18l5 9M24 15l4 10M33 19l2 8" stroke="#f0d196" stroke-width="3" fill="none"/>`,
   queijo: `<path d="M6 30L36 10l7 14v12L8 40z" fill="#e8c455" ${S}/><path d="M6 30l37-6" stroke="#14100c" stroke-width="2"/><circle cx="18" cy="34" r="3" fill="#a8842c"/><circle cx="32" cy="31" r="2.4" fill="#a8842c"/><circle cx="29" cy="20" r="2" fill="#a8842c"/>`,
@@ -5377,10 +5393,10 @@ const STORE = {   // construções que guardam itens: capacidade em kg e o tipo 
   armario:{cap:240, cat:'comida', name:'Armário de comida', sub:'Só comida, em grande quantidade.', only:'só guarda comida'},
   caixa:{cap:400, cat:'minério', name:'Caixa de minério', sub:'Só minério, em grande quantidade.', only:'só guarda minério'},
   depgrande:{cap:500, cat:null, name:'Depósito grande', sub:'Guarde qualquer item, em grande quantidade.', only:''},
-  canteiro:{cap:60, cat:'comida', name:'Canteiro', sub:'Ponha um fruto de cacto ou uma raiz para plantar; a colheita aparece aqui.', only:'só guarda comida'}
+  canteiro:{cap:60, cat:null, name:'Canteiro', sub:'Ponha uma semente (cacto, raiz, batata, trigo ou algodão) para plantar; a colheita aparece aqui.', only:''}
 };
 const BUILD_DEFS = {
-  canteiro:{tab:'cook', name:'Canteiro', t:14, need:{material:5}, drop:{material:4}, desc:'Horta ao ar livre. Abra e ponha 1 fruto de cacto ou 1 raiz de areia para plantar: cresce de dia (mais devagar à noite e na tempestade) e a colheita vai para o estoque dele, já replantando sozinho. Cacto rende 3 por colheita, raiz 4. Só ao ar livre. Esvazie antes de desmontar.'},
+  canteiro:{tab:'cook', name:'Canteiro', t:14, need:{material:5}, drop:{material:4}, desc:'Horta ao ar livre. Abra e ponha 1 semente para plantar: fruto de cacto, raiz de areia, batata, trigo ou semente de algodão. Cresce de dia (mais devagar à noite e na tempestade), guarda a colheita no próprio estoque e replanta sozinho. Algodão rende pano. Só ao ar livre. Esvazie antes de desmontar.'},
   fogueira:{tab:'camp', name:'Fogueira', t:7, need:{}, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa. Não precisa de nada.'},
   saco:{tab:'camp', name:'Saco de dormir', t:9, need:{saco:1}, desc:'Uma pessoa dorme no chão. Cura bem devagar (0,35 por segundo; as camas da vila curam de 0,8 a 1,5), um pouco mais perto de uma fogueira. Gasta 1 item Saco de dormir da mochila; ao desmontar, ele volta. Também vale no 2º andar da sua casa.'},
   cama:{tab:'camp', name:'Cama improvisada', t:14, need:{material:3, pano:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'},
@@ -5813,7 +5829,7 @@ function openCampMenu(b,x,y){
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
   if (!b.site && GEN_KW[b.kind]) add('Gera '+kw(b.out || 0)+' agora · '+BUILT.filter(q => q.net === 'c' && (POWER[q.kind] || LAMPS[q.kind])).length+' ligados', () => {}, true);
-  if (!b.site && b.kind === 'canteiro') add(b.crop ? (b.crop === 'cacto' ? 'Cacto' : 'Raiz')+' · '+Math.round((b.grow||0)*100)+'%'+(b.grow >= 1 ? ' (pronto, estoque cheio?)' : '') : 'Vazio: ponha 1 cacto ou 1 raiz', () => {}, true);
+  if (!b.site && b.kind === 'canteiro') add(b.crop ? CROPS[b.crop].name+' · '+Math.round((b.grow||0)*100)+'%'+(b.grow >= 1 ? ' (pronto, estoque cheio?)' : '') : 'Vazio: ponha 1 semente (cacto, raiz, batata, trigo ou algodão)', () => {}, true);
   if (!b.site && b.kind === 'bateria') add(b.net === 'c' ? 'Carga '+(b.ch||0).toFixed(1)+' / '+BAT_KWH+' kWh · '+(CG.flow > .05 ? 'carregando' : CG.flow < -.05 ? 'descarregando' : 'parada') : 'Sem gerador por perto (raio de '+GEN_R+' m)', () => {}, true);
   if (who && !b.site && b.kind === 'estante') add('Abrir a estante de pesquisa', () => openLab(b));
   if (who && !b.site && STORE[b.kind]) add('Abrir: '+STORE[b.kind].name, () => openLab(b));
