@@ -2345,6 +2345,16 @@ function beastKind(u, body){
     const leg = shape('splg', () => [mk(5,cube(.12,.55,.12,0x3a2f26,0,-.28,0))], .55);
     for (const [x,z] of [[-.6,.45],[.6,.45],[-.6,-.2],[.6,-.2],[-.6,-.7],[.6,-.7]]) u.legs.push(piece(leg, body, x,.55,z));
     body.scale.set(big*1.1,big*1.1,big*1.1);
+  } else if (u.kind === 'camelo'){
+    piece(shape('camel', () => [mk(5,cube(.95,.8,1.8,0xc2a070,0,1.7,0)), mk(5,cube(.6,.55,.7,0xb08f5c,0,2.3,-.15)), mk(5,cube(.32,1.0,.34,0xc2a070,0,2.25,1.0)),
+      mk(5,cube(.38,.34,.7,0xcdb084,0,2.8,1.3)), mk(0,cube(.2,.12,.5,0x6a4a2c,0,1.55,.0)), mk(0,cube(.12,.5,.12,0xa98558,0,1.5,-1.0)), mk(0,cube(1.0,.12,.9,0x8a3b2a,0,2.14,-.1)), mk(0,cube(.7,.5,.5,0x6a4a2c,.62,1.75,-.05)), mk(0,cube(.7,.5,.5,0x6a4a2c,-.62,1.75,-.05))]), body, 0,0,0, true);
+    const leg = shape('clg', () => [mk(5,cube(.22,1.3,.22,0xa98558,0,-.65,0))], 1.3);
+    for (const [x,z] of [[-.3,.65],[.3,.65],[-.3,-.65],[.3,-.65]]) u.legs.push(piece(leg, body, x,1.3,z));
+  } else if (u.kind === 'mastim'){
+    piece(shape('mast', () => [mk(5,cube(.8,.75,1.5,0x4b3a2e,0,1.05,0)), mk(5,cube(.55,.5,.6,0x5a4636,0,1.4,.95)), mk(0,cube(.3,.2,.3,0x2a211a,0,1.3,1.3)),
+      mk(0,cube(.16,.26,.1,0x2a211a,-.18,1.75,.85)), mk(0,cube(.16,.26,.1,0x2a211a,.18,1.75,.85)), mk(5,cube(.16,.16,.7,0x4b3a2e,0,1.15,-1.0)), mk(0,cube(.86,.16,.9,0x7a2a22,0,1.46,.0))]), body, 0,0,0, true);
+    const leg = shape('mlg', () => [mk(5,cube(.2,.8,.2,0x3a2d23,0,-.4,0))], .8);
+    for (const [x,z] of [[-.28,.55],[.28,.55],[-.28,-.5],[.28,-.5]]) u.legs.push(piece(leg, body, x,.8,z));
   } else {
     piece(shape('jack', () => [mk(5,cube(.6,.55,1.3,0xb89b6a,0,.95,0)), mk(5,cube(.42,.4,.55,0xc9ad82,0,1.15,.85)),
       mk(0,cube(.14,.3,.1,0x8f7650,-.12,1.5,.8)), mk(0,cube(.14,.3,.1,0x8f7650,.12,1.5,.8)), mk(5,cube(.14,.14,.7,0x8f7650,0,1.1,-.9))]), body, 0,0,0, true);
@@ -2355,7 +2365,7 @@ function beastKind(u, body){
 }
 function makeMesh(u){
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); u.legs = []; u.arm = null; u.arm2 = null; u.trunk = null; u.held = u.weapon;
-  if (u.team === 'beast' && u.kind) beastKind(u, body);
+  if ((u.team === 'beast' || u.team === 'pet') && u.kind) beastKind(u, body);
   else if (u.team === 'beast'){
     piece(shape('beast', () => [mk(5,cube(.9,.8,1.9,0x7a3f35,0,1,0)), mk(5,cube(.65,.6,.7,0x8f4c3f,0,1.35,1.2)),
       mk(0,cube(.12,.12,.6,0xe8dcc4,-.22,1.1,1.65)), mk(0,cube(.12,.12,.6,0xe8dcc4,.22,1.1,1.65))]), body, 0,0,0, true);
@@ -2409,6 +2419,41 @@ function makeUnit(o){
 function removeUnit(u){ scene.remove(u.mesh); if (u.ring) scene.remove(u.ring); units.splice(units.indexOf(u),1); }
 const squad = () => units.filter(u => u.team==='player' && !u.dead);
 const standing = u => !u.down && !u.dead;
+// animais de estimação: o de carga leva uma mochila enorme, o de guerra luta ao lado do grupo; vêm de mercadores ambulantes
+const PET_KINDS = {
+  camelo:{name:'Camelo de carga', role:'carga', price:900, max:150, cap:170, atk:4, def:6, tough:12, ath:6, dmg:6, blurb:'Anda atrás do grupo e leva até 170 kg na mochila dele.'},
+  mastim:{name:'Mastim de guerra', role:'guerra', price:1300, max:130, cap:25, atk:20, def:14, tough:16, ath:22, dmg:20, blurb:'Segue o grupo e ataca quem ameaça os seus.'}
+};
+function spawnPet(kind,x,z,o){ const K = PET_KINDS[kind], q = nearestFree(x,z); return makeUnit(Object.assign({team:'pet', kind, name:K.name, role:K.role, max:K.max, atk:K.atk, def:K.def, tough:K.tough, ath:K.ath, dmg:K.dmg, cap:K.cap, x:q.x, z:q.z, face:rand(0,6.28)}, o || {})); }
+function petThink(u){
+  const lead = chosen()[0] || squad().find(standing);
+  if (u.forSale || !lead) return;
+  if (u.order && u.order.type === 'attack') return;
+  if (u.role === 'guerra' && !u.stay){ const f = findFoe(u, 12); if (f && dist(f,lead) < 32 && (f.floor||0) === 0){ order(u,{type:'attack',id:f.id,auto:true}); return; } }
+  if (u.stay || lead.floor || buildingAt(lead)) return;
+  const d = dist(u,lead);
+  if (d > 80){ const q = nearestFree(lead.x+rand(-3,3), lead.z+rand(-3,3)); u.x = q.x; u.z = q.z; u.path = []; u.order = null; return; }
+  if (!u.order && d > 5){ const q = nearestFree(lead.x+rand(-2.5,2.5), lead.z+rand(-2.5,2.5)); order(u,{type:'move',x:q.x,z:q.z}); }
+}
+function buyPet(t){
+  if (!t.forSale || G.money < t.forSale) return log('Moedas insuficientes.', BAD);
+  G.money -= t.forSale; log('Você comprou '+t.name+' por '+t.forSale+' moedas.', GOOD); t.forSale = 0; t.stay = false; t.trader = null; t.order = null;
+}
+// mercador ambulante: aparece perto da vila a cada poucos dias, com um camelo e um mastim à venda, e vai embora
+const TRADER = {until:0, ids:[]};
+function traderLeave(){ for (const id of TRADER.ids){ const q = byId(id); if (q && (q.forSale || q.team === 'civil')) removeUnit(q); } TRADER.ids = []; TRADER.until = 0; }
+function traderTick(){
+  if (TRADER.until && G.day >= TRADER.until){ traderLeave(); log('O mercador de animais partiu para o deserto.'); }
+  if (!TRADER.until && G.day >= 2 && G.day % 4 === 2 && G.tradedDay !== G.day){
+    G.tradedDay = G.day;
+    const a = rand(0, 6.28), x = Math.cos(a)*62, z = Math.sin(a)*62, m = makeUnit({team:'civil', name:'Mercador de animais', x:0, z:0, stay:true, passive:true, trader:true, max:90, color:0x8a5a2c});
+    const q = nearestFree(x,z); m.x = q.x; m.z = q.z; m.home = {x:q.x, z:q.z}; TRADER.ids = [m.id];
+    const kinds = ['camelo','mastim'];
+    kinds.forEach((k,i) => { const pt = spawnPet(k, q.x+(i ? 2.8 : -2.8), q.z+2.2, {forSale:PET_KINDS[k].price, stay:true, trader:m.id}); TRADER.ids.push(pt.id); });
+    TRADER.until = G.day+3; log('Um mercador de animais acampou perto da vila: toque no camelo ou no mastim para comprar. Fica 3 dias.', GOLD);
+  }
+}
+
 const WCLS = ['Contusão','Lâmina curta','Espadas','Lâmina curta','Machados','Lanças','Contusão','Espadas','Espadas','Contusão'], WS_CAP = 40;
 // habilidade com o tipo de arma que o personagem está usando (Lâmina curta, Espadas, Machados...)
 const wsOf = u => (u.ws && u.ws[WCLS[u.weapon]]) || 0;
@@ -2420,9 +2465,10 @@ const wild = t => t === 'bandit' || t === 'beast';
 // facções: cada uma tem uma postura com o jogador. Neutro: só se ataca segurando o toque (aba de opções). Inimigo: toque duplo no mesmo alvo ataca.
 const FAC = {povo:{name:'Povo da vila', rep:0}, guarda:{name:'Guarda', rep:0}, bandidos:{name:'Saqueadores', rep:-100}, feras:{name:'Feras do deserto', rep:-100}};
 const facOf = u => FAC[u.team === 'civil' ? 'povo' : u.team === 'guard' ? 'guarda' : u.team === 'bandit' ? 'bandidos' : u.team === 'beast' ? 'feras' : 'povo'];
-const stanceOf = u => u.team === 'player' ? 'aliado' : facOf(u).rep <= -60 || (u.team === 'guard' && u.intr) ? 'inimigo' : 'neutro';
+const stanceOf = u => u.team === 'player' || u.team === 'pet' ? 'aliado' : facOf(u).rep <= -60 || (u.team === 'guard' && u.intr) ? 'inimigo' : 'neutro';
 function hostile(a,b){
   if (a.team === b.team) return false;
+  if (a.team === 'pet' || b.team === 'pet'){ const o = a.team === 'pet' ? b : a; return wild(o.team); }
   const sg = x => x.shop && x.team === 'guard';
   if (sg(a) || sg(b)){ const s = sg(a) ? a : b, o = s === a ? b : a; if (o.shop) return false; return o.intr === s.shop || wild(o.team); }
   if (a.team === 'guard' || b.team === 'guard'){ const o = a.team === 'guard' ? b : a; return !!o.wanted || wild(o.team); }
@@ -2836,13 +2882,18 @@ for (const id of Object.keys(ITEMS)){
 // Forja de equipamentos: um diagrama ensina a receita (cada grau de qualidade tem o seu, bem mais caro) e a bigorna gasta placas de ferro
 const FORGE_BASE = {w1:[2,40], w4:[3,55], w5:[2,45], w2:[4,70], w6:[5,85], w7:[5,80], a4:[6,100], a2:[9,140], a5:[14,200], h3:[3,50], p2:[4,60], w8:[3,75,'placacobre'], w9:[4,85,'placacobre'], a6:[8,130,'placacobre'], h4:[3,55,'placacobre'], p3:[4,65,'placacobre']};   // placas (ferro, ou cobre quando indicado) e segundos
 const FORGE = {};
+const RARN = ['Comum','Raro','Épico','Único'], FORGE_UP = [null, null, {money:300, material:8, eletronico:4}, {money:900, material:16, eletronico:10}, {money:2500, material:30, eletronico:20}];   // custo de subir a forja para o nível 2, 3 e 4
 for (const id in FORGE_BASE) for (let q=0;q<=4;q++){
   const oid = q ? id+'q'+q : id, [pl,t,mat] = FORGE_BASE[id], it = ITEMS[oid];
-  FORGE[oid] = {plates:Math.round(pl*(1+q*.5)), t:Math.round(t*(1+q*.4)), q, mat:mat || 'placaferro'};
-  ITEMS['dg_'+oid] = {name:'Diagrama: '+it.name, cat:'diagrama', w:.1, stack:1, sz:[1,1], q, price:Math.round(it.price*(q ? 1.0 : .5)), sell:Math.round(it.price*(q ? .3 : .15)), desc:'Ensina a forjar '+it.name+' na bigorna ('+FORGE[oid].plates+' placas de '+(FORGE[oid].mat === 'placacobre' ? 'cobre' : 'ferro')+'). Abra a fornalha e toque em Aprender.'+(q ? ' Diagrama de qualidade: raro e caro.' : '')};
+  const lv = Math.max(pl <= 3 ? 1 : pl <= 6 ? 2 : 3, [1,2,3,4,4][q]);   // nível de forja exigido: quanto mais rara a peça, melhor a forja
+  FORGE[oid] = {plates:Math.round(pl*(1+q*.5)), t:Math.round(t*(1+q*.4)), q, lv, mat:mat || 'placaferro'};
+  ITEMS['dg_'+oid] = {name:'Diagrama: '+it.name, cat:'diagrama', w:.1, stack:1, sz:[1,1], q, lv, rar:RARN[lv-1], price:Math.round(it.price*(q ? 1.0 : .5)*[1,1.4,2,3][lv-1]), sell:Math.round(it.price*(q ? .3 : .15)*[1,1.4,2,3][lv-1]), desc:'['+RARN[lv-1]+' · exige forja nível '+lv+'] Ensina a forjar '+it.name+' na bigorna ('+FORGE[oid].plates+' placas de '+(FORGE[oid].mat === 'placacobre' ? 'cobre' : 'ferro')+'). Abra a fornalha e toque em Aprender.'+(lv === 4 ? ' Diagrama único: só existe um de cada no mundo.' : lv > 1 ? ' Quanto mais raro, mais caro e mais difícil de achar.' : '')};
 }
 FORGE.eletronico = {plates:1, t:18, q:0, mat:'placacobre', out:'eletronico', n:3, basic:true, label:'Fios e eletrônicos (x3)'};   // receita básica da bigorna: não precisa de diagrama
 const DG_COPPER = Object.keys(FORGE).filter(k => !FORGE[k].q && !FORGE[k].basic && FORGE[k].mat === 'placacobre'), DG_COMMON = Object.keys(FORGE).filter(k => !FORGE[k].q && !FORGE[k].basic && FORGE[k].mat === 'placaferro'), DG_FINE = Object.keys(FORGE).filter(k => FORGE[k].q);
+const learnedDg = k => { try { return !!G.unlocked['dg_'+k]; } catch(e){ return false; } };   // freshStock roda antes de G existir
+const DG_LV = lv => Object.keys(FORGE).filter(k => !FORGE[k].basic && FORGE[k].lv === lv && !learnedDg(k));   // diagramas ainda não aprendidos de uma raridade (1 comum … 4 único)
+const dgRoll = (rare) => { const lv = rare ? (Math.random() < .6 ? 2 : Math.random() < .75 ? 3 : 4) : 1, c = DG_LV(lv); return c.length ? 'dg_'+pick(c) : null; };
 const STOCK = {
   armas:{w0:3,w3:3,w1:2,w4:2,w5:1,w7:1,w2:1,w6:1,dg_w1:1,dg_w4:1,dg_w5:1},
   armaduras:{a3:3,a1:2,a4:1,a2:1,a5:1,h1:3,h2:2,h3:1,p1:3,p2:1,dg_h3:1,dg_p2:1,dg_a4:1},
@@ -2855,11 +2906,11 @@ const STOCK = {
 };
 // cada dia a loja pode trazer versões melhores do que vende; as de grau alto são raras (e a forja de Pedralva tem mais sorte)
 const QCH = {armas:[.3,.12,.04,0], armaduras:[.3,.12,.04,0], cforja:[.4,.25,.12,.04]};
-const DGCH = {armas:[.1,.04,0,0], armaduras:[.1,.04,0,0], cforja:[.3,.18,.08,.03]};
+const DGCH = {armas:[.1,.04,0,0], armaduras:[.1,.04,0,0], cforja:[.3,.18,.06,.02]};
 function freshStock(){
   const st = JSON.parse(JSON.stringify(STOCK));
   for (const place in QCH) for (const id of Object.keys(st[place])){ if (!ITEMS[id].slot) continue; for (let q=1;q<=4;q++) if (Math.random() < QCH[place][q-1]) st[place][id+'q'+q] = 1; }
-  for (const place in DGCH){ const mine = DG_FINE.filter(k => place === 'cforja' || (place === 'armas' ? k[0] === 'w' : k[0] !== 'w')); for (let q=1;q<=4;q++) if (Math.random() < DGCH[place][q-1]){ const c = mine.filter(k => FORGE[k].q === q); if (c.length) st[place]['dg_'+pick(c)] = 1; } }   // diagrama de qualidade: raríssimo
+  for (const place in DGCH){ const mine = DG_FINE.filter(k => place === 'cforja' || (place === 'armas' ? k[0] === 'w' : k[0] !== 'w')); for (let q=1;q<=4;q++) if (Math.random() < DGCH[place][q-1]){ const c = mine.filter(k => FORGE[k].q === q && !learnedDg(k)); if (c.length) st[place]['dg_'+pick(c)] = 1; } }   // diagrama de qualidade: raríssimo
   return st;
 }
 // como no Kenshi: cada comerciante só compra o que vende e tem um caixa limitado
@@ -3281,7 +3332,8 @@ function strike(a,b){
     else { pop(b,'bloqueou','#cfd8dc'); SFX.play('block',b.x,b.z); return; }
   }
   let dmg = WEAPONS[a.weapon].dmg * QUAL[ql(a,'weapon')].dmg * (1 + a.atk/60 + ws/120) * rand(.75,1.2) * soak;
-  if (a.team==='beast') dmg = 13*(a.kind==='jackal' ? .6 : a.kind==='scorpion' ? .85 : 1)*rand(.8,1.25);
+  if (a.team==='pet') dmg = (a.dmg || 10)*rand(.8,1.25);
+  else if (a.team==='beast') dmg = 13*(a.kind==='jackal' ? .6 : a.kind==='scorpion' ? .85 : 1)*rand(.8,1.25);
   else dmg *= .65 + .35*limb(a,4);
   if (a.team==='player' && a.hunger <= 0) dmg *= .6;
   dmg *= 1 - protection(b);
@@ -3456,6 +3508,7 @@ function findFoe(u, range){
 function think(u){
   if (u.alarm > 0) u.alarm -= .4;
   if (G.alertT > 0) G.alertT -= .4 / Math.max(1, units.filter(g => g.team === 'guard').length)*1;
+  if (u.team==='pet') return petThink(u);
   if (u.team==='player'){
     for (const id in u.hot){ const c = count(u,id); if (c <= 0) delete u.hot[id]; else if (u.hot[id] > c) u.hot[id] = c; }
     if (u.wanted){
@@ -3614,13 +3667,13 @@ function act(u,dt){
   if (o.type === 'attack'){
     const t = byId(o.id);
     if (!t || !standing(t)) return finish();
-    if (u.team!=='player' && !(u.team==='guard' && (zoneHit(u,t) || t.alarm > 0)) && dist(u,u.home) > (u.team==='guard'?(u.post?60:28):40)){ order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
+    if (u.team!=='player' && u.team!=='pet' && !(u.team==='guard' && (zoneHit(u,t) || t.alarm > 0)) && dist(u,u.home) > (u.team==='guard'?(u.post?60:28):40)){ order(u,{type:'move',x:u.home.x,z:u.home.z}); return; }
     if (o.auto && dist(u,t) > 16) return finish();
-    const reach = (u.team==='beast' ? 1.9 : WEAPONS[u.weapon].reach) + (t.boss||u.boss ? .5 : 0);
+    const reach = (u.team==='beast' || u.team==='pet' ? 1.9 : WEAPONS[u.weapon].reach) + (t.boss||u.boss ? .5 : 0);
     const walled = !u.floor && dist(u,t) > 2 && !clear(u,t);
     if (u.floor !== t.floor || dist(u,t) > reach || walled){ if (o.auto && u.hold) return finish(); walk(u,t,walled?1.2:reach*.9,dt); return; }
     u.face = Math.atan2(t.x-u.x, t.z-u.z); u.path = [];
-    if (u.cd <= 0){ u.cd = (u.team==='beast' ? 1.5 : 1.7*WEAPONS[u.weapon].cd) - u.atk*.006; strike(u,t); }
+    if (u.cd <= 0){ u.cd = (u.team==='beast' || u.team==='pet' ? 1.5 : 1.7*WEAPONS[u.weapon].cd) - u.atk*.006; strike(u,t); }
     return;
   }
   if (o.type === 'pick'){   // arrombar a porta trancada de uma loja (à força ou com gazua)
@@ -3735,7 +3788,7 @@ function act(u,dt){
       if (Math.random() < .7) found.push(pick(['w4','w5','w7','a3','a4','h2','h3','p1','p2','cirurgia','tala']));
       if (Math.random() < .22*Math.min(rc,1.6)) found.push('dg_'+pick(DG_COMMON)); if (rc > 1 && Math.random() < .1) found.push('dg_'+pick(DG_COPPER)); if (rc > 1 && Math.random() < .05) found.push('dg_'+pick(DG_FINE));
       if (rc > 1 && Math.random() < .55) found.push(pick(['w2','w6','a2','a5','h3','p2','cirurgia']));
-      if (t.relic){ for (const id of t.relic) found.push(id); found.push('dg_'+pick(Math.random() < .5 ? DG_FINE : DG_COMMON)); G.live.chests[t.ri] = 1; SFX.play('chest', t.x, t.z); log('Baú antigo aberto!', GOLD); }
+      if (t.relic){ for (const id of t.relic) found.push(id); { const d = Math.random() < .5 ? dgRoll(true) : null; found.push(d || 'dg_'+pick(DG_COMMON)); } G.live.chests[t.ri] = 1; SFX.play('chest', t.x, t.z); log('Baú antigo aberto!', GOLD); }
     } else {
       meat = t.team === 'beast';
       if (meat && !t.dead){ die(t); log(t.name+' não resistiu ao saque.', BAD); }   // bicho só desmaiado: tirar a carne e o couro dele o mata
@@ -3744,6 +3797,7 @@ function act(u,dt){
         t.stripped = true;
         for (const [k,pre] of [['weapon','w'],['armor','a'],['helm','h'],['pants','p']]) if (t[k] > 0) found.push(qid(pre,t,k));
         if (Math.random() < .1) found.push('dg_'+pick(DG_COMMON));
+        if (Math.random() < .035){ const d = dgRoll(true); if (d) found.push(d); }   // raro, épico ou até único, bem difícil de achar
       }
     }
     let got = 0, lost = 0;
@@ -3815,18 +3869,18 @@ function act(u,dt){
     npc ? openChat(p,u) : openPlace(o.place, u);
   }
 }
-function newDay(){ if (!units.some(p => p.hauler && !p.dead)) spawnHauler(); units.forEach(p => { if (p.jailed != null && !p.dead && G.day >= p.jailUntil) freeCaptive(p); }); MACH.forEach(m => { if (m.T.cash) m.money = Math.min(3000, m.money + 150); });
+function newDay(){ traderTick(); if (!units.some(p => p.hauler && !p.dead)) spawnHauler(); units.forEach(p => { if (p.jailed != null && !p.dead && G.day >= p.jailUntil) freeCaptive(p); }); MACH.forEach(m => { if (m.T.cash) m.money = Math.min(3000, m.money + 150); });
   G.stock = freshStock(); for (const k in CASH) G.cash[k] = Math.min(CASH[k], G.cash[k] + Math.round(CASH[k]*.5)); G.candidates = [null,null,null]; for (let i=0;i<3;i++) G.candidates[i] = rollRecruit(); syncPatrons(); }
 
 /* ================= Energia e máquinas ================= */
-const CG = {prod:0, use:0, sat:1};   // rede local dos geradores montados pelo jogador
+const CG = {prod:0, use:0, sat:1, flow:0, bat:0, cap:0}; const BAT_KWH = 8, BAT_IN = 4, BAT_OUT = 6;   // rede local dos geradores montados pelo jogador
 const PW = {t:0, ph:Math.random()*6, wind:.55, prod:0, use:0, sat:1, flow:0, batt:30, ledT:0, uiT:0};
 const rateOf = f => f >= .66 ? 'Alta' : f >= .33 ? 'Média' : 'Baixa';
 function powerTick(dt){
   PW.t += dt;
   PW.wind = clamp(.55 + .3*Math.sin(PW.t/48+PW.ph) + .15*Math.sin(PW.t/13+PW.ph*2.3), .05, 1);
   LIGHT.want = clamp((.62-daylight())/.4, 0, 1);
-  const w = Math.pow(PW.wind,1.5); if (typeof BUILT !== 'undefined') netTick(w); let prod = 0, need = LIGHT.count*.09*LIGHT.want + (typeof BUILT === 'undefined' ? 0 : stoveLoad()), bank = null; const mk = [];
+  const w = Math.pow(PW.wind,1.5); if (typeof BUILT !== 'undefined') netTick(w, dt); let prod = 0, need = LIGHT.count*.09*LIGHT.want + (typeof BUILT === 'undefined' ? 0 : stoveLoad()), bank = null; const mk = [];
   for (const m of MACH){
     const k = m.T.kind;
     if (k === 'gen'){ m.out = m.T.kw*w; prod += m.out; }
@@ -3908,12 +3962,14 @@ function forgeGear(b,u,all){   // seção de forja de armas e armaduras: aprende
   const dgs = u ? Object.keys(u.inv).filter(k => ITEMS[k] && ITEMS[k].cat === 'diagrama' && u.inv[k] > 0 && !G.unlocked[k]) : [];
   const gear = all.filter(o => ITEMS[o.id].cat === 'arma' || ITEMS[o.id].cat === 'armadura' || o.id === 'eletronico');
   const have = F ? count(b,F.mat) : 0, j = b.job, jf = j ? clamp(j.p/FORGE[j.id].t,0,1) : 0;
-  let h = `<h3 class="fh2"><span>Forja de equipamentos</span><span>${rec.length} receita${rec.length === 1 ? '' : 's'}</span></h3>`;
+  const lv = b.lv || 1, up = FORGE_UP[lv+1], pay = u;
+  let h = `<h3 class="fh2"><span>Forja de equipamentos · nível ${lv}</span><span>${rec.length} receita${rec.length === 1 ? '' : 's'}</span></h3>`;
+  h += up ? `<p><small>Melhorar para o nível ${lv+1}: ${up.money} moedas, ${up.material} material, ${up.eletronico} eletrônico (da mochila de quem está perto). Diagramas ${RARN[lv]}s só forjam a partir daí.</small></p><div class="actions"><button data-a="forgeup"${pay && G.money >= up.money && count(pay,'material') >= up.material && count(pay,'eletronico') >= up.eletronico ? '' : ' disabled'}>Melhorar forja · nível ${lv+1}</button></div>` : '<p><small>Forja no nível máximo: forja até diagramas únicos.</small></p>';
   if (j) h += mrow('Forjando', (FORGE[j.id].label || ITEMS[j.id].name)+' · '+Math.round(jf*100)+'%', jf, b.att > 0 ? '' : 'bad') + (b.att > 0 ? '' : '<p><small>Ninguém trabalhando na bigorna. Peça a alguém do grupo para trabalhar aqui.</small></p>');
   if (dgs.length) h += `<p><small>Diagramas na mochila:</small></p><div class="actions">${dgs.map(k => `<button data-a="learn" data-id="${k}">Aprender · ${ITEMS[k].name.replace('Diagrama: ','')}</button>`).join('')}</div>`;
   if (rec.every(k => FORGE[k].basic)) h += '<p><small>Nenhum diagrama de arma ou armadura aprendido ainda. Ache diagramas em vilas e acampamentos inimigos, ou compre nas lojas de armas, de armaduras e na forja de Pedralva. Cada grau de qualidade pede o seu diagrama.</small></p>';
   else {
-    h += `<div class="actions">${rec.map(k => `<button data-a="rcp" data-id="${k}"${k === sel ? ' class="primary"' : ''}>${FORGE[k].label || ITEMS[k].name}</button>`).join('')}</div>`;
+    h += `<div class="actions">${rec.map(k => `<button data-a="rcp" data-id="${k}"${k === sel ? ' class="primary"' : ''}>${FORGE[k].label || ITEMS[k].name}${(FORGE[k].lv||1) > lv ? ' 🔒'+FORGE[k].lv : ''}</button>`).join('')}</div>`;
     h += `<p><small>${F.basic ? 'Transforma placa de cobre em fio e peças de eletrônico.' : ITEMS[sel].desc} Custa ${F.plates} ${F.mat === 'placacobre' ? 'placa'+(F.plates > 1 ? 's' : '')+' de cobre' : 'placas de ferro'} (saída da bigorna: ${have}) e ${F.t} s de trabalho.</small></p><div class="actions"><button data-a="forjar" data-id="${sel}"${!j && have >= F.plates && u ? '' : ' disabled'} class="primary">Forjar ${F.label || ITEMS[sel].name}</button></div>`;
   }
   if (gear.length) h += `<div class="fz"><div class="fc"><small>Peças prontas</small>${grid('mach', gear, null, 4)}</div></div>`;
@@ -4294,7 +4350,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,ch:b.ch||0,lv:b.lv||0,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, pets:units.filter(u => u.team === 'pet' && !u.forSale && !u.dead).map(u => ({kind:u.kind, name:u.name, hp:u.hp, x:+u.x.toFixed(1), z:+u.z.toFixed(1), inv:u.inv, stay:!!u.stay})), squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -4415,7 +4471,7 @@ function start(data, slot, draft){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
-    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor,null,d.lift); if (d.inv) nb.inv = d.inv; if (d.job && FORGE[d.job.id]) nb.job = d.job; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; if (d.anv && nb.kind === 'fornalha') nb.anv = d.anv; } });
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor,null,d.lift); if (d.inv) nb.inv = d.inv; if (d.job && FORGE[d.job.id]) nb.job = d.job; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; if (d.ch > 0) nb.ch = d.ch; if (d.lv > 1) nb.lv = d.lv; if (d.anv && nb.kind === 'fornalha') nb.anv = d.anv; } });
     BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
@@ -4448,6 +4504,8 @@ function start(data, slot, draft){
     G.money = storyOf(draft.story).money;
     newSquad(draft);
   }
+  if (data && Array.isArray(data.pets)) for (const d of data.pets) if (PET_KINDS[d.kind] && isFinite(d.x) && isFinite(d.z)) spawnPet(d.kind, d.x, d.z, {hp:d.hp, inv:d.inv && typeof d.inv === 'object' ? d.inv : {}, stay:d.stay});
+  traderLeave(); G.tradedDay = G.day;
   squad().forEach(u => { if (u.hair === undefined){ lookFill(u); dress(u); if (u.body) sizeBody(u.body,u); } });
   if (data && Array.isArray(data.candidates)) G.candidates = data.candidates.map(c => c && lookFill(c));
   else for (let i=0;i<3;i++) G.candidates[i] = rollRecruit();
@@ -5181,6 +5239,7 @@ const onAct = e=>{
   if (a === 'mgo'){ const lead = chosen()[0] || squad().find(standing), m = mtarget(); if (lead && m){ const q = nearestFree(m.x + 2.4, m.z + 2.6); order(lead,{type:'move',x:q.x,z:q.z}); log(lead.name+' vai até '+(m.T ? m.T.short.toLowerCase() : m.kind ? BUILD_DEFS[m.kind].name.toLowerCase() : m.name)+'.'); } return closeModal(); }
   const u = byId(ui.who);
   if (a === 'rcp'){ ui.rcp = b.dataset.id; return draw(); }
+  if (a === 'forgeup'){ const m = ui.view === 'lab' ? mtarget() : null, who = u, lv = (m && m.lv) || 1, up = FORGE_UP[lv+1]; if (m && m.kind === 'fornalha' && who && up && G.money >= up.money && count(who,'material') >= up.material && count(who,'eletronico') >= up.eletronico){ G.money -= up.money; take(who,'material',up.material); take(who,'eletronico',up.eletronico); m.lv = lv+1; log('A forja subiu para o nível '+m.lv+' ('+RARN[m.lv-1]+').', GOOD); } return draw(); }
   if ((a === 'learn' || a === 'forjar') && ui.view === 'lab'){ const m = mtarget(); if (m && m.kind === 'fornalha' && u){ const id = b.dataset.id;
     if (a === 'learn' && count(u,id) > 0 && !G.unlocked[id]){ take(u,id,1); G.unlocked[id] = 1; ui.rcp = id.slice(3); log(u.name+' aprendeu: '+ITEMS[id].name.replace('Diagrama: ','')+'.', GOOD); } else if (a === 'forjar') startForge(m,u,id); } return draw(); }
   if (a === 'mcash' || a === 'mcashall' || a === 'mdep'){
@@ -5295,6 +5354,7 @@ const BUILD_DEFS = {
   lamppar:{tab:'furn', name:'Lâmpada de parede', t:5, need:{material:1, eletronico:1}, drop:{material:1, eletronico:1}, desc:'Luminária presa na parede; grude-a na parede da sua casa (térreo ou 2º andar) e ela gira sozinha para o lado certo. Acende à noite e gasta 0,05 kW da rede da vila. Gasta 1 material de construção e 1 eletrônico.'},
   geop:{tab:'sci', name:'Gerador eólico pequeno', short:'Gerador P', t:20, need:{material:6, eletronico:3}, drop:{material:4, eletronico:2}, lock:'geop', desc:'Torre pequena com hélice. Gera até 3 kW com vento e alimenta, num raio de 28 m, a fornalha, o fogão e as lâmpadas ligados a ele. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   geog:{tab:'sci', name:'Gerador eólico grande', short:'Gerador G', t:34, need:{material:12, eletronico:6}, drop:{material:8, eletronico:4}, lock:'geog', desc:'Torre alta com hélice grande. Gera até 9 kW com vento e alimenta, num raio de 28 m, a fornalha, o fogão e as lâmpadas ligados a ele. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  bateria:{tab:'sci', name:'Bateria', short:'Bateria', t:26, need:{material:8, eletronico:6}, drop:{material:5, eletronico:3}, lock:'bateria', desc:'Guarda a sobra dos geradores eólicos (até 8 kWh) e devolve quando falta vento, de noite por exemplo. Precisa ficar dentro do raio de 28 m de um gerador. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   colchao:{tab:'camp', name:'Cama de qualidade', short:'Cama boa', t:18, need:{material:3, pano:4, eletronico:2}, drop:{material:2, pano:3, eletronico:1}, desc:'Colchão grosso com um ventilador e aquecedor na cabeceira. Cura 1,6 por segundo e 2,0 quando está ligado à energia (rede da vila ou gerador eólico por perto; gasta 0,08 kW enquanto alguém dorme). Vale fora das vilas e na sua casa, inclusive no 2º andar e no terraço.'},
   armario:{tab:'stor', name:'Armário de comida', t:12, need:{material:5}, drop:{material:3}, lock:'armario', desc:'Armário alto que guarda só comida, até 240 kg. Toque nele para abrir e trocar comida com a mochila. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   caixa:{tab:'stor', name:'Caixa de minério', t:12, need:{material:6}, drop:{material:4}, lock:'caixa', desc:'Caixa larga que guarda só minério (ferro e cobre), até 400 kg. Toque nela para abrir. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
@@ -5307,9 +5367,9 @@ const BUILD_DEFS = {
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar a Força e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama','colchao'];
-const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
-const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog'];
+const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria'];
 const LAMPS = {lampteto:2.55, lamppar:1.8};   // lâmpadas elétricas: altura em que ficam
 const GEN_KW = {geop:3, geog:9}, GEN_R = 28, LAMP_KW = .05;   // geradores eólicos montados pelo jogador: kW e raio da rede local
 function wallSnap(h,x,z){   // parede da casa mais próxima do ponto: devolve a posição colada nela e a direção para dentro
@@ -5325,7 +5385,8 @@ const RESEARCH = {
   caixa:{name:'Caixa de minério', books:4, t:40},
   depgrande:{name:'Depósito grande', books:6, t:60},
   geop:{name:'Gerador eólico pequeno', books:4, t:40},
-  geog:{name:'Gerador eólico grande', books:7, t:70}
+  geog:{name:'Gerador eólico grande', books:7, t:70},
+  bateria:{name:'Bateria', books:5, t:50}
 };
 const PRACTICE_CAP = 15;   // o boneco improvisado só ensina até esse nível, de Força e do tipo de arma
 const ITEMS_W = u => WCLS[u.weapon].toLowerCase();
@@ -5348,6 +5409,7 @@ const BUILD_SVG = {
   lampteto:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4v12" stroke="#35241a" stroke-width="3"/><path d="M12 30c0-9 24-9 24 0z" fill="#6a4a2c"/><circle cx="24" cy="32" r="6" fill="#ffd070"/><path d="M14 40h20" stroke="#ffd070" stroke-width="2" opacity=".6"/></svg>',
   lamppar:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="8" height="32" fill="#6a4a2c"/><path d="M14 22h10" stroke="#35241a" stroke-width="3"/><circle cx="30" cy="22" r="8" fill="#ffd070"/><path d="M30 8v4M40 22h4M38 12l3-3" stroke="#ffd070" stroke-width="2"/></svg>',
   geop:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 44l2-22 2 22z" fill="#e3e5e6"/><circle cx="24" cy="20" r="3" fill="#c9402f"/><path d="M24 20L24 4M24 20l10 8M24 20l-10 8" stroke="#f2f4f5" stroke-width="4" stroke-linecap="round"/></svg>',
+  bateria:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="24" rx="3" fill="#3d4a52"/><rect x="14" y="9" width="6" height="5" fill="#c9402f"/><rect x="28" y="9" width="6" height="5" fill="#e3e5e6"/><path d="M26 19l-6 8h5l-2 7 7-9h-5z" fill="#5ee07a"/></svg>',
   geog:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 46l3-28 3 28z" fill="#e3e5e6"/><circle cx="24" cy="16" r="4" fill="#c9402f"/><path d="M24 16L24 1M24 16l13 8M24 16l-13 8" stroke="#f2f4f5" stroke-width="5" stroke-linecap="round"/></svg>',
   tenda:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18l8-8h20l8 8z" fill="#b4492f"/><path d="M8 18h32v4H8z" fill="#e9dfc6"/><path d="M9 22v18M39 22v18M16 22v18M32 22v18" stroke="#4a301f" stroke-width="3"/></svg>',
   lamparina:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="26" width="16" height="14" rx="3" fill="#6a4a2c"/><rect x="18" y="14" width="12" height="12" rx="3" fill="#ffd070" opacity=".85"/><path d="M24 8c2 3 4 4 4 7h-8c0-3 2-4 4-7z" fill="#e8892e"/></svg>',
@@ -5434,6 +5496,9 @@ function buildMesh(kind){
     const hub = new THREE.Mesh(new THREE.BoxGeometry(.3*k,.3*k,.3*k), cm(0xd0d4d6)); rot.add(hub);
     for (let i=0;i<3;i++){ const a = i*2.094, c = R/2+.18, bd = new THREE.Mesh(new THREE.BoxGeometry(.07,R,.3*k), cm(0xf2f4f5)); bd.position.set(0,c*Math.cos(a),c*Math.sin(a)); bd.rotation.x = a; rot.add(bd); }
     const bl = new THREE.Mesh(new THREE.BoxGeometry(.16*k,.16*k,.16*k), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(.3*k,H+.55*k,0); g.add(bl); g.userData.bulb = bl;
+  } else if (kind === 'bateria'){
+    box(1.0,.7,.6,0x3d4a52,0,.35,0); box(1.04,.08,.64,0x2a343a,0,.72,0); box(.18,.1,.18,0xc9402f,-.28,.81,0); box(.18,.1,.18,0xe3e5e6,.28,.81,0);
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(.22,.1,.04), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(0,.45,.32); g.add(bl); g.userData.bulb = bl;
   } else if (kind === 'mesa'){
     box(1.3,.12,1.3,0x6b4a2c,0,.95,0); box(.25,.9,.25,0x35241a,0,.45,0); box(.2,.28,.2,0xc9a45a,.3,1.15,-.15); box(.45,.06,.45,0xd9ceb4,-.2,1.04,.2);
   } else if (kind === 'cadeira'){
@@ -5467,11 +5532,18 @@ const forgeOut = b => ((b.inv && b.inv.lingoteferro) || 0) + ((b.inv && b.inv.li
 const eqRun1 = b => b.net === 'v' ? PW.sat : b.net === 'c' ? CG.sat : 0;
 const loadOf = b => b.site ? 0 : b.kind === 'colchao' ? (b.user && byId(b.user) && byId(b.user).pose === 'sleep' ? .08 : 0) : POWER[b.kind] ? (b.att > 0 && eqWorking(b) ? POWER[b.kind] : 0) : LAMPS[b.kind] ? LAMP_KW*LIGHT.want : 0;
 const netLoad = net => BUILT.reduce((n,b) => n + (b.net === net ? loadOf(b) : 0), 0);
-function netTick(w){   // quem está na vila usa a rede dela; fora dela, só quem tem um gerador montado por perto (rede local)
-  let gp = 0; const gens = [];
+function netTick(w, dt){   // quem está na vila usa a rede dela; fora dela, só quem tem um gerador montado por perto (rede local)
+  let gp = 0; const gens = [], bats = [];
   for (const b of BUILT) if (GEN_KW[b.kind] && !b.site){ b.out = GEN_KW[b.kind]*w; gp += b.out; gens.push(b); }
-  for (const b of BUILT) b.net = b.site ? 0 : inVila(b) ? 'v' : gens.length && gens.some(g => (g.x-b.x)*(g.x-b.x)+(g.z-b.z)*(g.z-b.z) < GEN_R*GEN_R) ? 'c' : 0;
-  CG.prod = gp; CG.use = netLoad('c'); CG.sat = CG.use > .001 ? clamp(gp/CG.use,0,1) : 1;
+  for (const b of BUILT){ b.net = b.site ? 0 : inVila(b) ? 'v' : gens.length && gens.some(g => (g.x-b.x)*(g.x-b.x)+(g.z-b.z)*(g.z-b.z) < GEN_R*GEN_R) ? 'c' : 0; if (b.kind === 'bateria' && !b.site && b.net === 'c') bats.push(b); }
+  const use = netLoad('c'), h = (dt || 0)/15; let sup = gp, flow = 0, cap = 0, ch = 0;
+  for (const b of bats){ if (!(b.ch > 0)) b.ch = 0; cap += BAT_KWH; }
+  if (bats.length && h > 0){
+    if (gp >= use){ let rest = gp-use; for (const b of bats){ const c = Math.max(0, Math.min(rest, BAT_IN, (BAT_KWH-b.ch)/h)); b.ch += c*h; rest -= c; flow += c; } }
+    else { let need = use-gp; for (const b of bats){ const d = Math.min(need, BAT_OUT, b.ch/h); b.ch = Math.max(0, b.ch-d*h); need -= d; flow -= d; sup += d; } }
+  }
+  for (const b of bats) ch += b.ch;
+  CG.prod = gp; CG.use = use; CG.flow = flow; CG.bat = cap ? ch/cap : 0; CG.cap = cap; CG.sat = use > .001 ? clamp(sup/use,0,1) : 1;
 }
 const stoveLoad = () => netLoad('v');
 const campTick = dt => { for (const b of BUILT){ if (b.site) continue;
@@ -5501,7 +5573,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'colchao' ? (b.net && eqRun1(b) > .3 ? 2.0 : 1.6) : b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -5567,7 +5639,7 @@ function blockTracked(x,z,w,d,pad){
   return {r, cs, cb};
 }
 function unblockTracked(t){ for (const k of t.cs){ const l = sgetK(k), i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) bsetK(k, 0); }
-const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
+const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
   if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
@@ -5670,6 +5742,7 @@ function buildAnim(now){
   for (const b of BUILT){
     if (b.site) continue;
     if (b.rot){ b.rot.rotation.x += (.4+PW.wind*3.5)*(b.net ? 1 : .3)*(G.speed ? 1 : 0)*(1/60)*(b.kind === 'geog' ? .8 : 1.3); if (b.bulb) b.bulb.material.color.setHex(b.out > .4 ? 0x5ee07a : 0xe9c542); }
+    else if (b.kind === 'bateria'){ if (b.bulb) b.bulb.material.color.setHex(!b.net ? 0x3a3a3a : (b.ch||0) > BAT_KWH*.66 ? 0x5ee07a : (b.ch||0) > BAT_KWH*.2 ? 0xe9c542 : 0xc9402f); }
     else if (b.kind === 'colchao'){ if (b.bulb) b.bulb.material.color.setHex(b.net && eqRun1(b) > .3 ? 0x5ee07a : 0x3a3a3a); }
     else if (LAMPS[b.kind]){ const sat = b.net === 'v' ? PW.sat : b.net === 'c' ? CG.sat : 0, on = night && sat > .05; if (b.bulb) b.bulb.material.color.setHex(on ? 0xffe2a0 : 0x555555); if (b.glow){ b.glow.visible = true; b.glow.material.opacity = on ? .3*sat : 0; } }
   }
@@ -5679,6 +5752,7 @@ function buildAnim(now){
 }
 function startForge(b,u,id){
   const F = FORGE[id]; if (!F || !(F.basic || G.unlocked['dg_'+id]) || b.job) return;
+  if ((b.lv||1) < (F.lv||1)) return log('Esta forja é de nível '+(b.lv||1)+': '+ITEMS[id].name+' exige nível '+F.lv+'. Melhore a forja na janela da fornalha.', BAD);
   if (count(b,F.mat) < F.plates) return log('Faltam '+ITEMS[F.mat].name.toLowerCase()+'s na saída: '+(F.label || ITEMS[id].name)+' pede '+F.plates+'.', BAD);
   take(b,F.mat,F.plates); b.job = {id, p:0}; b.cookBy = u.id; order(u,{type:'work',w:'bench',id:b.id}); log(u.name+' começa a forjar '+ITEMS[id].name+'.');
 }
@@ -5693,6 +5767,7 @@ function openCampMenu(b,x,y){
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
   if (!b.site && GEN_KW[b.kind]) add('Gera '+kw(b.out || 0)+' agora · '+BUILT.filter(q => q.net === 'c' && (POWER[q.kind] || LAMPS[q.kind])).length+' ligados', () => {}, true);
+  if (!b.site && b.kind === 'bateria') add(b.net === 'c' ? 'Carga '+(b.ch||0).toFixed(1)+' / '+BAT_KWH+' kWh · '+(CG.flow > .05 ? 'carregando' : CG.flow < -.05 ? 'descarregando' : 'parada') : 'Sem gerador por perto (raio de '+GEN_R+' m)', () => {}, true);
   if (who && !b.site && b.kind === 'estante') add('Abrir a estante de pesquisa', () => openLab(b));
   if (who && !b.site && STORE[b.kind]) add('Abrir: '+STORE[b.kind].name, () => openLab(b));
   if (who && !b.site && b.kind === 'boneco') { const done = who.atk >= PRACTICE_CAP && wsOf(who) >= PRACTICE_CAP; add(done ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Força e '+WCLS[who.weapon]+' · '+who.name, () => order(who,{type:'practice',id:b.id}), done); }
@@ -6015,6 +6090,7 @@ function command(sx,sy,touch,additive){
   if (hit && hit.type==='unit'){
     const t = hit.obj;
     if ((t.team === 'civil' || t.team === 'guard') && stanceOf(t) === 'neutro') return log('Segure em '+t.name+' ('+facOf(t).name+', neutro) para ver as opções: curar, inventário ou atacar.');
+    if (t.team === 'pet') return openNpcMenu(t, sx, sy);
     if (t.team === 'beast' && t.down && !t.dead){ return openNpcMenu(t, sx, sy); }   // bicho desmaiado: saquear o mata, então pergunta antes
     if (t.down || t.dead){ if (!t.looted && t.team!=='guard'){ order(list[0],{type:'loot',id:t.id}); log(list[0].name+' vai saquear '+t.name+'.'); return hud(); } }
     else {
@@ -6096,11 +6172,16 @@ function openNpcMenu(t,x,y,fromStatic){
   const h = helperFor(t); if (!h) return;
   umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = t.name + ' · ' + facOf(t).name + ' (' + stanceOf(t) + ')' + (t.act && !t.down ? ' · '+t.act : '');
   const add = (text,fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(b); };
+  if (t.team === 'pet'){
+    if (t.forSale){ add('Comprar '+t.name+' · '+t.forSale+' moedas', () => buyPet(t), G.money < t.forSale); }
+    else { add(t.stay ? 'Mandar seguir o grupo' : 'Mandar ficar aqui', () => { t.stay = !t.stay; if (t.stay){ t.order = null; t.path = []; } log(t.name+(t.stay ? ' vai ficar aqui.' : ' volta a seguir o grupo.')); });
+      add('Soltar no deserto', () => { log(t.name+' foi solto.'); removeUnit(t); }); }
+  }
   if (!t.down && (t.team === 'civil' || t.team === 'guard')) add('Falar', () => { if (t.keeper) return talkTo(t.keeper); order(h,{type:'talkTo',id:t.id}); selected.clear(); selected.add(h.id); log(h.name+' vai falar com '+t.name+'.'); });
   if (t.hp < t.max-3 && t.team !== 'bandit' && t.team !== 'beast') add('Curar (com '+h.name+')', () => { order(h,{type:'tend',id:t.id}); log(h.name+' vai cuidar de '+t.name+'.'); });
   if (t.down && !h.carry) add('Carregar', () => { order(h,{type:'carry',id:t.id}); log(h.name+' vai carregar '+t.name+'.'); });
   if (t.team === 'beast' && t.down && !t.dead && !t.looted) add('Saquear (mata o bicho)', () => { order(h,{type:'loot',id:t.id}); log(h.name+' vai saquear '+t.name+'. Isso vai matá-lo.'); });
-  if (t.team !== 'beast') add('Inventário', () => openWin('machine',{npc:t.id, mach:null, who:h.id}));
+  if (t.team !== 'beast' && !(t.team === 'pet' && (t.forSale || t.role !== 'carga'))) add('Inventário', () => openWin('machine',{npc:t.id, mach:null, who:h.id}));
   add('Atacar', () => { chosen().filter(standing).forEach(o => order(o,{type:'attack',id:t.id})); log(h.name+' ataca '+t.name+'!', BAD); });
   add('Cancelar', () => {});
   umenu.hidden = false;
@@ -6413,7 +6494,7 @@ function drawMap(){
   mc.font = '700 15px Rajdhani, sans-serif'; mc.textAlign = 'center'; mc.lineWidth = 3.5; mc.strokeStyle = 'rgba(244,228,196,.9)'; mc.strokeText('AREIABERTA',X(0),X(VILL_LABEL_Z)); mc.fillStyle = '#2a1a0e'; mc.fillText('AREIABERTA',X(0),X(VILL_LABEL_Z));
   for (let i = RUM.pings.length-1; i >= 0; i--){ const q = RUM.pings[i]; if (q.until < G.day+G.time){ RUM.pings.splice(i,1); continue; } mc.strokeStyle = q.col; mc.lineWidth = 2.5; mc.beginPath(); mc.arc(X(q.x),X(q.z),11+3*Math.sin(performance.now()/260),0,6.283); mc.stroke(); }
   crates.forEach(o => { if (!o.open && (!BIGT || nearSq(o,330))) dot(o,4.5,'#ffd27a','#3b2a12'); });
-  units.forEach(u => { if (standing(u) && u.team!=='guard' && u.team!=='civil' && (!BIGT || u.team==='player' || nearSq(u,330))) dot(u, u.team==='player'?5.5:3.8, u.team==='player'?'#ffffff':u.team==='beast'?'#b04fa0':'#e0392a', u.team==='player'?'#1d140c':'#2a0c08'); });
+  units.forEach(u => { if (standing(u) && u.team!=='guard' && u.team!=='civil' && (!BIGT || u.team==='player' || nearSq(u,330))) dot(u, u.team==='player'?5.5:3.8, u.team==='player'?'#ffffff':u.team==='pet'?'#6fd07a':u.team==='beast'?'#b04fa0':'#e0392a', u.team==='player'?'#1d140c':'#2a0c08'); });
   mc.save(); mc.translate(X(cam.x),X(cam.z)); mc.rotate(-cam.yaw);
   const w = cam.d*.55*k; mc.beginPath(); mc.moveTo(-w,-w*.8); mc.lineTo(w,-w*.8); mc.lineTo(w*.55,w*.6); mc.lineTo(-w*.55,w*.6); mc.closePath();
   mc.fillStyle = 'rgba(255,255,255,.14)'; mc.fill(); mc.strokeStyle = '#fff'; mc.lineWidth = 2; mc.stroke(); mc.restore();
@@ -6632,7 +6713,7 @@ function animate(dt){
       if (lunge) u.mesh.position.set(u.mesh.position.x + Math.sin(u.face)*lunge, u.mesh.position.y, u.mesh.position.z + Math.cos(u.face)*lunge);
     } else { B.rotation.z = 0; B.rotation.y = 0; }
     // bicho de quatro patas cai de lado (não de bruços como gente)
-    if (u.team === 'beast'){
+    if (u.team === 'beast' || u.team === 'pet'){
       if (u.lk > 0){
         const e = u.lk*u.lk*(3-2*u.lk), sg = u.id%2 ? 1 : -1, s = B.scale.x, BD = u.kind === 'scorpion' ? [.75,.5] : u.kind === 'jackal' ? [.8,.3] : [.95,.5];
         B.rotation.x = 0; B.rotation.z = sg*Math.PI/2*e; B.position.set(sg*BD[0]*s*e, BD[1]*s*e, 0);
