@@ -2829,7 +2829,8 @@ const ITEMS = {
   pao:{name:'Pão de areia', cat:'comida', w:1, price:8, food:30, stack:5},
   trigo:{name:'Trigo', cat:'comida', w:.6, price:4, food:14, stack:10, desc:'Grão colhido no canteiro. Mata a fome pouco, mas rende muito. Também serve de semente.'},
   batata:{name:'Batata do deserto', cat:'comida', w:1, price:10, food:34, stack:5, desc:'Rende bem e enche o estômago. Também serve de semente para o canteiro.'},
-  algodao:{name:'Semente de algodão', cat:'material', w:.2, price:7, sell:3, stack:10, desc:'Plante no canteiro: rende pano e mais sementes.'},
+  algodao:{name:'Semente de algodão', cat:'material', w:.2, price:7, sell:3, stack:10, desc:'Plante no canteiro: rende fibra de algodão e mais sementes.'},
+  fibra:{name:'Fibra de algodão', cat:'material', w:.3, price:3, sell:2, stack:10, desc:'Colhida no canteiro. O tear transforma em pano (1 fibra, 1 pano).'},
   raiz:{name:'Raiz de areia', cat:'comida', w:1, price:9, food:28, stack:5, desc:'Tubérculo do deserto. Serve de comida e de semente para o canteiro.'},
   queijo:{name:'Queijo de cabra', cat:'comida', w:1, price:14, food:35, stack:5},
   carne:{name:'Carne seca', cat:'comida', w:1, price:16, food:45, stack:5},
@@ -3908,9 +3909,19 @@ const CROPS = {   // seed: o que se planta · out: o que a colheita dá (uma sem
   raiz:{name:'Raiz', t:330, out:{raiz:5}, col:0x8aa84a, w:.34, h:.55},
   batata:{name:'Batata', t:360, out:{batata:5}, col:0x6f9a3a, w:.4, h:.5},
   trigo:{name:'Trigo', t:200, out:{trigo:7}, col:0xb8b04a, w:.16, h:.95},
-  algodao:{name:'Algodão', t:300, out:{pano:3, algodao:1}, col:0x9ab06a, w:.3, h:.7}
+  algodao:{name:'Algodão', t:300, out:{fibra:4, algodao:1}, col:0x9ab06a, w:.3, h:.7}
 };
 const SEEDS = ['batata','raiz','trigo','algodao','cacto'];
+const TEAR_KW = .6, TEAR_T = 12;   // o tear tece 1 fibra em pano a cada TEAR_T segundos, com energia
+function tearTick(dt){
+  for (const b of BUILT){
+    if (b.kind !== 'tear' || b.site) continue;
+    b.on = !!b.net && count(b,'fibra') > 0 && room(b,'pano') > 0;
+    if (!b.on) continue; const run = eqRun1(b); if (run < .05) continue;
+    b.prog = (b.prog || 0) + dt*run/TEAR_T;
+    if (b.prog >= 1){ b.prog = 0; take(b,'fibra',1); give(b,'pano',1); }
+  }
+}
 function farmTick(dt){
   const sun = clamp((daylight()-.2)/.5, .2, 1)*(STORM > .5 ? .5 : 1);
   for (const b of BUILT){
@@ -3931,7 +3942,7 @@ function powerTick(dt){
   PW.t += dt;
   PW.wind = clamp(.55 + .3*Math.sin(PW.t/48+PW.ph) + .15*Math.sin(PW.t/13+PW.ph*2.3), .05, 1);
   LIGHT.want = clamp((.62-daylight())/.4, 0, 1);
-  const w = Math.pow(PW.wind,1.5); if (typeof BUILT !== 'undefined') netTick(w, dt); if (typeof BUILT !== 'undefined') farmTick(dt); let prod = 0, need = LIGHT.count*.09*LIGHT.want + (typeof BUILT === 'undefined' ? 0 : stoveLoad()), bank = null; const mk = [];
+  const w = Math.pow(PW.wind,1.5); if (typeof BUILT !== 'undefined') netTick(w, dt); if (typeof BUILT !== 'undefined'){ farmTick(dt); tearTick(dt); } let prod = 0, need = LIGHT.count*.09*LIGHT.want + (typeof BUILT === 'undefined' ? 0 : stoveLoad()), bank = null; const mk = [];
   for (const m of MACH){
     const k = m.T.kind;
     if (k === 'gen'){ m.out = m.T.kw*w; prod += m.out; }
@@ -4601,6 +4612,7 @@ Object.assign(ICON, {
   cacto: `<ellipse cx="24" cy="29" rx="13" ry="15" fill="#b5446e" ${S}/><path d="M24 14c-1-6 3-9 8-9-1 5-3 8-8 9z" fill="#6f9a46" ${S}/><path d="M17 22h2M28 20h2M31 30h2M20 33h2M26 38h2" stroke="#f3d9a0" stroke-width="2.5"/>`,
   trigo: `<path d="M24 44V14" stroke="#7a5a22" stroke-width="3" stroke-linecap="round"/><path d="M24 14c-5-1-7-5-6-9 5 1 7 5 6 9zM24 14c5-1 7-5 6-9-5 1-7 5-6 9zM24 24c-5-1-7-5-6-9 5 1 7 5 6 9zM24 24c5-1 7-5 6-9-5 1-7 5-6 9zM24 34c-5-1-7-5-6-9 5 1 7 5 6 9zM24 34c5-1 7-5 6-9-5 1-7 5-6 9z" fill="#e0b84a" ${S}/>`,
   batata: `<ellipse cx="24" cy="27" rx="16" ry="12" fill="#b98a52" ${S}/><circle cx="18" cy="24" r="1.6" fill="#6a4a22"/><circle cx="28" cy="30" r="1.6" fill="#6a4a22"/><circle cx="30" cy="22" r="1.4" fill="#6a4a22"/>`,
+  fibra: `<circle cx="16" cy="26" r="9" fill="#f4f1e8" ${S}/><circle cx="28" cy="22" r="10" fill="#f4f1e8" ${S}/><circle cx="26" cy="32" r="9" fill="#ece7d8" ${S}/>`,
   algodao: `<circle cx="18" cy="22" r="8" fill="#f4f1e8" ${S}/><circle cx="28" cy="20" r="8" fill="#f4f1e8" ${S}/><circle cx="24" cy="29" r="8" fill="#f4f1e8" ${S}/><path d="M24 36v8" stroke="#5f7a3a" stroke-width="3"/>`,
   raiz: `<path d="M10 18c8-6 22-6 28 2-4 10-14 18-24 20-6-6-8-14-4-22z" fill="#c78b52" ${S}/><path d="M30 14c1-6 6-9 11-8-1 5-4 8-11 8zM18 14c-3-5-8-6-12-3 3 4 7 5 12 3z" fill="#6f9a46" ${S}/><path d="M16 28l6 3M22 22l7 3" stroke="#7a4a22" stroke-width="2" stroke-linecap="round"/>`,
   pao: `<path d="M6 30c0-13 8-19 18-19s18 6 18 19c0 6-4 8-8 8H14c-4 0-8-2-8-8z" fill="#c98f46" ${S}/><path d="M15 18l5 9M24 15l4 10M33 19l2 8" stroke="#f0d196" stroke-width="3" fill="none"/>`,
@@ -5393,10 +5405,12 @@ const STORE = {   // construções que guardam itens: capacidade em kg e o tipo 
   armario:{cap:240, cat:'comida', name:'Armário de comida', sub:'Só comida, em grande quantidade.', only:'só guarda comida'},
   caixa:{cap:400, cat:'minério', name:'Caixa de minério', sub:'Só minério, em grande quantidade.', only:'só guarda minério'},
   depgrande:{cap:500, cat:null, name:'Depósito grande', sub:'Guarde qualquer item, em grande quantidade.', only:''},
+  tear:{cap:60, cat:null, name:'Tear', sub:'Ponha fibra de algodão; o pano pronto aparece aqui.', only:''},
   canteiro:{cap:60, cat:null, name:'Canteiro', sub:'Ponha uma semente (cacto, raiz, batata, trigo ou algodão) para plantar; a colheita aparece aqui.', only:''}
 };
 const BUILD_DEFS = {
   canteiro:{tab:'cook', name:'Canteiro', t:14, need:{material:5}, drop:{material:4}, desc:'Horta ao ar livre. Abra e ponha 1 semente para plantar: fruto de cacto, raiz de areia, batata, trigo ou semente de algodão. Cresce de dia (mais devagar à noite e na tempestade), guarda a colheita no próprio estoque e replanta sozinho. Algodão rende pano. Só ao ar livre. Esvazie antes de desmontar.'},
+  tear:{tab:'furn', name:'Tear', t:18, need:{material:8, eletronico:3}, drop:{material:5, eletronico:2}, desc:'Máquina de tecer movida a energia (0,6 kW enquanto trabalha). Ponha fibra de algodão e ela faz pano sozinha, sem ninguém trabalhando. Precisa estar na rede da vila ou perto de um gerador eólico. Toque nela para abrir.'},
   fogueira:{tab:'camp', name:'Fogueira', t:7, need:{}, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa. Não precisa de nada.'},
   saco:{tab:'camp', name:'Saco de dormir', t:9, need:{saco:1}, desc:'Uma pessoa dorme no chão. Cura bem devagar (0,35 por segundo; as camas da vila curam de 0,8 a 1,5), um pouco mais perto de uma fogueira. Gasta 1 item Saco de dormir da mochila; ao desmontar, ele volta. Também vale no 2º andar da sua casa.'},
   cama:{tab:'camp', name:'Cama improvisada', t:14, need:{material:3, pano:2}, desc:'É a mesma cama improvisada das casas da vila e da sua casa, só que montada por você. Cura 1,2 por segundo, igual à da sua casa. Gasta 3 material de construção e 2 pano. Vale fora das vilas e dentro da sua casa, inclusive no 2º andar.'},
@@ -5424,7 +5438,7 @@ const BUILD_DEFS = {
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar a Força e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama','colchao'];
-const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
 const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro'];
 const LAMPS = {lampteto:2.55, lamppar:1.8};   // lâmpadas elétricas: altura em que ficam
@@ -5467,6 +5481,7 @@ const BUILD_SVG = {
   lamppar:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="8" height="32" fill="#6a4a2c"/><path d="M14 22h10" stroke="#35241a" stroke-width="3"/><circle cx="30" cy="22" r="8" fill="#ffd070"/><path d="M30 8v4M40 22h4M38 12l3-3" stroke="#ffd070" stroke-width="2"/></svg>',
   geop:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 44l2-22 2 22z" fill="#e3e5e6"/><circle cx="24" cy="20" r="3" fill="#c9402f"/><path d="M24 20L24 4M24 20l10 8M24 20l-10 8" stroke="#f2f4f5" stroke-width="4" stroke-linecap="round"/></svg>',
   bateria:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="24" rx="3" fill="#3d4a52"/><rect x="14" y="9" width="6" height="5" fill="#c9402f"/><rect x="28" y="9" width="6" height="5" fill="#e3e5e6"/><path d="M26 19l-6 8h5l-2 7 7-9h-5z" fill="#5ee07a"/></svg>',
+  tear:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 42V10M40 42V10M8 10h32M8 42h32" stroke="#6b4a2c" stroke-width="4" fill="none"/><path d="M14 12v28M20 12v28M26 12v28M32 12v28" stroke="#e8e1cf" stroke-width="1.6"/><rect x="12" y="28" width="24" height="7" fill="#b9a27a"/></svg>',
   canteiro:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 34l6-10h28l6 10z" fill="#6a4326"/><rect x="4" y="34" width="40" height="5" fill="#4a2e19"/><path d="M14 26V14M24 26V10M34 26V15" stroke="#5f9a4a" stroke-width="4" stroke-linecap="round"/></svg>',
   geog:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 46l3-28 3 28z" fill="#e3e5e6"/><circle cx="24" cy="16" r="4" fill="#c9402f"/><path d="M24 16L24 1M24 16l13 8M24 16l-13 8" stroke="#f2f4f5" stroke-width="5" stroke-linecap="round"/></svg>',
   tenda:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18l8-8h20l8 8z" fill="#b4492f"/><path d="M8 18h32v4H8z" fill="#e9dfc6"/><path d="M9 22v18M39 22v18M16 22v18M32 22v18" stroke="#4a301f" stroke-width="3"/></svg>',
@@ -5516,6 +5531,11 @@ function buildMesh(kind){
     box(1.1,.6,.7,0x6a4a2c,0,.3,0); box(1.14,.22,.74,0x8a5f38,0,.71,0); box(1.14,.08,.08,0x35241a,0,.46,.36); box(.12,.2,.06,0xd9b24a,0,.58,.38); box(.08,.62,.76,0x35241a,-.42,.31,0); box(.08,.62,.76,0x35241a,.42,.31,0);
   } else if (kind === 'armario'){
     box(1.2,2.0,.6,0x8a5f38,0,1.0,0); box(.55,1.8,.04,0x6a4a2c,-.29,1.0,.32); box(.55,1.8,.04,0x6a4a2c,.29,1.0,.32); box(.04,2.0,.06,0x35241a,0,1.0,.31); box(1.3,.08,.7,0x4a301f,0,2.04,0); box(.06,.2,.05,0xd9b24a,-.08,1.0,.36); box(.06,.2,.05,0xd9b24a,.08,1.0,.36); box(1.2,.08,.6,0x35241a,0,.04,0);
+  } else if (kind === 'tear'){
+    for (const x of [-.75,.75]){ box(.12,1.2,.12,0x6b4a2c,x,.6,-.35); box(.12,1.2,.12,0x6b4a2c,x,.6,.35); box(.12,.12,.8,0x6b4a2c,x,1.2,0); box(.12,.12,.8,0x4a301f,x,.3,0); }
+    box(1.6,.1,.1,0x4a301f,0,1.2,-.35); box(1.6,.1,.1,0x4a301f,0,.5,.35); for (let i = 0; i < 9; i++) box(.02,.7,.02,0xe8e1cf,-.64+i*.16,.85,-.1);
+    box(1.4,.3,.5,0xb9a27a,0,.35,.15); box(.5,.12,.3,0xc9402f,.4,1.35,0);
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.14), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(-.75,1.34,0); g.add(bl); g.userData.bulb = bl;
   } else if (kind === 'canteiro'){
     box(2.5,.16,1.7,0x5a3a22,0,.08,0); for (const z of [-.85,.85]) box(2.6,.26,.1,0x6b4a2c,0,.13,z); for (const x of [-1.25,1.25]) box(.1,.26,1.7,0x6b4a2c,x,.13,0);
     const pl = [], pmat = new THREE.MeshLambertMaterial({color:0x5f9a4a}); for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++){ const m = new THREE.Mesh(new THREE.BoxGeometry(.24,.8,.24), pmat); m.position.set(-.75+c*.75, .16, -.35+r*.7); m.scale.y = .01; m.visible = false; g.add(m); pl.push(m); }
@@ -5592,7 +5612,7 @@ const forgeHas = b => fireItems(b).length > 0 || anvCount(b) > 0 || !!b.job;
 const benchBusy = b => b.kind === 'fogueira' ? !!(b.inv && b.inv.carnecrua > 0) : (eqWorking(b) || anvilBusy(b) || !!b.job);   // tem pedido em andamento
 const forgeOut = b => ((b.inv && b.inv.lingoteferro) || 0) + ((b.inv && b.inv.lingotecobre) || 0);
 const eqRun1 = b => b.net === 'v' ? PW.sat : b.net === 'c' ? CG.sat : 0;
-const loadOf = b => b.site ? 0 : b.kind === 'colchao' ? (b.user && byId(b.user) && byId(b.user).pose === 'sleep' ? .08 : 0) : POWER[b.kind] ? (b.att > 0 && eqWorking(b) ? POWER[b.kind] : 0) : LAMPS[b.kind] ? LAMP_KW*LIGHT.want : 0;
+const loadOf = b => b.site ? 0 : b.kind === 'tear' ? (b.on ? TEAR_KW : 0) : b.kind === 'colchao' ? (b.user && byId(b.user) && byId(b.user).pose === 'sleep' ? .08 : 0) : POWER[b.kind] ? (b.att > 0 && eqWorking(b) ? POWER[b.kind] : 0) : LAMPS[b.kind] ? LAMP_KW*LIGHT.want : 0;
 const netLoad = net => BUILT.reduce((n,b) => n + (b.net === net ? loadOf(b) : 0), 0);
 function netTick(w, dt){   // quem está na vila usa a rede dela; fora dela, só quem tem um gerador montado por perto (rede local)
   let gp = 0; const gens = [], bats = [];
@@ -5635,7 +5655,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'colchao' ? (b.net && eqRun1(b) > .3 ? 2.0 : 1.6) : b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], tear:[1.8,1.2], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -5701,7 +5721,7 @@ function blockTracked(x,z,w,d,pad){
   return {r, cs, cb};
 }
 function unblockTracked(t){ for (const k of t.cs){ const l = sgetK(k), i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) bsetK(k, 0); }
-const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
+const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
   if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
@@ -5805,6 +5825,7 @@ function buildAnim(now){
     if (b.site) continue;
     if (b.rot){ b.rot.rotation.x += (.4+PW.wind*3.5)*(b.net ? 1 : .3)*(G.speed ? 1 : 0)*(1/60)*(b.kind === 'geog' ? .8 : 1.3); if (b.bulb) b.bulb.material.color.setHex(b.out > .4 ? 0x5ee07a : 0xe9c542); }
     else if (b.kind === 'bateria'){ if (b.bulb) b.bulb.material.color.setHex(!b.net ? 0x3a3a3a : (b.ch||0) > BAT_KWH*.66 ? 0x5ee07a : (b.ch||0) > BAT_KWH*.2 ? 0xe9c542 : 0xc9402f); }
+    else if (b.kind === 'tear'){ if (b.bulb) b.bulb.material.color.setHex(b.on && eqRun1(b) > .3 ? 0x5ee07a : b.net ? 0xe9c542 : 0x3a3a3a); }
     else if (b.kind === 'colchao'){ if (b.bulb) b.bulb.material.color.setHex(b.net && eqRun1(b) > .3 ? 0x5ee07a : 0x3a3a3a); }
     else if (LAMPS[b.kind]){ const sat = b.net === 'v' ? PW.sat : b.net === 'c' ? CG.sat : 0, on = night && sat > .05; if (b.bulb) b.bulb.material.color.setHex(on ? 0xffe2a0 : 0x555555); if (b.glow){ b.glow.visible = true; b.glow.material.opacity = on ? .3*sat : 0; } }
   }
@@ -5829,6 +5850,7 @@ function openCampMenu(b,x,y){
   const add = (text,fn,off) => { const q = document.createElement('button'); q.textContent = text; q.disabled = !!off; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
   if (!b.site && GEN_KW[b.kind]) add('Gera '+kw(b.out || 0)+' agora · '+BUILT.filter(q => q.net === 'c' && (POWER[q.kind] || LAMPS[q.kind])).length+' ligados', () => {}, true);
+  if (!b.site && b.kind === 'tear') add(!b.net ? 'Sem energia: monte na rede da vila ou perto de um gerador' : b.on ? 'Tecendo · '+Math.round((b.prog||0)*100)+'%' : 'Parado: ponha fibra de algodão', () => {}, true);
   if (!b.site && b.kind === 'canteiro') add(b.crop ? CROPS[b.crop].name+' · '+Math.round((b.grow||0)*100)+'%'+(b.grow >= 1 ? ' (pronto, estoque cheio?)' : '') : 'Vazio: ponha 1 semente (cacto, raiz, batata, trigo ou algodão)', () => {}, true);
   if (!b.site && b.kind === 'bateria') add(b.net === 'c' ? 'Carga '+(b.ch||0).toFixed(1)+' / '+BAT_KWH+' kWh · '+(CG.flow > .05 ? 'carregando' : CG.flow < -.05 ? 'descarregando' : 'parada') : 'Sem gerador por perto (raio de '+GEN_R+' m)', () => {}, true);
   if (who && !b.site && b.kind === 'estante') add('Abrir a estante de pesquisa', () => openLab(b));

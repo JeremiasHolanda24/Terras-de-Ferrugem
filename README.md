@@ -168,3 +168,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V209: ordens dos animais (seguir, ficar parado, guardar ponto, voltar à base; o mastim ataca junto com o grupo); animais têm fome e comem por dieta (camelo vegetariano, mastim carnívoro; comida da mochila deles ou do grupo); o mercador ambulante vende comida e curativos.
 - V210: plantio — Canteiro (aba Cozinha, 5 material, só fora das vilas): planta cacto ou raiz de areia (nova, vendida em lojas e no mercador), cresce de dia, colhe e replanta sozinho no estoque dele; comida também para os animais vegetarianos.
 - V211: canteiro com 5 cultivos — cacto, raiz, batata, trigo e algodão (rende pano); sementes vendidas nas lojas e no mercador ambulante.
+- V212: algodão rende fibra de algodão (4 + 1 semente por colheita); novo Tear (aba Móveis, 8 material + 3 eletrônico, 0,6 kW) transforma fibra em pano sozinho, na rede da vila ou perto de um gerador.
