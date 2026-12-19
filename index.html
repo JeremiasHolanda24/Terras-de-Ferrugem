@@ -3940,6 +3940,9 @@ const CROPS = {   // seed: o que se planta · out: o que a colheita dá (uma sem
   algodao:{name:'Algodão', t:300, out:{fibra:4, algodao:1}, col:0x9ab06a, w:.3, h:.7}
 };
 const SEEDS = ['batata','raiz','trigo','algodao','cacto'];
+const FSZ = {p:{n:'pequena', m:3, wm:1, w:3.2, d:2.2, cap:80, mat:8, rows:2, cols:4}, m:{n:'média', m:8, wm:2, w:5.2, d:3.6, cap:160, mat:22, rows:4, cols:7}, g:{n:'grande', m:16, wm:3, w:8.2, d:5.2, cap:320, mat:45, rows:6, cols:11}};
+const FIELD = {};   // plantações fixas: trigo, algodão e batata em três tamanhos; replantam sozinhas, sem semente
+for (const c of ['trigo','algodao','batata']) for (const z in FSZ) FIELD['plt_'+c+'_'+z] = Object.assign({crop:c, sz:z}, FSZ[z]);
 const PROC = {tear:{i:'fibra', n:1, o:'pano', m:1, t:12, kw:.6}, moinho:{i:'trigo', n:2, o:'massa', m:1, t:10, kw:.5}};   // máquinas que trabalham sozinhas com energia: entra, sai, segundos e kW
 function procTick(dt){
   for (const b of BUILT){
@@ -3960,22 +3963,23 @@ function farmTick(dt){
       if (room(b,'barril') >= 1){ b.prog = (b.prog || 0) + dt*rate/90; if (b.prog >= 1){ b.prog = 0; give(b,'barril',1); } }
       continue;
     }
-    if (b.kind !== 'canteiro' || b.site) continue;
+    const F = FIELD[b.kind]; if ((b.kind !== 'canteiro' && !F) || b.site) continue;
+    if (F && !b.crop){ b.crop = F.crop; b.grow = 0; }
     if (!b.crop){ const sd = SEEDS.find(k => count(b,k) > 0); if (sd){ take(b,sd,1); b.crop = sd; b.grow = 0; } }
     else if (b.grow < 1){
       if (!(b.water > 0)){
         if (count(b,'barril') > 0){ take(b,'barril',1); b.water = 1; }
         else { if (!wells) wells = BUILT.filter(w => w.kind === 'poco' && !w.site); const w = wells.find(w => count(w,'barril') > 0 && (w.x-b.x)*(w.x-b.x)+(w.z-b.z)*(w.z-b.z) < 100); if (w){ take(w,'barril',1); b.water = 1; } }
       }
-      const inc = dt*sun*(b.water > 0 ? 1.7 : 1)/CROPS[b.crop].t; if (b.water > 0) b.water = Math.max(0, b.water - inc); b.grow = Math.min(1, b.grow + inc);
+      const inc = dt*sun*(b.water > 0 ? 1.7 : 1)/CROPS[b.crop].t; if (b.water > 0) b.water = Math.max(0, b.water - inc*(F ? F.wm : 1)); b.grow = Math.min(1, b.grow + inc);
     }
     else {
       const C = CROPS[b.crop], need = Object.keys(C.out).reduce((w,k) => w + C.out[k]*ITEMS[k].w, 0);
-      if (capOf(b) - load(b) >= need){ const key = b.crop; for (const k in C.out) give(b,k,C.out[k]); b.crop = null; b.grow = 0; if (count(b,key) > 0){ take(b,key,1); b.crop = key; } }
+      const mu = F ? F.m : 1; if (capOf(b) - load(b) >= need*mu){ const key = b.crop; for (const k in C.out) give(b,k,C.out[k]*mu); b.grow = 0; if (!F){ b.crop = null; if (count(b,key) > 0){ take(b,key,1); b.crop = key; } } }
     }
     const pl = b.mesh && b.mesh.userData.plants; if (pl){
       const C = b.crop && CROPS[b.crop], g = b.grow || 0, key = b.crop+':'+Math.round(g*20);
-      if (b._pk !== key){ b._pk = key; if (C) pl[0].material.color.setHex(g >= 1 ? 0xd8c34a : C.col); for (const m of pl){ m.visible = !!C; if (C){ m.scale.set(C.w/.24, Math.max(.05, g*C.h/.8), C.w/.24); m.position.y = .16 + Math.max(.05, g*C.h)/2; } } }
+      if (b._pk !== key){ b._pk = key; if (C) pl[0].material.color.setHex(g >= 1 ? 0xd8c34a : C.col); if (F){ pl[0].visible = !!C; pl[0].scale.y = Math.max(.05,g*C.h); } else for (const m of pl){ m.visible = !!C; if (C){ m.scale.set(C.w/.24, Math.max(.05, g*C.h/.8), C.w/.24); m.position.y = .16 + Math.max(.05, g*C.h)/2; } } }
     }
   }
 }
@@ -5455,10 +5459,12 @@ const STORE = {   // construções que guardam itens: capacidade em kg e o tipo 
   poco:{cap:30, cat:null, name:'Poço', sub:'Os barris de água aparecem aqui.', only:''},
   moinho:{cap:60, cat:null, name:'Moinho', sub:'Ponha trigo; a massa pronta aparece aqui.', only:''},
   tear:{cap:60, cat:null, name:'Tear', sub:'Ponha fibra de algodão; o pano pronto aparece aqui.', only:''},
+  ...Object.fromEntries(Object.keys(FIELD).map(k => [k, {cap:FIELD[k].cap, cat:null, name:'Plantação de '+CROPS[FIELD[k].crop].name.toLowerCase()+' '+FIELD[k].n, sub:'A colheita aparece aqui. Barris de água também entram aqui.', only:''}])),
   canteiro:{cap:60, cat:null, name:'Canteiro', sub:'Ponha uma semente (cacto, raiz, batata, trigo ou algodão) para plantar; a colheita aparece aqui.', only:''}
 };
 const BUILD_DEFS = {
   canteiro:{tab:'farm', name:'Canteiro', t:14, need:{material:5}, drop:{material:4}, desc:'Horta ao ar livre. Abra e ponha 1 semente para plantar: fruto de cacto, raiz de areia, batata, trigo ou semente de algodão. Cresce de dia (mais devagar à noite e na tempestade), guarda a colheita no próprio estoque e replanta sozinho. Algodão rende pano. Só ao ar livre. Esvazie antes de desmontar.'},
+  ...Object.fromEntries(Object.keys(FIELD).map(k => { const F = FIELD[k], nm = CROPS[F.crop].name; return [k, {tab:'farm', name:'Plantação de '+nm.toLowerCase()+' '+F.n, t:10+F.mat, need:{material:F.mat}, drop:{material:Math.floor(F.mat*.7)}, desc:'Plantação '+F.n+' de '+nm.toLowerCase()+': replanta sozinha, sem semente, e rende '+F.m+' vezes a colheita de um canteiro. A colheita aparece no estoque dela. Irrigue com barris de um poço a até 10 m ('+F.wm+'× mais água que um canteiro). Só ao ar livre.'}]; })),
   poco:{tab:'farm', name:'Poço', t:22, need:{material:10}, drop:{material:7}, desc:'Tira um barril de água a cada 90 s, sem ninguém trabalhando. Com energia (0,4 kW, rede da vila ou gerador eólico por perto) vira bomba: um barril a cada 30 s. Canteiros a até 10 m pegam os barris sozinhos e crescem mais rápido. Só ao ar livre.'},
   muro:{tab:'def', name:'Muro de chapa', t:12, need:{material:8}, drop:{material:5}, desc:'Muro de aço escuro de 3 m de altura e 1 m de espessura, com grade no topo, no estilo das muralhas. Bloqueia bandidos e feras. Encaixa sozinho nos vizinhos. Com uma rampa na lateral, o topo vira passarela para o seu grupo. Poucos desenhos: leve para o jogo.'},
   portao:{tab:'def', name:'Portão', t:16, need:{material:8, placaferro:3}, drop:{material:5, placaferro:1}, desc:'Portão de aço de 3 m com grade levadiça, no mesmo alinhamento do muro. Abre sozinho para o seu grupo, seus animais, guardas e moradores, e fica fechado para bandidos e feras. O topo também é passarela.'},
@@ -5492,9 +5498,9 @@ const BUILD_DEFS = {
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar a Força e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama','colchao'];
-const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,3.0,.05], portao:[1.6,3.0,.05], rampa:[2.0,1.8,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const BHIT = {...Object.fromEntries(Object.keys(FIELD).map(k => [k,[.4,Math.max(1.5,FIELD[k].w/2.2),.05]])), armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,3.0,.05], portao:[1.6,3.0,.05], rampa:[2.0,1.8,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['farm','Fazenda'],['train','Treino'],['def','Defesa']];
-const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro','poco','muro','portao','torreta','rampa'];
+const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro',...Object.keys(FIELD),'poco','muro','portao','torreta','rampa'];
 const LAMPS = {lampteto:2.55, lamppar:1.8};   // lâmpadas elétricas: altura em que ficam
 const GEN_KW = {geop:3, geog:9}, GEN_R = 28, LAMP_KW = .05;   // geradores eólicos montados pelo jogador: kW e raio da rede local
 function wallSnap(h,x,z){   // parede da casa mais próxima do ponto: devolve a posição colada nela e a direção para dentro
@@ -5522,6 +5528,7 @@ const needOk = k => Object.entries(BUILD_DEFS[k].need).every(([id,n]) => have(id
 const needTake = k => { for (const [id,n] of Object.entries(BUILD_DEFS[k].need)){ let l = n; for (const o of squad()){ l -= take(o,id,l); if (l <= 0) break; } } };
 const BOOKC2 = null;
 const BUILD_SVG = {
+  ...Object.fromEntries(Object.keys(FIELD).map(k => { const F = FIELD[k], c = '#'+CROPS[F.crop].col.toString(16).padStart(6,'0'), n = F.sz === 'p' ? 3 : F.sz === 'm' ? 5 : 7; let st = ''; for (let i = 0; i < n; i++){ const x = 8+i*(32/(n-1)); st += `<path d="M${x} 30V${i%2?16:12}" stroke="${c}" stroke-width="3"/>`; } return [k, '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 36l5-9h32l5 9z" fill="#6a4326"/><rect x="3" y="36" width="42" height="5" fill="#4a2e19"/>'+st+'</svg>']; })),
   estante:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" fill="#6a4a2c"/><path d="M8 18h32M8 30h32" stroke="#35241a" stroke-width="3"/><path d="M12 8v8M17 9v7M22 8v8M27 10v6M12 20v8M18 21v7M24 20v8M13 32v8M19 33v7M26 32v8" stroke="#d9c79a" stroke-width="3"/></svg>',
   fornalha:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 40V20l14-10 14 10v20z" fill="#7a6a5a"/><rect x="17" y="26" width="14" height="14" rx="7" fill="#2c2f33"/><path d="M20 38c0-6 4-6 4-11 4 3 5 7 4 11z" fill="#ff8a24"/><rect x="32" y="6" width="5" height="12" fill="#5a6168"/></svg>',
   fogao:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="26" rx="2" fill="#5a6168"/><circle cx="18" cy="21" r="4" fill="#2c2f33"/><circle cx="30" cy="21" r="4" fill="#2c2f33"/><rect x="14" y="28" width="20" height="9" rx="1" fill="#2c2f33"/><path d="M12 10h8M28 10h8" stroke="#9aa3aa" stroke-width="3"/></svg>',
@@ -5630,6 +5637,11 @@ function buildMesh(kind){
     box(1.6,.1,.1,0x4a301f,0,1.2,-.35); box(1.6,.1,.1,0x4a301f,0,.5,.35); for (let i = 0; i < 9; i++) box(.02,.7,.02,0xe8e1cf,-.64+i*.16,.85,-.1);
     box(1.4,.3,.5,0xb9a27a,0,.35,.15); box(.5,.12,.3,0xc9402f,.4,1.35,0);
     const bl = new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.14), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(-.75,1.34,0); g.add(bl); g.userData.bulb = bl;
+  } else if (FIELD[kind]){
+    const F = FIELD[kind], fr = [[F.w,.16,F.d,0,.08,0]]; for (const z of [-1,1]) fr.push([F.w+.1,.26,.1,0,.13,z*(F.d/2-.05)]); for (const x of [-1,1]) fr.push([.1,.26,F.d-.1,x*(F.w/2-.05),.13,0]);
+    g.add(new THREE.Mesh(mergeBoxes(fr), cm(0x6b4a2c,0x6b4a2c)));
+    const pb = []; for (let r = 0; r < F.rows; r++) for (let c = 0; c < F.cols; c++) pb.push([.22,1,.22,-F.w/2+.45+c*(F.w-.9)/(F.cols-1),.5,-F.d/2+.45+r*(F.d-.9)/(F.rows-1)]);
+    const pm = new THREE.Mesh(mergeBoxes(pb), new THREE.MeshLambertMaterial({color:CROPS[F.crop].col})); pm.position.y = .16; pm.scale.y = .01; pm.visible = false; g.add(pm); g.userData.plants = [pm];
   } else if (kind === 'canteiro'){
     box(2.5,.16,1.7,0x5a3a22,0,.08,0); for (const z of [-.85,.85]) box(2.6,.26,.1,0x6b4a2c,0,.13,z); for (const x of [-1.25,1.25]) box(.1,.26,1.7,0x6b4a2c,x,.13,0);
     const pl = [], pmat = new THREE.MeshLambertMaterial({color:0x5f9a4a}); for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++){ const m = new THREE.Mesh(new THREE.BoxGeometry(.24,.8,.24), pmat); m.position.set(-.75+c*.75, .16, -.35+r*.7); m.scale.y = .01; m.visible = false; g.add(m); pl.push(m); }
@@ -5785,7 +5797,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'colchao' ? (b.net && eqRun1(b) > .3 ? 2.0 : 1.6) : b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], tear:[1.8,1.2], moinho:[1.6,1.6], poco:[1.9,1.9], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], ...Object.fromEntries(Object.keys(FIELD).map(k => [k,[FIELD[k].w,FIELD[k].d]])), tear:[1.8,1.2], moinho:[1.6,1.6], poco:[1.9,1.9], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -6006,7 +6018,7 @@ function openCampMenu(b,x,y){
   if (!b.site && GEN_KW[b.kind]) add('Gera '+kw(b.out || 0)+' agora · '+BUILT.filter(q => q.net === 'c' && (POWER[q.kind] || LAMPS[q.kind])).length+' ligados', () => {}, true);
   if (!b.site && PROC[b.kind]) add(!b.net ? 'Sem energia: monte na rede da vila ou perto de um gerador' : b.on ? (b.kind === 'tear' ? 'Tecendo' : 'Moendo')+' · '+Math.round((b.prog||0)*100)+'%' : 'Parado: ponha '+ITEMS[PROC[b.kind].i].name.toLowerCase()+(PROC[b.kind].n > 1 ? ' (mínimo '+PROC[b.kind].n+')' : ''), () => {}, true);
   if (!b.site && b.kind === 'poco') add('Barris: '+count(b,'barril')+' · '+Math.round((b.prog||0)*100)+'%'+(b.net ? (b.on ? ' · bomba ligada' : ' · bomba parada (estoque cheio)') : ' · sem energia (manual)'), () => {}, true);
-  if (!b.site && b.kind === 'canteiro') add(b.crop ? CROPS[b.crop].name+(b.water > 0 ? ' (irrigado)' : '')+' · '+Math.round((b.grow||0)*100)+'%'+(b.grow >= 1 ? ' (pronto, estoque cheio?)' : '') : 'Vazio: ponha 1 semente (cacto, raiz, batata, trigo ou algodão)', () => {}, true);
+  if (!b.site && (b.kind === 'canteiro' || FIELD[b.kind])) add(b.crop ? CROPS[b.crop].name+(b.water > 0 ? ' (irrigado)' : '')+' · '+Math.round((b.grow||0)*100)+'%'+(b.grow >= 1 ? ' (pronto, estoque cheio?)' : '') : 'Vazio: ponha 1 semente (cacto, raiz, batata, trigo ou algodão)', () => {}, true);
   if (!b.site && b.kind === 'bateria') add(b.net === 'c' ? 'Carga '+(b.ch||0).toFixed(1)+' / '+BAT_KWH+' kWh · '+(CG.flow > .05 ? 'carregando' : CG.flow < -.05 ? 'descarregando' : 'parada') : 'Sem gerador por perto (raio de '+GEN_R+' m)', () => {}, true);
   if (who && !b.site && b.kind === 'estante') add('Abrir a estante de pesquisa', () => openLab(b));
   if (who && !b.site && STORE[b.kind]) add('Abrir: '+STORE[b.kind].name, () => openLab(b));
