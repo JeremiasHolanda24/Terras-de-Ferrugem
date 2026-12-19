@@ -927,21 +927,31 @@ for (let i=0;i<260;i++){ // marcas de vento nas dunas
   flats.push(cube(len,.03,.25+r2()*.2, r2()<.5?0xcfa571:0xa9744a, x,.04,z, r2()*.5-.25));
 }
 const TOWN = {x:0, z:0, r:52};
-const WALL = 0x8a6a4c, TOWER = 0x6d513a, WR = 48, WT = 2, WH = 3, WLEN = WR-5, WC = 6+WLEN/2, WTL = WLEN-3.6, WTC = WC-1.2;
+const WALL = 0x4b4e51, TOWER = 0x3d4043, WR = 48, WT = 2, WH = 3, WLEN = WR-5, WC = 6+WLEN/2, WTL = WLEN-3.6, WTC = WC-1.2;
 const GZ = -2;   // os portões leste e oeste ficam no eixo da avenida principal (z = -2), como a estrada
 const tint = (c,k) => (Math.min(255,((c>>16)&255)*k)<<16) | (Math.min(255,((c>>8)&255)*k)<<8) | Math.min(255,(c&255)*k);
 const WALL_TAPER = new THREE.CylinderGeometry(.7,1,1,4), WALL_DRUM = new THREE.CylinderGeometry(1,1,1,12), WALL_DOME = new THREE.SphereGeometry(1,12,5,0,Math.PI*2,0,Math.PI/2);
+const RAILC = 0x2a2d30;
+function steelWall(cx,cz,len,horiz){   // grade no topo (postes e dois corrimãos) e nervuras de chapa nas duas faces
+  const n = Math.max(2,Math.round(len/2.5));
+  for (const e of [-.85,.85]){
+    for (let i=0;i<=n;i++){ const a = -len/2+i*len/n; put(horiz ? cube(.1,1.1,.1,RAILC,cx+a,WH+.58,cz+e) : cube(.1,1.1,.1,RAILC,cx+e,WH+.58,cz+a)); }
+    put(horiz ? cube(len,.07,.07,RAILC,cx,WH+1.1,cz+e) : cube(.07,.07,len,RAILC,cx+e,WH+1.1,cz)); put(horiz ? cube(len,.06,.06,RAILC,cx,WH+.7,cz+e) : cube(.06,.06,len,RAILC,cx+e,WH+.7,cz));
+  }
+  for (let i=0;i<=n;i++){ const a = -len/2+i*len/n; for (const e of [-1.03,1.03]) put(horiz ? cube(.16,WH-.3,.08,RAILC,cx+a,WH/2,cz+e) : cube(.08,WH-.3,.16,RAILC,cx+e,WH/2,cz+a)); }
+}
 for (const s of [-1,1]){
   for (const t of [-1,1]){
     put(cube(WLEN,WH,WT, WALL, t*WC, WH/2, s*WR)); blockRect(t*WC, s*WR, WLEN, WT);
     { const a0 = t > 0 ? GZ+6 : -WR-1, a1 = t > 0 ? WR+1 : GZ-6; put(cube(WT,WH,a1-a0, WALL, s*WR, WH/2, (a0+a1)/2)); blockRect(s*WR, (a0+a1)/2, WT, a1-a0); }
     put(cube(WTL,.55,.3, tint(WALL,1.15), t*WTC, WH+.27, s*(WR+WT/2-.15))); { const a0 = t > 0 ? GZ+6.6 : -46, a1 = t > 0 ? 46 : GZ-6.6; put(cube(.3,.55,a1-a0, tint(WALL,1.15), s*(WR+WT/2-.15), WH+.27, (a0+a1)/2)); }
     flats.push(cube(WTL,.05,WT-.5, tint(WALL,1.22), t*WTC, WH+.03, s*WR)); { const a0 = t > 0 ? GZ+6.6 : -46, a1 = t > 0 ? 46 : GZ-6.6; flats.push(cube(WT-.5,.05,a1-a0, tint(WALL,1.22), s*WR, WH+.03, (a0+a1)/2)); }
+    steelWall(t*WTC, s*WR, WTL, true); { const a0_ = t > 0 ? GZ+6.6 : -46, a1_ = t > 0 ? 46 : GZ-6.6; steelWall(s*WR, (a0_+a1_)/2, a1_-a0_, false); }
     put(cube(2.6,4.6,2.6, TOWER, t*5.2, 2.3, s*WR)); put(cube(2.6,4.6,2.6, TOWER, s*WR, 2.3, GZ+t*5.2));
     blockRect(t*5.2, s*WR, 2.6, 2.6); blockRect(s*WR, GZ+t*5.2, 2.6, 2.6);
     // torre de vigia no canto
     const cx = t*WR, cz = s*WR;
-    put(cube(4,6.2,4, TOWER, cx, 3.1, cz)); put(cube(4.6,.5,4.6, 0x5a4230, cx, 6.4, cz)); blockRect(cx, cz, 4, 4);
+    put(cube(4,6.2,4, TOWER, cx, 3.1, cz)); put(cube(4.6,.5,4.6, 0x2a2d30, cx, 6.4, cz)); blockRect(cx, cz, 4, 4);
     for (const [mx,mz] of [[-1.9,-1.9],[1.9,-1.9],[-1.9,1.9],[1.9,1.9]]) put(cube(.8,.9,.8, TOWER, cx+mx, 7.1, cz+mz));
   }
   for (const t of [-1,1]){
@@ -951,7 +961,7 @@ for (const s of [-1,1]){
     put(part(WALL_DRUM,tint(WALL,1.15),cx,7.25,cz,1.45,1.3,1.45)); const cap = part(WALL_DOME,0x6b747a,cx,7.9,cz,1.6,1.15,1.6); cap.kind = 4; put(cap);
   }
   // vigas sobre os portões
-  put(cube(8.4,.9,1.8, 0x5a4230, 0, 4.3, s*WR)); put(cube(1.8,.9,8.4, 0x5a4230, s*WR, 4.3, GZ));
+  put(cube(8.4,.9,1.8, 0x2a2d30, 0, 4.3, s*WR)); put(cube(1.8,.9,8.4, 0x2a2d30, s*WR, 4.3, GZ));
 }
 // construções de dois andares: térreo, parte de cima das paredes, 2º andar e telhado
 const FH = 3;
@@ -1613,7 +1623,8 @@ function perfuratriz(x,z){
     const seg = {key, x: horiz ? cen : (side==='W' ? -WR : WR), z: horiz ? (side==='N' ? -WR : WR) : cen, w: horiz ? WTL : WT, d: horiz ? WT : WTL, level:0, stairs:[]};
     WALKS.push(seg); if (!best) continue;
     const {aB, dir} = best;
-    for (let i=0;i<8;i++){ const q = P(side,aB+dir*(i+.5)*RUN,.9), h = FH*(i+1)/8; put(horiz ? cube(RUN,h,1.7,i%2?0x8f8473:0x7d7365,q.x,h/2,q.z) : cube(1.7,h,RUN,i%2?0x8f8473:0x7d7365,q.x,h/2,q.z)); }
+    for (let i=0;i<8;i++){ const q = P(side,aB+dir*(i+.5)*RUN,.9), h = FH*(i+1)/8; put(horiz ? cube(RUN,h,1.7,i%2?0x43464a:0x4f5256,q.x,h/2,q.z) : cube(1.7,h,RUN,i%2?0x43464a:0x4f5256,q.x,h/2,q.z));
+      for (const e of [-.78,.78]){ const qq = P(side,aB+dir*(i+.5)*RUN,.9+e); put(horiz ? cube(RUN,.06,.06,RAILC,qq.x,h+.95,qq.z) : cube(.06,.06,RUN,RAILC,qq.x,h+.95,qq.z)); if (i%2 === 0) put(cube(.07,.95,.07,RAILC,qq.x,h+.48,qq.z)); } }
     const c = P(side,aB+dir*RL/2,.9); blockRect(c.x,c.z,horiz?RL:1.7,horiz?1.7:RL,.1);
     seg.stairs = [[P(side,aB-dir*1.6,1.6),0],[P(side,aB,.95),0],[P(side,aB+dir*RL,.95),FH],[P(side,aB+dir*RL,-.45),FH],[P(side,aB+dir*(RL+1.6),-.85),FH]].map(([q,y]) => ({x:q.x,z:q.z,y}));
     const lq = P(side,aB-dir*.6,2.9); // lanterna na base da rampa
@@ -1767,15 +1778,16 @@ WORLD.oresFar.forEach(([x,z,k]) => oreVein(x,z,k));
   const CYL = new THREE.CylinderGeometry(1,1,1,10), CYLT = new THREE.CylinderGeometry(.82,1,1,10), HEMI = new THREE.SphereGeometry(1,12,7,0,Math.PI*2,0,Math.PI/2), CONE = new THREE.ConeGeometry(1,1,6), WHEEL = new THREE.CylinderGeometry(1,1,.35,14);
   // muralha: cortina de pedra com ameias; portões a oeste e ao norte, de frente para a vila
   const wall = (x,z,w,d) => {
-    put(cube(w,4.2,d,STN,x,2.1,z)); put(cube(w+.2,.6,d+.2,STD,x,.3,z)); put(cube(w+.2,.4,d+.2,STD,x,4.4,z)); blockRect(x,z,w,d,0);
+    put(cube(w,4.2,d,0x4b4e51,x,2.1,z)); put(cube(w+.2,.6,d+.2,0x2a2d30,x,.3,z)); put(cube(w+.2,.4,d+.2,0x2a2d30,x,4.4,z)); blockRect(x,z,w,d,0);
     const n = Math.max(2, Math.round(Math.max(w,d)/2.4));
-    for (let i=0;i<n;i+=2){ const t = (i+.5)/n-.5; if (w > d) put(cube(1.1,.8,d+.2,STN,x+t*w,4.9,z)); else put(cube(w+.2,.8,1.1,STN,x,4.9,z+t*d)); }
+    for (let i=0;i<=n;i++){ const t = i/n-.5; if (w > d){ for (const e of [-.8,.8]) put(cube(.1,1.1,.1,0x2a2d30,x+t*w,5.05,z+e)); } else { for (const e of [-.8,.8]) put(cube(.1,1.1,.1,0x2a2d30,x+e,5.05,z+t*d)); } }
+    for (const e of [-.8,.8]){ if (w > d){ put(cube(w,.07,.07,0x2a2d30,x,5.55,z+e)); put(cube(w,.06,.06,0x2a2d30,x,5.15,z+e)); } else { put(cube(.07,.07,d,0x2a2d30,x+e,5.55,z)); put(cube(.06,.06,d,0x2a2d30,x+e,5.15,z)); } }
   };
   const seg = (a,b,fix,horiz) => { const mid = (a+b)/2, len = Math.abs(b-a); if (horiz) wall(mid,fix,len,2); else wall(fix,mid,2,len); };
   seg(C.x-R, C.x-GW, C.z-R, true); seg(C.x+GW, C.x+R, C.z-R, true);          // norte (portão no meio)
   seg(C.z-R, C.z-GW, C.x-R, false); seg(C.z+GW, C.z+R, C.x-R, false);        // oeste (portão no meio)
   seg(C.z-R, C.z-9, C.x+R, false); seg(C.z+9, C.z+R, C.x+R, false); seg(C.x-R, C.x+R, C.z+R, true);           // leste e sul fechados na rocha
-  put(cube(GW*2+3,1.1,2.6,STD,C.x,5.3,C.z-R)); put(cube(2.6,1.1,GW*2+3,STD,C.x-R,5.3,C.z));
+  put(cube(GW*2+3,1.1,2.6,0x2a2d30,C.x,5.3,C.z-R)); put(cube(2.6,1.1,GW*2+3,0x2a2d30,C.x-R,5.3,C.z));
   // torres redondas com cúpulas
   const tower = (x,z,rad,h,di) => {
     put(part(CYLT,STN,x,h/2,z,rad,h,rad)); put(part(CYL,STD,x,h*.45,z,rad*1.06,.45,rad*1.06)); put(part(CYL,STD,x,h+.2,z,rad*1.25,.4,rad*1.25));
@@ -5441,11 +5453,11 @@ const STORE = {   // construções que guardam itens: capacidade em kg e o tipo 
   canteiro:{cap:60, cat:null, name:'Canteiro', sub:'Ponha uma semente (cacto, raiz, batata, trigo ou algodão) para plantar; a colheita aparece aqui.', only:''}
 };
 const BUILD_DEFS = {
-  canteiro:{tab:'cook', name:'Canteiro', t:14, need:{material:5}, drop:{material:4}, desc:'Horta ao ar livre. Abra e ponha 1 semente para plantar: fruto de cacto, raiz de areia, batata, trigo ou semente de algodão. Cresce de dia (mais devagar à noite e na tempestade), guarda a colheita no próprio estoque e replanta sozinho. Algodão rende pano. Só ao ar livre. Esvazie antes de desmontar.'},
-  poco:{tab:'cook', name:'Poço', t:22, need:{material:10}, drop:{material:7}, desc:'Tira um barril de água a cada 90 s, sem ninguém trabalhando. Com energia (0,4 kW, rede da vila ou gerador eólico por perto) vira bomba: um barril a cada 30 s. Canteiros a até 10 m pegam os barris sozinhos e crescem mais rápido. Só ao ar livre.'},
-  muro:{tab:'def', name:'Muro de pedra', t:10, need:{material:6}, drop:{material:4}, desc:'Segmento de muro de 3 m. Bloqueia a passagem de bandidos e feras. Gire para alinhar com outros segmentos. Muito leve para o jogo: um desenho só.'},
-  portao:{tab:'def', name:'Portão', t:14, need:{material:8, placaferro:2}, drop:{material:5, placaferro:1}, desc:'Portão de grade de 3 m. Abre sozinho para o seu grupo, seus animais, guardas e moradores, e fica fechado para bandidos e feras.'},
-  torreta:{tab:'def', name:'Torreta manual', t:20, need:{material:8, placaferro:4}, drop:{material:5, placaferro:2}, desc:'Besta pesada em uma torre baixa. Funciona só com alguém guarnecendo: toque nela e escolha "Guarnecer". Atira em inimigos a até 26 m com a Força de quem a opera, uma vez a cada 1,7 s.'},
+  canteiro:{tab:'farm', name:'Canteiro', t:14, need:{material:5}, drop:{material:4}, desc:'Horta ao ar livre. Abra e ponha 1 semente para plantar: fruto de cacto, raiz de areia, batata, trigo ou semente de algodão. Cresce de dia (mais devagar à noite e na tempestade), guarda a colheita no próprio estoque e replanta sozinho. Algodão rende pano. Só ao ar livre. Esvazie antes de desmontar.'},
+  poco:{tab:'farm', name:'Poço', t:22, need:{material:10}, drop:{material:7}, desc:'Tira um barril de água a cada 90 s, sem ninguém trabalhando. Com energia (0,4 kW, rede da vila ou gerador eólico por perto) vira bomba: um barril a cada 30 s. Canteiros a até 10 m pegam os barris sozinhos e crescem mais rápido. Só ao ar livre.'},
+  muro:{tab:'def', name:'Muro de chapa', t:12, need:{material:8}, drop:{material:5}, desc:'Muro de aço escuro de 3 m de altura e 1 m de espessura, com grade no topo, no estilo das muralhas. Bloqueia bandidos e feras. Encaixa sozinho nos vizinhos. Com uma rampa na lateral, o topo vira passarela para o seu grupo. Poucos desenhos: leve para o jogo.'},
+  portao:{tab:'def', name:'Portão', t:16, need:{material:8, placaferro:3}, drop:{material:5, placaferro:1}, desc:'Portão de aço de 3 m com grade levadiça, no mesmo alinhamento do muro. Abre sozinho para o seu grupo, seus animais, guardas e moradores, e fica fechado para bandidos e feras. O topo também é passarela.'},
+  rampa:{tab:'def', name:'Rampa de muro', t:14, need:{material:10, placaferro:2}, drop:{material:6, placaferro:1}, desc:'Rampa de grelha de aço de 6 m com corrimão, que sobe até o topo do muro. Encoste-a pelo lado de dentro do muro (ela encaixa sozinha). Os muros e portões em linha com ela viram passarela: seu grupo sobe, patrulha e luta lá em cima.'},
   moinho:{tab:'cook', name:'Moinho', t:16, need:{material:8, eletronico:3}, drop:{material:5, eletronico:2}, desc:'Mói trigo e faz massa (2 trigo, 1 massa a cada 10 s), sem ninguém trabalhando. Gasta 0,5 kW: precisa da rede da vila ou de um gerador eólico por perto. Leve a massa ao fogão para assar pão. Toque nele para abrir.'},
   tear:{tab:'furn', name:'Tear', t:18, need:{material:8, eletronico:3}, drop:{material:5, eletronico:2}, desc:'Máquina de tecer movida a energia (0,6 kW enquanto trabalha). Ponha fibra de algodão e ela faz pano sozinha, sem ninguém trabalhando. Precisa estar na rede da vila ou perto de um gerador eólico. Toque nela para abrir.'},
   fogueira:{tab:'camp', name:'Fogueira', t:7, need:{}, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa. Não precisa de nada.'},
@@ -5475,9 +5487,9 @@ const BUILD_DEFS = {
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar a Força e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama','colchao'];
-const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,1.9,.05], portao:[1.6,2.4,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
-const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['train','Treino'],['def','Defesa']];
-const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro','poco','muro','portao','torreta'];
+const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,3.0,.05], portao:[1.6,3.0,.05], rampa:[2.0,1.8,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['farm','Fazenda'],['train','Treino'],['def','Defesa']];
+const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro','poco','muro','portao','torreta','rampa'];
 const LAMPS = {lampteto:2.55, lamppar:1.8};   // lâmpadas elétricas: altura em que ficam
 const GEN_KW = {geop:3, geog:9}, GEN_R = 28, LAMP_KW = .05;   // geradores eólicos montados pelo jogador: kW e raio da rede local
 function wallSnap(h,x,z){   // parede da casa mais próxima do ponto: devolve a posição colada nela e a direção para dentro
@@ -5520,6 +5532,7 @@ const BUILD_SVG = {
   bateria:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="24" rx="3" fill="#3d4a52"/><rect x="14" y="9" width="6" height="5" fill="#c9402f"/><rect x="28" y="9" width="6" height="5" fill="#e3e5e6"/><path d="M26 19l-6 8h5l-2 7 7-9h-5z" fill="#5ee07a"/></svg>',
   muro:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 36V16h6v-5h6v5h6v-5h6v5h6v-5h6v5h4v20z" fill="#8a8478"/><path d="M4 26h40M14 16v10M26 26v10M36 16v10" stroke="#5e5a50" stroke-width="2"/></svg>',
   portao:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 42V10h8v32zM35 42V10h8v32z" fill="#8a8478"/><path d="M13 12h22M17 12v26M22 12v26M26 12v26M31 12v26" stroke="#3d3a34" stroke-width="2.4"/></svg>',
+  rampa:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 38 L36 14 L44 14 L44 38Z" fill="#4a4d50"/><path d="M4 38 L36 14" stroke="#8d9499" stroke-width="2"/><path d="M10 33 v-8 M18 27 v-8 M26 21 v-8" stroke="#2f3235" stroke-width="2"/></svg>',
   torreta:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 44V24h24v20z" fill="#8a8478"/><path d="M8 24h32l-3-6H11z" fill="#6b4a2c"/><path d="M14 14h20M24 10v10M30 14l8-4" stroke="#3d3a34" stroke-width="3" stroke-linecap="round"/></svg>',
   poco:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="34" rx="15" ry="6" fill="#8a8a86"/><rect x="9" y="26" width="30" height="8" fill="#a7a7a2"/><ellipse cx="24" cy="26" rx="15" ry="6" fill="#2f7fb5"/><path d="M10 26V8M38 26V8M8 8h32" stroke="#6b4a2c" stroke-width="3" fill="none"/></svg>',
   moinho:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="34" rx="16" ry="7" fill="#8a8a86"/><rect x="8" y="26" width="32" height="9" fill="#a7a7a2"/><ellipse cx="24" cy="26" rx="16" ry="6" fill="#c2c2bc"/><path d="M14 6h20l-4 14H18z" fill="#7a5a34"/></svg>',
@@ -5544,7 +5557,7 @@ const campMat = {};
 const cm = (k,c,b) => campMat[k] || (campMat[k] = b ? new THREE.MeshBasicMaterial({color:c}) : new THREE.MeshLambertMaterial({color:c}));
 function mergeBoxes(specs){   // várias caixas num só desenho: [w,h,d,x,y,z]
   const pos = [], nor = [], idx = []; let off = 0;
-  for (const [w,h,d,x,y,z] of specs){ const g = new THREE.BoxGeometry(w,h,d); g.translate(x,y,z); const pa = g.attributes.position.array, na = g.attributes.normal.array; for (let i = 0; i < pa.length; i++){ pos.push(pa[i]); nor.push(na[i]); } for (const k of g.index.array) idx.push(k+off); off += pa.length/3; g.dispose(); }
+  for (const [w,h,d,x,y,z,rz] of specs){ const g = new THREE.BoxGeometry(w,h,d); if (rz) g.rotateZ(rz); g.translate(x,y,z); const pa = g.attributes.position.array, na = g.attributes.normal.array; for (let i = 0; i < pa.length; i++){ pos.push(pa[i]); nor.push(na[i]); } for (const k of g.index.array) idx.push(k+off); off += pa.length/3; g.dispose(); }
   const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor,3)); m.setIndex(idx); return m;
 }
 function buildMesh(kind){
@@ -5578,15 +5591,24 @@ function buildMesh(kind){
     box(1.1,.6,.7,0x6a4a2c,0,.3,0); box(1.14,.22,.74,0x8a5f38,0,.71,0); box(1.14,.08,.08,0x35241a,0,.46,.36); box(.12,.2,.06,0xd9b24a,0,.58,.38); box(.08,.62,.76,0x35241a,-.42,.31,0); box(.08,.62,.76,0x35241a,.42,.31,0);
   } else if (kind === 'armario'){
     box(1.2,2.0,.6,0x8a5f38,0,1.0,0); box(.55,1.8,.04,0x6a4a2c,-.29,1.0,.32); box(.55,1.8,.04,0x6a4a2c,.29,1.0,.32); box(.04,2.0,.06,0x35241a,0,1.0,.31); box(1.3,.08,.7,0x4a301f,0,2.04,0); box(.06,.2,.05,0xd9b24a,-.08,1.0,.36); box(.06,.2,.05,0xd9b24a,.08,1.0,.36); box(1.2,.08,.6,0x35241a,0,.04,0);
-  } else if (kind === 'muro'){
-    const sp = [[3,1.9,.5,0,.95,0]]; for (let i = 0; i < 4; i++) sp.push([.5,.3,.56,-1.15+i*.77,2.05,0]);
-    g.add(new THREE.Mesh(mergeBoxes(sp), cm(0x8a8478,0x8a8478)));
-  } else if (kind === 'portao'){
-    g.add(new THREE.Mesh(mergeBoxes([[.5,2.5,.7,-1.25,1.25,0],[.5,2.5,.7,1.25,1.25,0],[3,.45,.7,0,2.3,0]]), cm(0x8a8478,0x8a8478)));
-    const lf = new THREE.Mesh(mergeBoxes([[2,1.8,.1,0,0,0],[.12,1.8,.14,-.5,0,0],[.12,1.8,.14,0,0,0],[.12,1.8,.14,.5,0,0],[2,.12,.14,0,-.3,0],[2,.12,.14,0,.4,0]]), cm(0x3d3a34,0x3d3a34)); lf.position.y = 1.0; g.add(lf); g.userData.leaf = lf;
+  } else if (kind === 'muro' || kind === 'portao'){
+    const body = [], det = [], gate = kind === 'portao';
+    if (gate){ body.push([.7,3,1,-1.15,1.5,0],[.7,3,1,1.15,1.5,0],[3,.75,1,0,2.62,0]); det.push([.9,.3,1.12,-1.15,.15,0],[.9,.3,1.12,1.15,.15,0],[.1,.2,.12,-1.15,2.3,.52],[.1,.2,.12,1.15,2.3,-.52]); }
+    else { body.push([3,3,1,0,1.5,0]); det.push([3.1,.3,1.1,0,.15,0]); for (const x of [-1.15,0,1.15]) for (const e of [-1,1]) det.push([.1,2.4,.08,x,1.45,e*.54]); for (const y of [.75,2.25]) for (const e of [-1,1]) det.push([3,.12,.08,0,y,e*.54]); }
+    for (const e of [-1,1]){ for (const x of [-1.45,-.5,.5,1.45]) det.push([.07,.9,.07,x,3.45,e*.46]); det.push([3,.06,.06,0,3.88,e*.46],[3,.05,.05,0,3.5,e*.46]); }
+    det.push([3,.05,.05,0,3.5,0]);
+    g.add(new THREE.Mesh(mergeBoxes(body), cm(0x4b4e51,0x4b4e51))); g.add(new THREE.Mesh(mergeBoxes(det), cm(0x2a2d30,0x2a2d30)));
+    if (gate){ const lf = []; for (const x of [-.8,-.4,0,.4,.8]) lf.push([.09,2.3,.14,x,0,0]); for (const y of [-1.05,-.35,.4,1.05]) lf.push([1.8,.1,.16,0,y,0]); lf.push([.16,2.3,.2,0,0,0]);
+      const m = new THREE.Mesh(mergeBoxes(lf), cm(0x6b4a36,0x6b4a36)); m.position.y = 1.15; g.add(m); g.userData.leaf = m; }
+  } else if (kind === 'rampa'){
+    const body = [], det = [], N = 10, L = 5;   // 5 m de rampa + 1 m de patamar; sobe para +x
+    for (let i = 0; i < N; i++){ const h = 3*(i+1)/N; body.push([L/N, h, 1.3, -3+(i+.5)*L/N, h/2, 0]); det.push([L/N-.06, .05, 1.1, -3+(i+.5)*L/N, h+.02, 0]); }
+    body.push([1,3,1.3,2.5,1.5,0]); const ang = Math.atan2(3,L), len = Math.hypot(L,3);
+    for (const e of [-1,1]){ for (let i = 0; i <= 5; i++){ const x = -3+i*L/5, y = 3*i/5; det.push([.07,.95,.07,x,y+.5,e*.66]); } det.push([len,.06,.06,-3+L/2,1.5+.98,e*.66,ang],[len,.05,.05,-3+L/2,1.5+.55,e*.66,ang]); det.push([1,.06,.06,2.5,3.98,e*.66],[.07,.95,.07,2.9,3.48,e*.66]); }
+    g.add(new THREE.Mesh(mergeBoxes(body), cm(0x4b4e51,0x4b4e51))); g.add(new THREE.Mesh(mergeBoxes(det), cm(0x2a2d30,0x2a2d30)));
   } else if (kind === 'torreta'){
-    g.add(new THREE.Mesh(mergeBoxes([[1.3,1.4,1.3,0,.7,0],[1.5,.16,1.5,0,1.48,0],[.14,.5,1.5,-.68,1.8,0],[.14,.5,1.5,.68,1.8,0],[1.5,.5,.14,0,1.8,-.68]]), cm(0x8a8478,0x8a8478)));
-    const gn = new THREE.Group(); gn.position.y = 1.7; gn.add(new THREE.Mesh(mergeBoxes([[.16,.16,1.3,0,0,.2],[1.1,.08,.1,0,0,.75],[.1,.3,.4,0,-.12,-.3]]), cm(0x3d2f22,0x3d2f22))); g.add(gn); g.userData.gun = gn;
+    g.add(new THREE.Mesh(mergeBoxes([[1.3,1.5,1.3,0,.75,0],[1.5,.16,1.5,0,1.58,0],[.14,.55,1.5,-.68,1.93,0],[.14,.55,1.5,.68,1.93,0],[1.5,.55,.14,0,1.93,-.68]]), cm(0x4b4e51,0x4b4e51)));
+    const gn = new THREE.Group(); gn.position.y = 1.8; gn.add(new THREE.Mesh(mergeBoxes([[.16,.16,1.3,0,0,.2],[1.1,.08,.1,0,0,.75],[.1,.3,.4,0,-.12,-.3]]), cm(0x2a2d30,0x2a2d30))); g.add(gn); g.userData.gun = gn;
   } else if (kind === 'poco'){
     const rg = new THREE.Mesh(new THREE.CylinderGeometry(.8,.85,.7,14), cm(0x8f8f8a)); rg.position.y = .35; g.add(rg);
     const wt = new THREE.Mesh(new THREE.CircleGeometry(.62,12), cm(0x2f7fb5)); wt.rotation.x = -Math.PI/2; wt.position.y = .6; g.add(wt);
@@ -5728,7 +5750,7 @@ function gateStep(b,dt){
   b.op = clamp(was + (to ? 1 : -1)*dt*2.2, 0, 1);
   if (b.op > .55 && b.blk){ unblockTracked(b.blk); b.blk = null; }
   else if (b.op < .3 && !b.blk && !units.some(u => !u.dead && !u.floor && Math.abs(u.x-b.x) < 1.9 && Math.abs(u.z-b.z) < 1.9)) b.blk = blockFor(b);
-  const lf = b.mesh && b.mesh.userData.leaf; if (lf) lf.position.y = 1.0 + b.op*1.9;
+  const lf = b.mesh && b.mesh.userData.leaf; if (lf) lf.position.y = 1.15 + b.op*1.75;
 }
 const campTick = dt => { for (const b of BUILT){ if (b.site) continue;
   if (b.kind === 'torreta') turretStep(b,dt); else if (b.kind === 'portao') gateStep(b,dt);
@@ -5759,7 +5781,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'colchao' ? (b.net && eqRun1(b) > .3 ? 2.0 : 1.6) : b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], tear:[1.8,1.2], moinho:[1.6,1.6], poco:[1.9,1.9], muro:[3.1,.7], portao:[3.1,.8], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,.55], portao:[3.0,.55], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], tear:[1.8,1.2], moinho:[1.6,1.6], poco:[1.9,1.9], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -5825,7 +5847,7 @@ function blockTracked(x,z,w,d,pad){
   return {r, cs, cb};
 }
 function unblockTracked(t){ for (const k of t.cs){ const l = sgetK(k), i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) bsetK(k, 0); }
-const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,.55], portao:[3.0,.55], torreta:[1.2,1.2], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
+const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.2,1.2], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
   if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
@@ -5842,16 +5864,38 @@ function siteLook(b){   // obra em andamento: translúcida, sem chama
 }
 function finishSite(b){
   scene.remove(b.mesh); b.mesh = buildMesh(b.kind); b.mesh.position.set(b.x,FY(b.floor)+hAt(b.x,b.z),b.z); b.mesh.rotation.y = b.face; scene.add(b.mesh);
-  b.site = false; b.prog = 0; b.flame = b.mesh.userData.flame; b.glow = b.mesh.userData.glow; b.rot = b.mesh.userData.rot; b.bulb = b.mesh.userData.bulb; activate(b);
+  b.site = false; b.prog = 0; b.flame = b.mesh.userData.flame; b.glow = b.mesh.userData.glow; b.rot = b.mesh.userData.rot; b.bulb = b.mesh.userData.bulb; activate(b); if (WALLK[b.kind]) rebuildWalks();
+}
+const WALLK = {muro:[3,0], portao:[3,0], rampa:[6,-1.2]};   // [comprimento, deslocamento lateral da linha do muro]
+const axX = t => [Math.cos(t), -Math.sin(t)], axZ = t => [Math.sin(t), Math.cos(t)];
+function snapWall(kind,x,z,face){   // encaixa muro, portão e rampa nos vizinhos: pontas coladas e na mesma linha
+  const [,ac] = WALLK[kind]; let best = null, bd = 2.4;
+  for (const o of BUILT){ const wk = WALLK[o.kind]; if (!wk || o.site || o.floor || Math.abs(Math.sin(face-o.face)) > .01 || Math.hypot(o.x-x,o.z-z) > 10) continue;
+    const xo = axX(o.face), zo = axZ(o.face), zc = axZ(face), u = Math.round(((x-o.x)*xo[0]+(z-o.z)*xo[1])/1.5)*1.5;
+    const px = o.x+wk[1]*zo[0]+u*xo[0] - ac*zc[0], pz = o.z+wk[1]*zo[1]+u*xo[1] - ac*zc[1], d = Math.hypot(px-x,pz-z);
+    if (d < bd && !(Math.abs(u) < 1.4 && o.kind !== 'rampa' && kind !== 'rampa' && ac === wk[1])){ bd = d; best = {x:px, z:pz}; } }
+  return best;
+}
+function rebuildWalks(){   // passarelas do jogador: o topo dos muros e portões em linha com uma rampa
+  for (let i = WALKS.length-1; i >= 0; i--) if (WALKS[i].key.startsWith('pw')) WALKS.splice(i,1);
+  const walls = BUILT.filter(b => (b.kind === 'muro' || b.kind === 'portao') && !b.site && !b.floor);
+  for (const r of BUILT){ if (r.kind !== 'rampa' || r.site || r.floor) continue;
+    const xr = axX(r.face), zr = axZ(r.face), W = (lx,lz) => ({x:r.x+lx*xr[0]+lz*zr[0], z:r.z+lx*xr[1]+lz*zr[1]});
+    const line = walls.filter(w => Math.abs(Math.sin(w.face-r.face)) < .01 && Math.abs((w.x-r.x)*zr[0]+(w.z-r.z)*zr[1]+1.2) < .25).map(w => (w.x-r.x)*xr[0]+(w.z-r.z)*xr[1]).sort((a,b) => a-b);
+    const k0 = line.findIndex(u => Math.abs(u-2.5) < 1.5); if (k0 < 0) continue;
+    let a = k0, b = k0; while (a > 0 && Math.abs(line[a]-line[a-1]-3) < .3) a--; while (b < line.length-1 && Math.abs(line[b+1]-line[b]-3) < .3) b++;
+    const c1 = W(line[a]-1.5,-1.7), c2 = W(line[b]+1.5,-.7), x0 = Math.min(c1.x,c2.x), x1 = Math.max(c1.x,c2.x), z0 = Math.min(c1.z,c2.z), z1 = Math.max(c1.z,c2.z);
+    const pts = [[-3.9,0,0],[-3,0,0],[2.5,0,FH],[2.5,-.8,FH],[2.5,-1.2,FH]].map(([lx,lz,y]) => { const q = W(lx,lz); return {x:q.x,z:q.z,y}; });
+    WALKS.push({key:'pw'+r.id, x:(x0+x1)/2, z:(z0+z1)/2, w:x1-x0, d:z1-z0, level:0, stairs:pts}); }
 }
 function addBuilt(kind,x,z,face,id,site,prog,floor,orig,lift){
   const mesh = buildMesh(kind); mesh.position.set(x,FY(floor)+hAt(x,z)+(lift||0),z); mesh.rotation.y = face; scene.add(mesh);
   const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:FLR(floor), orig:orig||null, lift:lift||0, rot:mesh.userData.rot, bulb:mesh.userData.bulb, net:0};
   if (kind === 'estante'){ b.inv = {}; b.cap = 24; } else if (kind === 'fornalha'){ b.inv = {}; b.anv = {}; b.cap = 40; } else if (STORE[kind]){ b.inv = {}; b.cap = STORE[kind].cap; }
-  if (b.site) siteLook(b); else activate(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); return b;
+  if (b.site) siteLook(b); else activate(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); if (WALLK[kind]) rebuildWalks(); return b;
 }
 function removeBuilt(b){
-  scene.remove(b.mesh); deactivate(b); const i = BUILT.indexOf(b); if (i >= 0) BUILT.splice(i,1);
+  scene.remove(b.mesh); deactivate(b); const i = BUILT.indexOf(b); if (i >= 0) BUILT.splice(i,1); if (WALLK[b.kind]) rebuildWalks();
   for (const u of units) if (u.bag === b.id) standUp(u);
 }
 function spawnOrigFurn(){   // a mesa, as cadeiras e o balcão que já vêm na casa do jogador
@@ -5891,6 +5935,7 @@ function ghostPaint(){
 }
 function moveGhost(x,z,floor){
   if (!BUILD) return; if (floor !== undefined) BUILD.floor = FLR(floor); if (BUILD.kind === 'lamppar'){ const hm = bld('home'); if (G.owned && hm && insideB(hm,{x,z})){ const w = wallSnap(hm,x,z); if (w.d <= 1.6){ x = w.x; z = w.z; BUILD.face = w.face; } } }
+  if (['muro','portao','rampa'].includes(BUILD.kind) && !BUILD.floor){ const sn = snapWall(BUILD.kind,x,z,BUILD.face); if (sn){ x = sn.x; z = sn.z; } }
   BUILD.x = x; BUILD.z = z; const lb = BUILD.kind === 'lamparina' ? lampBase(x,z,BUILD.floor) : null; BUILD.lift = LAMPS[BUILD.kind] || (lb ? SURF[lb.kind] : 0); BUILD.ghost.position.set(x,FY(BUILD.floor)+hAt(x,z)+.02+BUILD.lift,z); BUILD.ghost.rotation.y = BUILD.face;
   const w = whyNot(x,z,BUILD.floor,BUILD.kind,BUILD.face); if (w !== BUILD.why || !BUILD.painted){ BUILD.why = w; BUILD.painted = 1; ghostPaint(); }
   paintBuildBar();
