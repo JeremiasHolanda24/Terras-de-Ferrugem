@@ -4937,7 +4937,7 @@ function draw(){
         + row('Contador de FPS', '', seg([['1','Mostrar'],['0','Esconder']], Q.fps ? '1' : '0', 'fps-'))
         + row('Tremor de câmera', 'Nos golpes fortes', seg([['1','Ligado'],['0','Desligado']], Q.shake ? '1' : '0', 'shk-'))
         + row('Horizonte distante', 'Construções e rochas ao longe, simplificadas', seg([['1','Ligado'],['0','Desligado']], Q.hor ? '1' : '0', 'hor-'))
-        + row('Teste de desempenho', G.running ? 'Leva uns 24 s e gera um relatório para copiar' : 'Entre num jogo para testar', G.running ? '<button data-a="bench">Rodar</button>' : '');
+        + row('Teste de desempenho', G.running ? 'Leva uns 50 s e gera um relatório para copiar' : 'Entre num jogo para testar', G.running ? '<button data-a="bench">Rodar</button>' : '');
     } else {
       body = row('Distância de visão', 'Quanto do mapa é desenhado', seg([[.7,'Curta'],[1,'Média'],[1.3,'Longa']], Q.view, 'set-view-'))
         + row('Outros nomes', 'Camas, moradores, escadas e objetos. Os do seu grupo sempre aparecem.', seg([['1','Mostrar'],['0','Esconder']], Q.labels ? '1' : '0', 'names-'))
@@ -7028,13 +7028,15 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const BENCH_PH = [{n:'Parado', t:5}, {n:'Câmera correndo pelo mapa', t:7}, {n:'Câmera alta', t:5}, {n:'Girando e dando zoom', t:7}, {n:'Perto das serras', t:6, k:'mtn'}, {n:'Acampamento inimigo', t:6, k:'camp'}, {n:'Esquadrão e moradores andando', t:10, k:'walk'}];
+const GAME_V = 'V221';
+const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
 function benchSpots(){   // pontos para as fases extras: uma serra de verdade e o acampamento inimigo mais perto
   let mtn = null; if (BIGT && FNZ){ outer: for (let d=60; d<H-40; d+=50) for (let k=0; k<20; k++){ const a = k*.314+d*.01, x = cam.x+Math.cos(a)*d, z = cam.z+Math.sin(a)*d; if (Math.abs(x) < H-60 && Math.abs(z) < H-60 && MTNF.mask(x,z) > .5){ mtn = {x,z}; break outer; } } }
   const ca = CAMPS.slice().sort((p,q) => Math.hypot(p.x-cam.x,p.z-cam.z)-Math.hypot(q.x-cam.x,q.z-cam.z))[0];
-  return {mtn, camp:ca ? {x:ca.x, z:ca.z} : null, walk:squad().length ? true : null};
+  const mine = BUILT.filter(b => !b.orig && !b.floor && !b.site); let base = null; if (mine.length){ base = {x:mine.reduce((a,b) => a+b.x,0)/mine.length, z:mine.reduce((a,b) => a+b.z,0)/mine.length}; }
+  return {mtn, camp:ca ? {x:ca.x, z:ca.z} : null, base, vila:{x:0, z:-34}, walk:squad().length ? true : null};
 }
 function benchStart(){
   if (!G.running) return;
@@ -7046,11 +7048,11 @@ function benchDrive(dt){
   const el = (performance.now()-BM.t0)/1000, P = BM.phs; let acc = 0, ph = P.length;
   for (let i=0;i<P.length;i++){ acc += P[i].t; if (el < acc){ ph = i; break; } }
   if (ph >= P.length){ return benchEnd(); }
-  if (ph !== BM.ph){ BM.ph = ph; BM.mark = {tb:BM.tb, gc:BM.gc, cl:BM.cl, lb:BM.lb, tile:BM.tile}; if (ph === 0) cam.follow = true; if (ph === 1) cam.follow = false; if (ph === 2){ cam.follow = true; cam.td = 110; } if (ph === 3) cam.follow = true; const k = P[ph].k; if (k === 'walk'){ cam.follow = true; cam.td = 70; const sq = squad(); BM.wa = {x:sq[0].x, z:sq[0].z}; BM.wt = 0; BM.wi = 0; } else if (k){ cam.follow = false; cam.tx = BM.sp[k].x; cam.tz = BM.sp[k].z; cam.td = k === 'mtn' ? 95 : 48; } }
+  if (ph !== BM.ph){ BM.ph = ph; BM.mark = {tb:BM.tb, gc:BM.gc, cl:BM.cl, lb:BM.lb, tile:BM.tile}; if (ph === 0) cam.follow = true; if (ph === 1) cam.follow = false; if (ph === 2){ cam.follow = true; cam.td = 110; } if (ph === 3) cam.follow = true; const k = P[ph].k; if (k === 'walk'){ cam.follow = true; cam.td = 70; const sq = squad(); BM.wa = {x:sq[0].x, z:sq[0].z}; BM.wt = 0; BM.wi = 0; } else if (k){ cam.follow = false; cam.tx = BM.sp[k].x; cam.tz = BM.sp[k].z; cam.td = k === 'mtn' ? 95 : k === 'base' ? 34 : k === 'vila' ? 55 : 48; } }
   if (P[ph].k === 'walk' && (BM.wt -= dt) <= 0){ BM.wt = 3.5; BM.wi++; const A = BM.wa;   // o esquadrão marcha em volta de um circuito e os moradores perto saem andando
     squad().forEach((u,i) => { if (!standing(u)) return; const a = BM.wi*1.3 + i*.5, p = nearestFree(A.x+Math.cos(a)*45, A.z+Math.sin(a)*45); order(u,{type:'move', x:p.x, z:p.z}); });
     for (const u of units) if ((u.team === 'civil' || u.team === 'guard') && standing(u) && u.jailed == null && Math.hypot(u.x-A.x,u.z-A.z) < 120 && (!u.order || Math.random() < .5)){ const p = nearestFree(u.x+rand(-30,30), u.z+rand(-30,30)); order(u,{type:'move', x:p.x, z:p.z}); } }
-  if (P[ph].k === 'mtn') cam.tyaw += .5*dt;
+  if (P[ph].k === 'mtn' || P[ph].k === 'base' || P[ph].k === 'vila') cam.tyaw += .5*dt;
   if (ph === 3){ cam.tyaw += 1.4*dt; cam.td = 62 + Math.sin((performance.now()-BM.t0)/1000*2.1)*40; }
   if (ph === 1){ cam.tx = clamp(cam.tx + BM.dir[0]*70*dt, -H+20, H-20); cam.tz = clamp(cam.tz + BM.dir[1]*70*dt, -H+20, H-20); }
 }
@@ -7062,20 +7064,25 @@ function benchRec(raw, sec){
 function benchEnd(){
   BM.on = false; Object.assign(cam, {follow:BM.sv.follow, td:BM.sv.td}); if (!BM.sv.follow){ cam.tx = BM.sv.tx; cam.tz = BM.sv.tz; }
   const f = (v,n=1) => v.toFixed(n), L = [];
-  L.push('TERRAS DE FERRUGEM · teste de desempenho');
+  L.push('TERRAS DE FERRUGEM '+GAME_V+' · teste de desempenho');
   let gpu = '?'; try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); if (e) gpu = g.getParameter(e.UNMASKED_RENDERER_WEBGL); } catch(e){}
   const inf = renderer.info, mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize/1e6)+' MB' : '?';
   L.push('Mundo: '+(H*2/1000).toFixed(1).replace('.',',')+' km · semente '+WSEED+' · relevo v'+TERV+' · '+units.length+' personagens');
   L.push('Aparelho: '+gpu+' · '+(navigator.hardwareConcurrency||'?')+' núcleos · '+(navigator.deviceMemory ? navigator.deviceMemory+' GB' : '? GB')+' · tela '+innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1)+'x · '+(matchMedia('(pointer:coarse)').matches ? 'toque' : 'mouse'));
   L.push('Qualidade: modo '+Q.mode+' nível '+BM.q0.level+'→'+Q.level+' · resolução '+f(BM.q0.pr,2)+'→'+f(renderer.getPixelRatio(),2)+' · visão '+Q.view+' · sombras '+(Q.noSh ? 'off' : 'on')+' · horizonte '+(Q.hor ? 'on' : 'off')+' · limite '+(Q.cap||'livre')+' FPS · tela cheia '+(document.fullscreenElement ? 'sim' : 'não'));
   L.push('Cena agora: '+inf.render.calls+' desenhos · '+Math.round(inf.render.triangles/1000)+'k triângulos · '+inf.memory.geometries+' geometrias · '+inf.memory.textures+' texturas · memória JS '+mem+' · blocos '+CHUNKS.size+' · pedaços de terreno '+(BIGT ? TILES.size : '-'));
+  { const kinds = {}; for (const b of BUILT) if (!b.orig && !b.site) kinds[b.kind] = (kinds[b.kind]||0)+1;
+    const tot = Object.values(kinds).reduce((x,y) => x+y, 0), pets = units.filter(u => u.team === 'pet' && !u.dead).length;
+    L.push('Sua base: '+tot+' construções'+(tot ? ' ('+Object.entries(kinds).sort((x,y) => y[1]-x[1]).slice(0,6).map(([k,n]) => n+' '+(BUILD_DEFS[k] ? BUILD_DEFS[k].name : k)).join(', ')+')' : '')+' · '+pets+' animais · '+units.filter(u => u.team === 'player' && !u.dead).length+' no seu grupo');
+    const big = []; scene.traverse(o => { if (o.isMesh && o.visible && o.geometry){ const g = o.geometry, n = g.index ? g.index.count/3 : (g.attributes.position ? g.attributes.position.count/3 : 0); if (n > 1500) big.push(n); } });
+    big.sort((x,y) => y-x); L.push('Cena: '+big.length+' malhas grandes (>1,5k triângulos), as maiores com '+big.slice(0,5).map(n => f(n/1000,1)+'k').join(' · ')+'; '+inf.render.calls+' desenhos no total'); }
   const verdict = [];
   BM.phs.forEach((ph,i) => {
     const r = BM.rec[i], n = r.dt.length; if (!n){ L.push('', ph.n+': sem quadros'); return; }
     const a = r.dt.slice().sort((x,y) => x-y), q = p => a[Math.min(n-1, Math.floor(n*p))], tot = r.dt.reduce((x,y) => x+y, 0);
     L.push('', ph.n+' ('+ph.t+' s): '+f(n/(tot/1000))+' FPS médio · quadro p50 '+f(q(.5),0)+' ms · p95 '+f(q(.95),0)+' ms · pior '+f(a[n-1],0)+' ms · travadas >80 ms: '+r.dt.filter(v => v > 80).length);
     const cpu = r.sec.reduce((x,y) => x+y, 0)/n, fr = tot/n, low = r.dt.filter(v => v > 33.4).length/n*100, good = r.dt.filter(v => v <= 18.2).length/n*100;
-    L.push('  quadros abaixo de 30 FPS: '+f(low,0)+'% · a 55 FPS ou mais: '+f(good,0)+'% · '+Math.round(r.calls/n)+' desenhos · '+Math.round(r.tris/n/1000)+'k triângulos · '+Math.round(r.units/n)+' personagens ('+Math.round(r.mov/n)+' andando)');
+    L.push('  1% piores quadros: '+f(1000/q(.99),0)+' FPS · quadros abaixo de 30 FPS: '+f(low,0)+'% · a 55 FPS ou mais: '+f(good,0)+'% · '+Math.round(r.calls/n)+' desenhos · '+Math.round(r.tris/n/1000)+'k triângulos · '+Math.round(r.units/n)+' personagens ('+Math.round(r.mov/n)+' andando)');
     L.push('  CPU por quadro (ms): '+BENCH_SEC.map((s,k) => s+' '+f(r.sec[k]/n,1)).join(' · '));
     const gpuB = fr - cpu > fr*.45, top = r.sec.map((v,k) => [v/n,k]).sort((x,y) => y[0]-x[0])[0];
     verdict.push({n:ph.n, fps:n/(tot/1000), p95:q(.95), why: gpuB ? 'GPU (o quadro leva '+f(fr,0)+' ms e a CPU só '+f(cpu,0)+')' : 'CPU, sobretudo '+BENCH_SEC[top[1]]+' ('+f(top[0],1)+' ms)'});
@@ -7083,6 +7090,12 @@ function benchEnd(){
   });
   const w = verdict.slice().sort((x,y) => x.fps-y.fps)[0];
   L.push('', 'RESUMO');
+  try {
+    const prev = JSON.parse(localStorage.getItem('ferrugem-bench') || 'null'), cur = {v:GAME_V, ph:{}}; verdict.forEach(x => cur.ph[x.n] = Math.round(x.fps));
+    if (prev && prev.ph){ const d = verdict.filter(x => prev.ph[x.n] != null).map(x => x.n.split(' (')[0]+' '+prev.ph[x.n]+'→'+Math.round(x.fps)); if (d.length) L.push('Comparado com o teste anterior ('+(prev.v||'?')+'), FPS: '+d.join(' · ')); }
+    localStorage.setItem('ferrugem-bench', JSON.stringify(cur));
+    const a = verdict[0], z = verdict[verdict.length-1]; if (a && z && a.n.startsWith('Parado') && z.n.startsWith('Final') && z.fps < a.fps*.85) L.push('Atenção: o FPS parado caiu de '+Math.round(a.fps)+' para '+Math.round(z.fps)+' ao longo do teste: o aparelho esquentou e reduziu o desempenho.');
+  } catch(e){}
   L.push('Abrir o jogo: '+(BOOT_MS ? f(BOOT_MS/1000,1)+' s até o primeiro quadro' : '?')+' · começar a partida: '+(START_MS ? f(START_MS/1000,1)+' s' : '?')+(BOOT_MS+START_MS > 8000 ? ' (demorado: vale uma tela de carregamento com barra)' : ''));
   if (w) L.push('Pior momento: '+w.n+' com '+f(w.fps,0)+' FPS (p95 '+f(w.p95,0)+' ms). Gargalo provável: '+w.why+'.');
   L.push('Nota: '+(w && w.fps >= 50 ? 'ótimo, fluido' : w && w.fps >= 35 ? 'bom, com quedas' : w && w.fps >= 25 ? 'jogável, pesado' : 'pesado: baixe a visão ou o mundo'));
