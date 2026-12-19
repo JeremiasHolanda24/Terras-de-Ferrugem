@@ -169,3 +169,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V210: plantio — Canteiro (aba Cozinha, 5 material, só fora das vilas): planta cacto ou raiz de areia (nova, vendida em lojas e no mercador), cresce de dia, colhe e replanta sozinho no estoque dele; comida também para os animais vegetarianos.
 - V211: canteiro com 5 cultivos — cacto, raiz, batata, trigo e algodão (rende pano); sementes vendidas nas lojas e no mercador ambulante.
 - V212: algodão rende fibra de algodão (4 + 1 semente por colheita); novo Tear (aba Móveis, 8 material + 3 eletrônico, 0,6 kW) transforma fibra em pano sozinho, na rede da vila ou perto de um gerador.
+- V213: Moinho (aba Cozinha, 8 material + 3 eletrônico, 0,5 kW) mói 2 trigo em 1 massa de trigo sozinho; o fogão assa a massa (1 massa rende 2 pães); tear e moinho agora usam a mesma rotina de máquinas automáticas com energia.
