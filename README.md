@@ -170,3 +170,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V211: canteiro com 5 cultivos — cacto, raiz, batata, trigo e algodão (rende pano); sementes vendidas nas lojas e no mercador ambulante.
 - V212: algodão rende fibra de algodão (4 + 1 semente por colheita); novo Tear (aba Móveis, 8 material + 3 eletrônico, 0,6 kW) transforma fibra em pano sozinho, na rede da vila ou perto de um gerador.
 - V213: Moinho (aba Cozinha, 8 material + 3 eletrônico, 0,5 kW) mói 2 trigo em 1 massa de trigo sozinho; o fogão assa a massa (1 massa rende 2 pães); tear e moinho agora usam a mesma rotina de máquinas automáticas com energia.
+- V214: fogão assa batata e faz ensopado de batata e carne; Poço produz barris de água (bomba elétrica 3× mais rápida) que irrigam canteiros a até 10 m; nova aba Defesa com muro, portão e torreta manual (1–2 desenhos cada); rede, plantações e máquinas rodam a cada 0,2 s

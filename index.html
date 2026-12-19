@@ -2425,7 +2425,7 @@ const PET_KINDS = {
   mastim:{name:'Mastim de guerra', role:'guerra', diet:'c', price:1300, max:130, cap:25, atk:20, def:14, tough:16, ath:22, dmg:20, blurb:'Carnívoro. Segue o grupo e ataca quem ameaça os seus.'}
 };
 function spawnPet(kind,x,z,o){ const K = PET_KINDS[kind], q = nearestFree(x,z); return makeUnit(Object.assign({team:'pet', kind, name:K.name, role:K.role, max:K.max, atk:K.atk, def:K.def, tough:K.tough, ath:K.ath, dmg:K.dmg, cap:K.cap, diet:K.diet, x:q.x, z:q.z, face:rand(0,6.28)}, o || {})); }
-const PET_FOOD = {cacto:'v', pao:'v', raiz:'v', trigo:'v', batata:'v', carne:'c', carnecrua:'c', carnepodre:'c', queijo:'o', racao:'o', ensopado:'o'};   // v: vegetais · c: carne · o: serve para os dois
+const PET_FOOD = {cacto:'v', pao:'v', raiz:'v', trigo:'v', batata:'v', batataassada:'v', ensopadobatata:'o', mixensopado:null, carne:'c', carnecrua:'c', carnepodre:'c', queijo:'o', racao:'o', ensopado:'o'};   // v: vegetais · c: carne · o: serve para os dois
 const DIETN = {v:'vegetariano', c:'carnívoro', o:'come de tudo'};
 const petEats = (u,id) => { const d = PET_FOOD[id]; return !!d && (d === 'o' || u.diet === 'o' || d === u.diet); };
 function petEat(u){
@@ -2830,6 +2830,7 @@ const ITEMS = {
   trigo:{name:'Trigo', cat:'comida', w:.6, price:4, food:14, stack:10, desc:'Grão colhido no canteiro. Mata a fome pouco, mas rende muito. Também serve de semente.'},
   batata:{name:'Batata do deserto', cat:'comida', w:1, price:10, food:34, stack:5, desc:'Rende bem e enche o estômago. Também serve de semente para o canteiro.'},
   algodao:{name:'Semente de algodão', cat:'material', w:.2, price:7, sell:3, stack:10, desc:'Plante no canteiro: rende fibra de algodão e mais sementes.'},
+  barril:{name:'Barril de água', cat:'material', w:3, price:14, sell:8, stack:3, desc:'Água do poço. Ponha no canteiro (ou deixe o canteiro perto do poço) para irrigar: a planta cresce 70% mais rápido durante um ciclo.'},
   massa:{name:'Massa de trigo', cat:'material', w:.5, price:6, sell:4, stack:10, desc:'Trigo moído e amassado. Leve ao fogão para assar: 1 massa rende 2 pães.'},
   fibra:{name:'Fibra de algodão', cat:'material', w:.3, price:3, sell:2, stack:10, desc:'Colhida no canteiro. O tear transforma em pano (1 fibra, 1 pano).'},
   raiz:{name:'Raiz de areia', cat:'comida', w:1, price:9, food:28, stack:5, desc:'Tubérculo do deserto. Serve de comida e de semente para o canteiro.'},
@@ -2839,6 +2840,9 @@ const ITEMS = {
   carnepodre:{name:'Carne podre', cat:'comida', w:1, price:2, sell:1, food:12, rot:7, stack:5, desc:'Estragada. Mata a fome, mas faz mal.'},
   couro:{name:'Couro', cat:'material', w:1, price:18, sell:12, stack:5, desc:'Pele curtida de bicho. Vende bem.'},
   racao:{name:'Ração de viagem', cat:'comida', w:1, price:20, food:55, stack:5},
+  batataassada:{name:'Batata assada', cat:'comida', w:.8, price:16, sell:10, food:52, stack:5, desc:'Batata assada no fogão. Enche bem o estômago.'},
+  ensopadobatata:{name:'Ensopado de batata e carne', cat:'comida', w:1.5, price:32, sell:20, food:80, hp:8, stack:3, desc:'Batata e carne cozidas juntas no fogão. Muito nutritivo e cura um pouco.'},
+  mixensopado:{name:'Ensopado no fogo', cat:'material', w:1, price:0, stack:5, desc:'Em preparo no fogão.'},
   ensopado:{name:'Ensopado do Barnabé', cat:'comida', w:2, price:34, food:80, hp:12, stack:3},
   saco:{name:'Saco de dormir', cat:'ferramenta', w:3, price:35, sell:14, stack:2, desc:'Para montar um abrigo simples fora das vilas (aba Construir). Cura menos que uma cama.'},
   carneassada:{name:'Carne assada', cat:'comida', w:1, price:20, sell:12, food:60, stack:5, desc:'Assada na fogueira. Mais nutritiva que a crua.'},
@@ -2962,7 +2966,7 @@ const total = id => squad().reduce((s,u) => s + count(u,id), 0);
 const totalCat = cat => squad().reduce((s,u) => s + Object.keys(u.inv).reduce((t,id) => t + (ITEMS[id].cat===cat ? u.inv[id] : 0), 0), 0);
 const ore = u => count(u,'ferro') + count(u,'cobre');
 const near = u => [u, ...squad().filter(o => o !== u && dist(o,u) < 10)];
-const FOOD_ORDER = ['cacto','pao','queijo','carne','racao','ensopado'];
+const FOOD_ORDER = ['cacto','pao','queijo','carne','batataassada','racao','ensopado','ensopadobatata'];
 // comida mais barata da própria mochila ou de quem está perto
 function foodFor(u){
   for (const from of near(u)){ const id = FOOD_ORDER.find(id => count(from,id)); if (id) return {from,id}; }
@@ -3360,7 +3364,7 @@ function strike(a,b){
     if (WEAPONS[a.weapon].dmg >= 60 && Math.random() < .35){ soak = .4; pop(b,'guarda quebrada','#ffd08a'); }
     else { pop(b,'bloqueou','#cfd8dc'); SFX.play('block',b.x,b.z); return; }
   }
-  let dmg = WEAPONS[a.weapon].dmg * QUAL[ql(a,'weapon')].dmg * (1 + a.atk/60 + ws/120) * rand(.75,1.2) * soak;
+  let dmg = (a.turret ? 20 : WEAPONS[a.weapon].dmg) * QUAL[ql(a,'weapon')].dmg * (1 + a.atk/60 + ws/120) * rand(.75,1.2) * soak;
   if (a.team==='pet') dmg = (a.dmg || 10)*rand(.8,1.25)*(a.hunger <= 0 ? .6 : 1);
   else if (a.team==='beast') dmg = 13*(a.kind==='jackal' ? .6 : a.kind==='scorpion' ? .85 : 1)*rand(.8,1.25);
   else dmg *= .65 + .35*limb(a,4);
@@ -3379,7 +3383,7 @@ function strike(a,b){
     if (was < .08 && b.bleed >= .1){ pop(b,'sangrando','#ff6a55'); if (b.team==='player') log(b.name+' está sangrando! Use um curativo.', BAD); }
   }
   gain(a,'atk',.4); gain(b,'tough',.25); gain(b,'def',.12);
-  if (a.team === 'player' && a.weapon !== undefined) gainWs(a,.18);   // lutar também ensina a usar a arma
+  if (a.team === 'player' && a.weapon !== undefined && !a.turret) gainWs(a,.18);   // lutar também ensina a usar a arma
   if (b.team === 'guard' && (a.team === 'beast' || a.team === 'bandit') && standing(a)) rally(b,a);
   if (b.hp <= -b.max*.6) die(b);
   else if (b.hp <= 0 && !b.down) knock(b);
@@ -3859,6 +3863,12 @@ function act(u,dt){
     const at = lieAt(k); u.pose = 'sleep'; u.bed = k.id; u.x = at.x; u.z = at.z; u.face = at.face; u.slept = 0; return;
   }
   if (o.type === 'work') return workOrder(u,o,dt,finish);
+  if (o.type === 'man'){   // guarnecer uma torreta: fica no posto até receber outra ordem
+    const b = BUILT.find(k => k.id === o.id); if (!b || b.kind !== 'torreta' || b.site) return finish();
+    const st = turretSpot(b);
+    if (u.floor || dist(u,st) > .9){ walk(u,st,1.05,dt); if (u.stuck){ log(u.name+' não consegue chegar à torreta.', BAD); finish(); } return; }
+    u.path = []; u.face = b.face || 0; u.act = 'na torreta'; b.gun = u.id; return;
+  }
   if (o.type === 'practice'){   // boneco improvisado: treina Força até o nível limite
     const b = BUILT.find(k => k.id === o.id); if (!b || b.kind !== 'boneco' || b.site) return finish();
     if ((u.atk || 0) >= PRACTICE_CAP && wsOf(u) >= PRACTICE_CAP){ log(u.name+' já aprendeu tudo que esse boneco ensina com '+(ITEMS_W(u))+'.'); return finish(); }
@@ -3925,10 +3935,23 @@ function procTick(dt){
 }
 function farmTick(dt){
   const sun = clamp((daylight()-.2)/.5, .2, 1)*(STORM > .5 ? .5 : 1);
+  let wells = null;
   for (const b of BUILT){
+    if (b.kind === 'poco' && !b.site){   // o poço enche barris sozinho; com energia vira bomba e rende o triplo
+      b.on = !!b.net && room(b,'barril') >= 1;
+      const run = b.on ? eqRun1(b) : 0, rate = run > .05 ? 3*run : 1;
+      if (room(b,'barril') >= 1){ b.prog = (b.prog || 0) + dt*rate/90; if (b.prog >= 1){ b.prog = 0; give(b,'barril',1); } }
+      continue;
+    }
     if (b.kind !== 'canteiro' || b.site) continue;
     if (!b.crop){ const sd = SEEDS.find(k => count(b,k) > 0); if (sd){ take(b,sd,1); b.crop = sd; b.grow = 0; } }
-    else if (b.grow < 1){ b.grow = Math.min(1, b.grow + dt*sun/CROPS[b.crop].t); }
+    else if (b.grow < 1){
+      if (!(b.water > 0)){
+        if (count(b,'barril') > 0){ take(b,'barril',1); b.water = 1; }
+        else { if (!wells) wells = BUILT.filter(w => w.kind === 'poco' && !w.site); const w = wells.find(w => count(w,'barril') > 0 && (w.x-b.x)*(w.x-b.x)+(w.z-b.z)*(w.z-b.z) < 100); if (w){ take(w,'barril',1); b.water = 1; } }
+      }
+      const inc = dt*sun*(b.water > 0 ? 1.7 : 1)/CROPS[b.crop].t; if (b.water > 0) b.water = Math.max(0, b.water - inc); b.grow = Math.min(1, b.grow + inc);
+    }
     else {
       const C = CROPS[b.crop], need = Object.keys(C.out).reduce((w,k) => w + C.out[k]*ITEMS[k].w, 0);
       if (capOf(b) - load(b) >= need){ const key = b.crop; for (const k in C.out) give(b,k,C.out[k]); b.crop = null; b.grow = 0; if (count(b,key) > 0){ take(b,key,1); b.crop = key; } }
@@ -3939,11 +3962,12 @@ function farmTick(dt){
     }
   }
 }
-function powerTick(dt){
+function tracerFade(dt){ for (const m of TRACERS) if (m.visible && (m.userData.t -= dt) <= 0) m.visible = false; }
+function powerTick(dt){ tracerFade(dt);   // rede, plantações e máquinas rodam a cada 0,2 s para poupar CPU no celular
   PW.t += dt;
   PW.wind = clamp(.55 + .3*Math.sin(PW.t/48+PW.ph) + .15*Math.sin(PW.t/13+PW.ph*2.3), .05, 1);
   LIGHT.want = clamp((.62-daylight())/.4, 0, 1);
-  const w = Math.pow(PW.wind,1.5); if (typeof BUILT !== 'undefined') netTick(w, dt); if (typeof BUILT !== 'undefined'){ farmTick(dt); procTick(dt); } let prod = 0, need = LIGHT.count*.09*LIGHT.want + (typeof BUILT === 'undefined' ? 0 : stoveLoad()), bank = null; const mk = [];
+  const w = Math.pow(PW.wind,1.5); if (typeof BUILT !== 'undefined'){ PW.acc = (PW.acc || 0) + dt; if (PW.acc >= .2){ const d2 = PW.acc; PW.acc = 0; netTick(w, d2); farmTick(d2); procTick(d2); } } let prod = 0, need = LIGHT.count*.09*LIGHT.want + (typeof BUILT === 'undefined' ? 0 : stoveLoad()), bank = null; const mk = [];
   for (const m of MACH){
     const k = m.T.kind;
     if (k === 'gen'){ m.out = m.T.kw*w; prod += m.out; }
@@ -4413,7 +4437,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,ch:b.ch||0,lv:b.lv||0,crop:b.crop||null,grow:b.grow||0,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, pets:units.filter(u => u.team === 'pet' && !u.forSale && !u.dead).map(u => ({kind:u.kind, name:u.name, hp:u.hp, x:+u.x.toFixed(1), z:+u.z.toFixed(1), inv:u.inv, stay:!!u.stay, post:u.post||null, hunger:Math.round(u.hunger)})), squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,ch:b.ch||0,lv:b.lv||0,crop:b.crop||null,grow:b.grow||0,wat:b.water||0,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, pets:units.filter(u => u.team === 'pet' && !u.forSale && !u.dead).map(u => ({kind:u.kind, name:u.name, hp:u.hp, x:+u.x.toFixed(1), z:+u.z.toFixed(1), inv:u.inv, stay:!!u.stay, post:u.post||null, hunger:Math.round(u.hunger)})), squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -4534,7 +4558,7 @@ function start(data, slot, draft){
     Object.assign(G, {money:data.money, time:data.time, day:data.day, boss:data.boss, owned:!!data.owned});
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
-    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor,null,d.lift); if (d.inv) nb.inv = d.inv; if (d.job && FORGE[d.job.id]) nb.job = d.job; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; if (d.ch > 0) nb.ch = d.ch; if (d.lv > 1) nb.lv = d.lv; if (CROPS[d.crop]){ nb.crop = d.crop; nb.grow = clamp(+d.grow || 0, 0, 1); } if (d.anv && nb.kind === 'fornalha') nb.anv = d.anv; } });
+    if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor,null,d.lift); if (d.inv) nb.inv = d.inv; if (d.job && FORGE[d.job.id]) nb.job = d.job; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; if (d.ch > 0) nb.ch = d.ch; if (d.lv > 1) nb.lv = d.lv; if (CROPS[d.crop]){ nb.crop = d.crop; nb.grow = clamp(+d.grow || 0, 0, 1); if (d.wat > 0) nb.water = Math.min(1, d.wat); } if (d.anv && nb.kind === 'fornalha') nb.anv = d.anv; } });
     BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
@@ -4613,6 +4637,7 @@ Object.assign(ICON, {
   cacto: `<ellipse cx="24" cy="29" rx="13" ry="15" fill="#b5446e" ${S}/><path d="M24 14c-1-6 3-9 8-9-1 5-3 8-8 9z" fill="#6f9a46" ${S}/><path d="M17 22h2M28 20h2M31 30h2M20 33h2M26 38h2" stroke="#f3d9a0" stroke-width="2.5"/>`,
   trigo: `<path d="M24 44V14" stroke="#7a5a22" stroke-width="3" stroke-linecap="round"/><path d="M24 14c-5-1-7-5-6-9 5 1 7 5 6 9zM24 14c5-1 7-5 6-9-5 1-7 5-6 9zM24 24c-5-1-7-5-6-9 5 1 7 5 6 9zM24 24c5-1 7-5 6-9-5 1-7 5-6 9zM24 34c-5-1-7-5-6-9 5 1 7 5 6 9zM24 34c5-1 7-5 6-9-5 1-7 5-6 9z" fill="#e0b84a" ${S}/>`,
   batata: `<ellipse cx="24" cy="27" rx="16" ry="12" fill="#b98a52" ${S}/><circle cx="18" cy="24" r="1.6" fill="#6a4a22"/><circle cx="28" cy="30" r="1.6" fill="#6a4a22"/><circle cx="30" cy="22" r="1.4" fill="#6a4a22"/>`,
+  barril: `<path d="M12 8h24c4 8 4 24 0 32H12c-4-8-4-24 0-32z" fill="#8a5a2c" ${S}/><path d="M10 17h28M10 31h28" stroke="#4a4a4a" stroke-width="3"/><path d="M18 22c2 3 4 3 6 0s4-3 6 0" stroke="#6ec3f0" stroke-width="2.5" fill="none"/>`,
   massa: `<ellipse cx="24" cy="28" rx="17" ry="11" fill="#e8d4a0" ${S}/><path d="M14 26c4-3 8-3 11 0M24 31c4-2 8-2 11 0" stroke="#c9ab6a" stroke-width="2.5" fill="none"/>`,
   fibra: `<circle cx="16" cy="26" r="9" fill="#f4f1e8" ${S}/><circle cx="28" cy="22" r="10" fill="#f4f1e8" ${S}/><circle cx="26" cy="32" r="9" fill="#ece7d8" ${S}/>`,
   algodao: `<circle cx="18" cy="22" r="8" fill="#f4f1e8" ${S}/><circle cx="28" cy="20" r="8" fill="#f4f1e8" ${S}/><circle cx="24" cy="29" r="8" fill="#f4f1e8" ${S}/><path d="M24 36v8" stroke="#5f7a3a" stroke-width="3"/>`,
@@ -4627,6 +4652,9 @@ Object.assign(ICON, {
   gazua: `<path d="M8 38L30 16" stroke="#9aa3aa" stroke-width="4" stroke-linecap="round"/><path d="M30 16l6-6 4 4-6 6z" fill="#c9d0d5" ${S}/><path d="M12 40l6-10M8 36l10-6" stroke="#6b737a" stroke-width="3" stroke-linecap="round"/>`,
   saco: `<rect x="5" y="17" width="38" height="16" rx="8" fill="#8a7a56" ${S}/><rect x="7" y="20" width="10" height="10" rx="5" fill="#d9c79a"/><path d="M22 18v14M30 18v14" stroke="#5a4a32" stroke-width="2"/>`,
   material: `<path d="M6 30l20-8 16 6-20 9z" fill="#a8763f" ${S}/><path d="M8 22l20-8 14 5-20 8z" fill="#c08a4c" ${S}/><path d="M12 36l-4-6M40 28l2 6" stroke="#5a4a32" stroke-width="3"/><path d="M14 18l22 10" stroke="#d8d2c0" stroke-width="2"/>`,
+  batataassada: `<ellipse cx="24" cy="27" rx="16" ry="11" fill="#9a6a36" ${S}/><path d="M12 24c6-4 18-4 24 0" stroke="#f1d28a" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M20 12c0-3 3-4 4-7M28 12c0-3 3-4 4-7" stroke="#c9b9a0" stroke-width="2" fill="none"/>`,
+  ensopadobatata: `<path d="M6 24h36c0 10-7 18-18 18S6 34 6 24z" fill="#6a4a2c" ${S}/><ellipse cx="24" cy="24" rx="18" ry="5" fill="#b9783a"/><circle cx="18" cy="23" r="3" fill="#d9b86a"/><circle cx="27" cy="25" r="3" fill="#c4453a"/><path d="M18 14c0-3 3-4 4-7M28 14c0-3 3-4 4-7" stroke="#c9b9a0" stroke-width="2" fill="none"/>`,
+  mixensopado: `<path d="M6 24h36c0 10-7 18-18 18S6 34 6 24z" fill="#6a4a2c" ${S}/>`,
   carneassada: `<path d="M9 31C5 21 15 9 27 10s17 10 12 18-12 3-16 9-11 4-14-6z" fill="#7a4a24" ${S}/><path d="M16 16c5-3 12-2 17 2M14 24c4 0 7 1 10-1" stroke="#d9a35a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="33" cy="26" r="3" fill="#e8dcc4"/>`,
   cama: `<rect x="5" y="22" width="38" height="12" rx="2" fill="#6a4a2c" ${S}/><rect x="8" y="16" width="32" height="10" rx="3" fill="#cdbf94" ${S}/><rect x="8" y="14" width="11" height="8" rx="3" fill="#f0e8d0"/><path d="M7 34v8M41 34v8" stroke="#4a301f" stroke-width="4" stroke-linecap="round"/>`,
   eletronico: `<rect x="7" y="12" width="34" height="24" rx="3" fill="#2f6b4a" ${S}/><rect x="13" y="18" width="9" height="9" fill="#222" ${S}/><path d="M27 19h8M27 24h8M27 29h8" stroke="#d9b04a" stroke-width="2"/><circle cx="12" cy="31" r="2" fill="#d9b04a"/>`,
@@ -5407,12 +5435,17 @@ const STORE = {   // construções que guardam itens: capacidade em kg e o tipo 
   armario:{cap:240, cat:'comida', name:'Armário de comida', sub:'Só comida, em grande quantidade.', only:'só guarda comida'},
   caixa:{cap:400, cat:'minério', name:'Caixa de minério', sub:'Só minério, em grande quantidade.', only:'só guarda minério'},
   depgrande:{cap:500, cat:null, name:'Depósito grande', sub:'Guarde qualquer item, em grande quantidade.', only:''},
+  poco:{cap:30, cat:null, name:'Poço', sub:'Os barris de água aparecem aqui.', only:''},
   moinho:{cap:60, cat:null, name:'Moinho', sub:'Ponha trigo; a massa pronta aparece aqui.', only:''},
   tear:{cap:60, cat:null, name:'Tear', sub:'Ponha fibra de algodão; o pano pronto aparece aqui.', only:''},
   canteiro:{cap:60, cat:null, name:'Canteiro', sub:'Ponha uma semente (cacto, raiz, batata, trigo ou algodão) para plantar; a colheita aparece aqui.', only:''}
 };
 const BUILD_DEFS = {
   canteiro:{tab:'cook', name:'Canteiro', t:14, need:{material:5}, drop:{material:4}, desc:'Horta ao ar livre. Abra e ponha 1 semente para plantar: fruto de cacto, raiz de areia, batata, trigo ou semente de algodão. Cresce de dia (mais devagar à noite e na tempestade), guarda a colheita no próprio estoque e replanta sozinho. Algodão rende pano. Só ao ar livre. Esvazie antes de desmontar.'},
+  poco:{tab:'cook', name:'Poço', t:22, need:{material:10}, drop:{material:7}, desc:'Tira um barril de água a cada 90 s, sem ninguém trabalhando. Com energia (0,4 kW, rede da vila ou gerador eólico por perto) vira bomba: um barril a cada 30 s. Canteiros a até 10 m pegam os barris sozinhos e crescem mais rápido. Só ao ar livre.'},
+  muro:{tab:'def', name:'Muro de pedra', t:10, need:{material:6}, drop:{material:4}, desc:'Segmento de muro de 3 m. Bloqueia a passagem de bandidos e feras. Gire para alinhar com outros segmentos. Muito leve para o jogo: um desenho só.'},
+  portao:{tab:'def', name:'Portão', t:14, need:{material:8, placaferro:2}, drop:{material:5, placaferro:1}, desc:'Portão de grade de 3 m. Abre sozinho para o seu grupo, seus animais, guardas e moradores, e fica fechado para bandidos e feras.'},
+  torreta:{tab:'def', name:'Torreta manual', t:20, need:{material:8, placaferro:4}, drop:{material:5, placaferro:2}, desc:'Besta pesada em uma torre baixa. Funciona só com alguém guarnecendo: toque nela e escolha "Guarnecer". Atira em inimigos a até 26 m com a Força de quem a opera, uma vez a cada 1,7 s.'},
   moinho:{tab:'cook', name:'Moinho', t:16, need:{material:8, eletronico:3}, drop:{material:5, eletronico:2}, desc:'Mói trigo e faz massa (2 trigo, 1 massa a cada 10 s), sem ninguém trabalhando. Gasta 0,5 kW: precisa da rede da vila ou de um gerador eólico por perto. Leve a massa ao fogão para assar pão. Toque nele para abrir.'},
   tear:{tab:'furn', name:'Tear', t:18, need:{material:8, eletronico:3}, drop:{material:5, eletronico:2}, desc:'Máquina de tecer movida a energia (0,6 kW enquanto trabalha). Ponha fibra de algodão e ela faz pano sozinha, sem ninguém trabalhando. Precisa estar na rede da vila ou perto de um gerador eólico. Toque nela para abrir.'},
   fogueira:{tab:'camp', name:'Fogueira', t:7, need:{}, desc:'Ilumina a noite e aquece o acampamento. Quem dorme num saco de dormir perto dela se cura um pouco mais depressa. Não precisa de nada.'},
@@ -5442,9 +5475,9 @@ const BUILD_DEFS = {
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar a Força e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama','colchao'];
-const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
-const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['train','Treino']];
-const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro'];
+const BHIT = {armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,1.9,.05], portao:[1.6,2.4,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['train','Treino'],['def','Defesa']];
+const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro','poco','muro','portao','torreta'];
 const LAMPS = {lampteto:2.55, lamppar:1.8};   // lâmpadas elétricas: altura em que ficam
 const GEN_KW = {geop:3, geog:9}, GEN_R = 28, LAMP_KW = .05;   // geradores eólicos montados pelo jogador: kW e raio da rede local
 function wallSnap(h,x,z){   // parede da casa mais próxima do ponto: devolve a posição colada nela e a direção para dentro
@@ -5485,6 +5518,10 @@ const BUILD_SVG = {
   lamppar:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="8" height="32" fill="#6a4a2c"/><path d="M14 22h10" stroke="#35241a" stroke-width="3"/><circle cx="30" cy="22" r="8" fill="#ffd070"/><path d="M30 8v4M40 22h4M38 12l3-3" stroke="#ffd070" stroke-width="2"/></svg>',
   geop:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 44l2-22 2 22z" fill="#e3e5e6"/><circle cx="24" cy="20" r="3" fill="#c9402f"/><path d="M24 20L24 4M24 20l10 8M24 20l-10 8" stroke="#f2f4f5" stroke-width="4" stroke-linecap="round"/></svg>',
   bateria:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="24" rx="3" fill="#3d4a52"/><rect x="14" y="9" width="6" height="5" fill="#c9402f"/><rect x="28" y="9" width="6" height="5" fill="#e3e5e6"/><path d="M26 19l-6 8h5l-2 7 7-9h-5z" fill="#5ee07a"/></svg>',
+  muro:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 36V16h6v-5h6v5h6v-5h6v5h6v-5h6v5h4v20z" fill="#8a8478"/><path d="M4 26h40M14 16v10M26 26v10M36 16v10" stroke="#5e5a50" stroke-width="2"/></svg>',
+  portao:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 42V10h8v32zM35 42V10h8v32z" fill="#8a8478"/><path d="M13 12h22M17 12v26M22 12v26M26 12v26M31 12v26" stroke="#3d3a34" stroke-width="2.4"/></svg>',
+  torreta:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 44V24h24v20z" fill="#8a8478"/><path d="M8 24h32l-3-6H11z" fill="#6b4a2c"/><path d="M14 14h20M24 10v10M30 14l8-4" stroke="#3d3a34" stroke-width="3" stroke-linecap="round"/></svg>',
+  poco:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="34" rx="15" ry="6" fill="#8a8a86"/><rect x="9" y="26" width="30" height="8" fill="#a7a7a2"/><ellipse cx="24" cy="26" rx="15" ry="6" fill="#2f7fb5"/><path d="M10 26V8M38 26V8M8 8h32" stroke="#6b4a2c" stroke-width="3" fill="none"/></svg>',
   moinho:'<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="34" rx="16" ry="7" fill="#8a8a86"/><rect x="8" y="26" width="32" height="9" fill="#a7a7a2"/><ellipse cx="24" cy="26" rx="16" ry="6" fill="#c2c2bc"/><path d="M14 6h20l-4 14H18z" fill="#7a5a34"/></svg>',
   tear:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 42V10M40 42V10M8 10h32M8 42h32" stroke="#6b4a2c" stroke-width="4" fill="none"/><path d="M14 12v28M20 12v28M26 12v28M32 12v28" stroke="#e8e1cf" stroke-width="1.6"/><rect x="12" y="28" width="24" height="7" fill="#b9a27a"/></svg>',
   canteiro:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 34l6-10h28l6 10z" fill="#6a4326"/><rect x="4" y="34" width="40" height="5" fill="#4a2e19"/><path d="M14 26V14M24 26V10M34 26V15" stroke="#5f9a4a" stroke-width="4" stroke-linecap="round"/></svg>',
@@ -5505,6 +5542,11 @@ const BUILD_SVG = {
 const BUILT = []; let BUILD = null, nextBuildId = 1;
 const campMat = {};
 const cm = (k,c,b) => campMat[k] || (campMat[k] = b ? new THREE.MeshBasicMaterial({color:c}) : new THREE.MeshLambertMaterial({color:c}));
+function mergeBoxes(specs){   // várias caixas num só desenho: [w,h,d,x,y,z]
+  const pos = [], nor = [], idx = []; let off = 0;
+  for (const [w,h,d,x,y,z] of specs){ const g = new THREE.BoxGeometry(w,h,d); g.translate(x,y,z); const pa = g.attributes.position.array, na = g.attributes.normal.array; for (let i = 0; i < pa.length; i++){ pos.push(pa[i]); nor.push(na[i]); } for (const k of g.index.array) idx.push(k+off); off += pa.length/3; g.dispose(); }
+  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor,3)); m.setIndex(idx); return m;
+}
 function buildMesh(kind){
   const g = new THREE.Group(), box = (w,h,d,col,x,y,z,ry=0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), cm(col,col)); m.position.set(x,y,z); m.rotation.y = ry; g.add(m); return m; };
   if (kind === 'fogueira'){
@@ -5536,6 +5578,20 @@ function buildMesh(kind){
     box(1.1,.6,.7,0x6a4a2c,0,.3,0); box(1.14,.22,.74,0x8a5f38,0,.71,0); box(1.14,.08,.08,0x35241a,0,.46,.36); box(.12,.2,.06,0xd9b24a,0,.58,.38); box(.08,.62,.76,0x35241a,-.42,.31,0); box(.08,.62,.76,0x35241a,.42,.31,0);
   } else if (kind === 'armario'){
     box(1.2,2.0,.6,0x8a5f38,0,1.0,0); box(.55,1.8,.04,0x6a4a2c,-.29,1.0,.32); box(.55,1.8,.04,0x6a4a2c,.29,1.0,.32); box(.04,2.0,.06,0x35241a,0,1.0,.31); box(1.3,.08,.7,0x4a301f,0,2.04,0); box(.06,.2,.05,0xd9b24a,-.08,1.0,.36); box(.06,.2,.05,0xd9b24a,.08,1.0,.36); box(1.2,.08,.6,0x35241a,0,.04,0);
+  } else if (kind === 'muro'){
+    const sp = [[3,1.9,.5,0,.95,0]]; for (let i = 0; i < 4; i++) sp.push([.5,.3,.56,-1.15+i*.77,2.05,0]);
+    g.add(new THREE.Mesh(mergeBoxes(sp), cm(0x8a8478,0x8a8478)));
+  } else if (kind === 'portao'){
+    g.add(new THREE.Mesh(mergeBoxes([[.5,2.5,.7,-1.25,1.25,0],[.5,2.5,.7,1.25,1.25,0],[3,.45,.7,0,2.3,0]]), cm(0x8a8478,0x8a8478)));
+    const lf = new THREE.Mesh(mergeBoxes([[2,1.8,.1,0,0,0],[.12,1.8,.14,-.5,0,0],[.12,1.8,.14,0,0,0],[.12,1.8,.14,.5,0,0],[2,.12,.14,0,-.3,0],[2,.12,.14,0,.4,0]]), cm(0x3d3a34,0x3d3a34)); lf.position.y = 1.0; g.add(lf); g.userData.leaf = lf;
+  } else if (kind === 'torreta'){
+    g.add(new THREE.Mesh(mergeBoxes([[1.3,1.4,1.3,0,.7,0],[1.5,.16,1.5,0,1.48,0],[.14,.5,1.5,-.68,1.8,0],[.14,.5,1.5,.68,1.8,0],[1.5,.5,.14,0,1.8,-.68]]), cm(0x8a8478,0x8a8478)));
+    const gn = new THREE.Group(); gn.position.y = 1.7; gn.add(new THREE.Mesh(mergeBoxes([[.16,.16,1.3,0,0,.2],[1.1,.08,.1,0,0,.75],[.1,.3,.4,0,-.12,-.3]]), cm(0x3d2f22,0x3d2f22))); g.add(gn); g.userData.gun = gn;
+  } else if (kind === 'poco'){
+    const rg = new THREE.Mesh(new THREE.CylinderGeometry(.8,.85,.7,14), cm(0x8f8f8a)); rg.position.y = .35; g.add(rg);
+    const wt = new THREE.Mesh(new THREE.CircleGeometry(.62,12), cm(0x2f7fb5)); wt.rotation.x = -Math.PI/2; wt.position.y = .6; g.add(wt);
+    box(.12,1.7,.12,0x6b4a2c,-.8,.85,0); box(.12,1.7,.12,0x6b4a2c,.8,.85,0); box(1.8,.12,.12,0x6b4a2c,0,1.7,0); box(.3,.3,.3,0x8a5a2c,0,1.2,0);
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.14), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(.8,1.78,0); g.add(bl); g.userData.bulb = bl;
   } else if (kind === 'moinho'){
     const st = new THREE.Mesh(new THREE.CylinderGeometry(.62,.66,.34,14), cm(0x8a8a86)); st.position.y = .17; g.add(st);
     const st2 = new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,.28,14), cm(0xa9a9a3)); st2.position.y = .48; g.add(st2);
@@ -5614,8 +5670,10 @@ const COOK = {fogueira:25, fogao:8};   // segundos por carne
 const inVila = b => Math.abs(b.x) < WR+3 && Math.abs(b.z) < WR+3;
 const stoveOn = b => !!b.net;   // ligado à rede da vila ou a um gerador eólico por perto
 const POWER = {fogao:1.0, fornalha:4.0};   // kW que cada equipamento puxa da rede da vila enquanto trabalha (a energia é o combustível)
-const RAW = {carnecrua:['carneassada',1], massa:['pao',2]};   // o que o fogão assa: cru → pronto e quantidade
-const cookRaw = b => b.inv ? Object.keys(RAW).find(k => b.inv[k] > 0 && (k !== 'massa' || b.kind === 'fogao')) : null;
+const RAW = {carnecrua:['carneassada',1], massa:['pao',2], batata:['batataassada',1], mixensopado:['ensopadobatata',1]};
+const COOKT = {carnecrua:1, massa:1, batata:.9, mixensopado:1.8};   // tempo relativo de cada receita
+const FOGAO_ONLY = ['massa','batata','mixensopado'];   // o que o fogão assa: cru → pronto e quantidade
+const cookRaw = b => b.inv ? Object.keys(RAW).find(k => b.inv[k] > 0 && (!FOGAO_ONLY.includes(k) || b.kind === 'fogao')) : null;
 const eqWorking = b => b.kind === 'fogao' ? !!cookRaw(b) : b.kind === 'fornalha' ? !!(b.inv && (b.inv.ferro > 0 || b.inv.cobre > 0) && forgeOut(b) < FORN_CAP) : false;
 const eqRun = b => POWER[b.kind] ? (b.net === 'v' ? PW.sat : b.net === 'c' ? CG.sat : 0) : 1;   // 0 sem rede, senão a fração de energia que a vila consegue entregar
 const SMITH = {lingoteferro:20, lingotecobre:26}, ANV_CAP = 10;   // segundos por placa na bigorna
@@ -5626,7 +5684,7 @@ const forgeHas = b => fireItems(b).length > 0 || anvCount(b) > 0 || !!b.job;
 const benchBusy = b => b.kind === 'fogueira' ? !!cookRaw(b) : (eqWorking(b) || anvilBusy(b) || !!b.job);   // tem pedido em andamento
 const forgeOut = b => ((b.inv && b.inv.lingoteferro) || 0) + ((b.inv && b.inv.lingotecobre) || 0);
 const eqRun1 = b => b.net === 'v' ? PW.sat : b.net === 'c' ? CG.sat : 0;
-const loadOf = b => b.site ? 0 : PROC[b.kind] ? (b.on ? PROC[b.kind].kw : 0) : b.kind === 'colchao' ? (b.user && byId(b.user) && byId(b.user).pose === 'sleep' ? .08 : 0) : POWER[b.kind] ? (b.att > 0 && eqWorking(b) ? POWER[b.kind] : 0) : LAMPS[b.kind] ? LAMP_KW*LIGHT.want : 0;
+const loadOf = b => b.site ? 0 : b.kind === 'poco' ? (b.on && b.prog >= 0 ? .4 : 0) : PROC[b.kind] ? (b.on ? PROC[b.kind].kw : 0) : b.kind === 'colchao' ? (b.user && byId(b.user) && byId(b.user).pose === 'sleep' ? .08 : 0) : POWER[b.kind] ? (b.att > 0 && eqWorking(b) ? POWER[b.kind] : 0) : LAMPS[b.kind] ? LAMP_KW*LIGHT.want : 0;
 const netLoad = net => BUILT.reduce((n,b) => n + (b.net === net ? loadOf(b) : 0), 0);
 function netTick(w, dt){   // quem está na vila usa a rede dela; fora dela, só quem tem um gerador montado por perto (rede local)
   let gp = 0; const gens = [], bats = [];
@@ -5642,13 +5700,44 @@ function netTick(w, dt){   // quem está na vila usa a rede dela; fora dela, só
   CG.prod = gp; CG.use = use; CG.flow = flow; CG.bat = cap ? ch/cap : 0; CG.cap = cap; CG.sat = use > .001 ? clamp(sup/use,0,1) : 1;
 }
 const stoveLoad = () => netLoad('v');
+const turretSpot = b => ({x:b.x+Math.sin(b.face||0)*1.3, z:b.z+Math.cos(b.face||0)*1.3});
+const TRACERS = []; let tracerI = 0;
+function tracer(a,b){   // risco rápido do disparo, só 3 malhas no total
+  let m = TRACERS[tracerI]; tracerI = (tracerI+1) % 3;
+  if (!m){ m = new THREE.Mesh(new THREE.BoxGeometry(.05,.05,1), new THREE.MeshBasicMaterial({color:0xffe9a0})); m.visible = false; scene.add(m); TRACERS.push(m); }
+  const dx = b.x-a.x, dy = (b.y||0)+1.2-(a.y||0)-1.9, dz = b.z-a.z, L = Math.hypot(dx,dy,dz) || 1;
+  m.position.set((a.x+b.x)/2, ((a.y||0)+1.9+(b.y||0)+1.2)/2, (a.z+b.z)/2); m.scale.z = L; m.lookAt(b.x, (b.y||0)+1.2, b.z); m.visible = true; m.userData.t = .09;
+}
+function turretStep(b,dt){
+  const gn = b.mesh && b.mesh.userData.gun, who = b.gun ? byId(b.gun) : null, st = turretSpot(b);
+  const on = !!who && standing(who) && who.order && who.order.type === 'man' && who.order.id === b.id && dist(who,st) < 1.6;
+  if (!on){ if (b.gun && (!who || !standing(who) || !who.order || who.order.type !== 'man')) b.gun = null; return; }
+  b.cd = (b.cd || 0) - dt; b.look = (b.look || 0) - dt;
+  if (b.look > 0 && b.cd > 0) return;
+  b.look = .35; const f = findFoe(who, 26);
+  if (f && gn){ gn.rotation.y = Math.atan2(f.x-b.x, f.z-b.z) - (b.face||0); }
+  if (f && b.cd <= 0){
+    b.cd = 1.7; const sh = Object.create(who); sh.turret = true; tracer({x:b.x,z:b.z,y:0}, f); SFX.play('slash', b.x, b.z); strike(sh, f);
+  }
+}
+const FRIEND = {player:1, pet:1, civil:1, guard:1};
+function gateStep(b,dt){
+  b.gt = (b.gt || 0) - dt;
+  if (b.gt <= 0){ b.gt = .25; b.want = units.some(u => FRIEND[u.team] && !u.dead && Math.abs(u.x-b.x) < 3.6 && Math.abs(u.z-b.z) < 3.6 && !u.floor); }
+  const was = b.op || 0, to = b.want ? 1 : 0; if (was === to && ((to === 1) === !b.blk)) return;
+  b.op = clamp(was + (to ? 1 : -1)*dt*2.2, 0, 1);
+  if (b.op > .55 && b.blk){ unblockTracked(b.blk); b.blk = null; }
+  else if (b.op < .3 && !b.blk && !units.some(u => !u.dead && !u.floor && Math.abs(u.x-b.x) < 1.9 && Math.abs(u.z-b.z) < 1.9)) b.blk = blockFor(b);
+  const lf = b.mesh && b.mesh.userData.leaf; if (lf) lf.position.y = 1.0 + b.op*1.9;
+}
 const campTick = dt => { for (const b of BUILT){ if (b.site) continue;
+  if (b.kind === 'torreta') turretStep(b,dt); else if (b.kind === 'portao') gateStep(b,dt);
   const att = b.att > 0 ? 1 : 0; if (b.att > 0) b.att -= dt;   // só produz com alguém trabalhando na bancada
   const rw = COOK[b.kind] && cookRaw(b);
   if (rw){
     const ck = skiller(b.cookBy), run = eqRun(b)*att;
     b.cook = (b.cook || 0) + dt*run*skillRate(ck,'cook'); if (ck && run > 0) gain(ck,'cook',.03*dt);
-    if (b.cook >= COOK[b.kind]){ b.cook = 0; if (ck) gain(ck,'cook',.8); b.inv[rw]--; if (!b.inv[rw]) delete b.inv[rw]; const ro = RAW[rw]; b.inv[ro[0]] = (b.inv[ro[0]] || 0) + ro[1]; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log((rw === 'massa' ? 'A massa virou pão ' : 'Uma carne ficou assada ')+(b.kind === 'fogueira' ? 'na ' : 'no ')+BUILD_DEFS[b.kind].name.toLowerCase()+'.', GOOD); }
+    if (b.cook >= COOK[b.kind]*COOKT[rw]){ b.cook = 0; if (ck) gain(ck,'cook',.8); b.inv[rw]--; if (!b.inv[rw]) delete b.inv[rw]; const ro = RAW[rw]; b.inv[ro[0]] = (b.inv[ro[0]] || 0) + ro[1]; if (squad().some(u => Math.hypot(u.x-b.x,u.z-b.z) < 30)) log((rw === 'massa' ? 'A massa virou pão ' : rw === 'batata' ? 'Uma batata ficou assada ' : rw === 'mixensopado' ? 'O ensopado ficou pronto ' : 'Uma carne ficou assada ')+(b.kind === 'fogueira' ? 'na ' : 'no ')+BUILD_DEFS[b.kind].name.toLowerCase()+'.', GOOD); }
   }
   if (b.kind === 'fornalha' && b.inv){ const id = b.inv.ferro > 0 ? 'ferro' : b.inv.cobre > 0 ? 'cobre' : null;
     if (id && eqWorking(b)){ const ck = skiller(b.cookBy), run = eqRun(b)*att; b.cook = (b.cook || 0) + dt*run*skillRate(ck,'cons'); if (ck && run > 0) gain(ck,'cons',.02*dt);
@@ -5670,7 +5759,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'colchao' ? (b.net && eqRun1(b) > .3 ? 2.0 : 1.6) : b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], tear:[1.8,1.2], moinho:[1.6,1.6], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], tear:[1.8,1.2], moinho:[1.6,1.6], poco:[1.9,1.9], muro:[3.1,.7], portao:[3.1,.8], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,.55], portao:[3.0,.55], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -5736,7 +5825,7 @@ function blockTracked(x,z,w,d,pad){
   return {r, cs, cb};
 }
 function unblockTracked(t){ for (const k of t.cs){ const l = sgetK(k), i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) bsetK(k, 0); }
-const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
+const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,.55], portao:[3.0,.55], torreta:[1.2,1.2], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
   if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
@@ -5840,6 +5929,7 @@ function buildAnim(now){
     if (b.site) continue;
     if (b.rot){ b.rot.rotation.x += (.4+PW.wind*3.5)*(b.net ? 1 : .3)*(G.speed ? 1 : 0)*(1/60)*(b.kind === 'geog' ? .8 : 1.3); if (b.bulb) b.bulb.material.color.setHex(b.out > .4 ? 0x5ee07a : 0xe9c542); }
     else if (b.kind === 'bateria'){ if (b.bulb) b.bulb.material.color.setHex(!b.net ? 0x3a3a3a : (b.ch||0) > BAT_KWH*.66 ? 0x5ee07a : (b.ch||0) > BAT_KWH*.2 ? 0xe9c542 : 0xc9402f); }
+    else if (b.kind === 'poco'){ if (b.bulb) b.bulb.material.color.setHex(b.on && eqRun1(b) > .3 ? 0x5ee07a : b.net ? 0xe9c542 : 0x3a3a3a); }
     else if (PROC[b.kind]){ if (b.bulb) b.bulb.material.color.setHex(b.on && eqRun1(b) > .3 ? 0x5ee07a : b.net ? 0xe9c542 : 0x3a3a3a); }
     else if (b.kind === 'colchao'){ if (b.bulb) b.bulb.material.color.setHex(b.net && eqRun1(b) > .3 ? 0x5ee07a : 0x3a3a3a); }
     else if (LAMPS[b.kind]){ const sat = b.net === 'v' ? PW.sat : b.net === 'c' ? CG.sat : 0, on = night && sat > .05; if (b.bulb) b.bulb.material.color.setHex(on ? 0xffe2a0 : 0x555555); if (b.glow){ b.glow.visible = true; b.glow.material.opacity = on ? .3*sat : 0; } }
@@ -5866,15 +5956,22 @@ function openCampMenu(b,x,y){
   const who = chosen().filter(standing)[0] || squad().filter(standing)[0];
   if (!b.site && GEN_KW[b.kind]) add('Gera '+kw(b.out || 0)+' agora · '+BUILT.filter(q => q.net === 'c' && (POWER[q.kind] || LAMPS[q.kind])).length+' ligados', () => {}, true);
   if (!b.site && PROC[b.kind]) add(!b.net ? 'Sem energia: monte na rede da vila ou perto de um gerador' : b.on ? (b.kind === 'tear' ? 'Tecendo' : 'Moendo')+' · '+Math.round((b.prog||0)*100)+'%' : 'Parado: ponha '+ITEMS[PROC[b.kind].i].name.toLowerCase()+(PROC[b.kind].n > 1 ? ' (mínimo '+PROC[b.kind].n+')' : ''), () => {}, true);
-  if (!b.site && b.kind === 'canteiro') add(b.crop ? CROPS[b.crop].name+' · '+Math.round((b.grow||0)*100)+'%'+(b.grow >= 1 ? ' (pronto, estoque cheio?)' : '') : 'Vazio: ponha 1 semente (cacto, raiz, batata, trigo ou algodão)', () => {}, true);
+  if (!b.site && b.kind === 'poco') add('Barris: '+count(b,'barril')+' · '+Math.round((b.prog||0)*100)+'%'+(b.net ? (b.on ? ' · bomba ligada' : ' · bomba parada (estoque cheio)') : ' · sem energia (manual)'), () => {}, true);
+  if (!b.site && b.kind === 'canteiro') add(b.crop ? CROPS[b.crop].name+(b.water > 0 ? ' (irrigado)' : '')+' · '+Math.round((b.grow||0)*100)+'%'+(b.grow >= 1 ? ' (pronto, estoque cheio?)' : '') : 'Vazio: ponha 1 semente (cacto, raiz, batata, trigo ou algodão)', () => {}, true);
   if (!b.site && b.kind === 'bateria') add(b.net === 'c' ? 'Carga '+(b.ch||0).toFixed(1)+' / '+BAT_KWH+' kWh · '+(CG.flow > .05 ? 'carregando' : CG.flow < -.05 ? 'descarregando' : 'parada') : 'Sem gerador por perto (raio de '+GEN_R+' m)', () => {}, true);
   if (who && !b.site && b.kind === 'estante') add('Abrir a estante de pesquisa', () => openLab(b));
   if (who && !b.site && STORE[b.kind]) add('Abrir: '+STORE[b.kind].name, () => openLab(b));
+  if (who && !b.site && b.kind === 'torreta') add(b.gun === who.id ? 'Já guarnecendo · '+who.name : 'Guarnecer a torreta · '+who.name, () => order(who,{type:'man',id:b.id}), b.gun === who.id);
   if (who && !b.site && b.kind === 'boneco') { const done = who.atk >= PRACTICE_CAP && wsOf(who) >= PRACTICE_CAP; add(done ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Força e '+WCLS[who.weapon]+' · '+who.name, () => order(who,{type:'practice',id:b.id}), done); }
   if (who && !b.site && (b.kind === 'fogueira' || b.kind === 'fogao')){
     const raw = squad().reduce((n,o) => n+count(o,'carnecrua'),0), its = fireItems(b), inFire = its.map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(', ');
     add('Assar carne crua (tem '+raw+')', () => { const o = squad().find(q => count(q,'carnecrua')); if (!o) return; take(o,'carnecrua',1); b.cookBy = who.id; b.inv = b.inv || {}; b.inv.carnecrua = (b.inv.carnecrua || 0) + 1; order(who,{type:'work',w:'bench',id:b.id}); log('Carne crua posta no '+BUILD_DEFS[b.kind].name.toLowerCase()+' (assa em ~'+COOK[b.kind]+' s). '+who.name+' fica lá até terminar.'); }, !raw || (b.kind === 'fogao' && !stoveOn(b)));
     if (b.kind === 'fogao'){ const mass = squad().reduce((n,o) => n+count(o,'massa'),0); add('Assar massa de trigo, 1 massa rende 2 pães (tem '+mass+')', () => { const o = squad().find(q => count(q,'massa')); if (!o) return; take(o,'massa',1); b.cookBy = who.id; b.inv = b.inv || {}; b.inv.massa = (b.inv.massa || 0) + 1; order(who,{type:'work',w:'bench',id:b.id}); log('Massa posta no fogão (assa em ~'+COOK[b.kind]+' s). '+who.name+' fica lá até terminar.'); }, !mass || !stoveOn(b)); }
+    if (b.kind === 'fogao'){
+      const bat = squad().reduce((n,o) => n+count(o,'batata'),0), car = squad().reduce((n,o) => n+count(o,'carnecrua'),0);
+      add('Assar batata (tem '+bat+')', () => { const o = squad().find(q => count(q,'batata')); if (!o) return; take(o,'batata',1); b.cookBy = who.id; b.inv = b.inv || {}; b.inv.batata = (b.inv.batata || 0) + 1; order(who,{type:'work',w:'bench',id:b.id}); log('Batata posta no fogão. '+who.name+' fica lá até terminar.'); }, !bat || !stoveOn(b));
+      add('Fazer ensopado: 1 batata + 1 carne crua (tem '+bat+' e '+car+')', () => { const o1 = squad().find(q => count(q,'batata')), o2 = squad().find(q => count(q,'carnecrua')); if (!o1 || !o2) return; take(o1,'batata',1); take(o2,'carnecrua',1); b.cookBy = who.id; b.inv = b.inv || {}; b.inv.mixensopado = (b.inv.mixensopado || 0) + 1; order(who,{type:'work',w:'bench',id:b.id}); log('Ensopado no fogo. '+who.name+' fica lá até terminar.'); }, !bat || !car || !stoveOn(b));
+    }
     if (b.kind === 'fogao' && !stoveOn(b)) add('Sem energia: precisa da rede da vila ou de um gerador eólico por perto', () => {}, true);
     if (its.length) add('Pegar daqui: '+inFire, () => { for (const [id,n] of its) giveAny(who,id,n); b.inv = {}; b.cook = 0; }, !who);
   }
@@ -6202,6 +6299,7 @@ function command(sx,sy,touch,additive){
     }
   }
   if (hit && hit.type==='camp' && hit.obj.kind === 'cadeira' && !hit.obj.site && hit.obj.seat){ order(list[0],{type:'sit',seat:hit.obj.seat.id}); return hud(); }
+  if (hit && hit.type==='camp' && hit.obj.kind === 'torreta' && !hit.obj.site){ order(list[0],{type:'man',id:hit.obj.id}); return hud(); }
   if (hit && hit.type==='camp' && hit.obj.kind === 'boneco' && !hit.obj.site){ order(list[0],{type:'practice',id:hit.obj.id}); return hud(); }
   if (hit && hit.type==='camp' && hit.obj.site){ order(list[0],{type:'work',w:'site',id:hit.obj.id}); return hud(); }
   if (hit && hit.type==='camp' && SLEEPERS.includes(hit.obj.kind)){ order(list[0],{type:'rest',id:hit.obj.id}); log(list[0].name+' vai dormir no saco de dormir.'); return hud(); }
