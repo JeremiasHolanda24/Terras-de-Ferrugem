@@ -932,9 +932,9 @@ const GZ = -2;   // os portões leste e oeste ficam no eixo da avenida principal
 const tint = (c,k) => (Math.min(255,((c>>16)&255)*k)<<16) | (Math.min(255,((c>>8)&255)*k)<<8) | Math.min(255,(c&255)*k);
 const WALL_TAPER = new THREE.CylinderGeometry(.7,1,1,4), WALL_DRUM = new THREE.CylinderGeometry(1,1,1,12), WALL_DOME = new THREE.SphereGeometry(1,12,5,0,Math.PI*2,0,Math.PI/2);
 const RAILC = 0x2a2d30;
-function steelWall(cx,cz,len,horiz){   // grade no topo (postes e dois corrimãos) e nervuras de chapa nas duas faces
+function steelWall(cx,cz,len,horiz,s){   // grade no topo (postes e dois corrimãos) e nervuras de chapa nas duas faces
   const n = Math.max(2,Math.round(len/2.5));
-  for (const e of [-.85,.85]){
+  for (const e of [s*.85]){   // grade só na borda de fora; por dentro o topo fica livre
     for (let i=0;i<=n;i++){ const a = -len/2+i*len/n; put(horiz ? cube(.1,1.1,.1,RAILC,cx+a,WH+.58,cz+e) : cube(.1,1.1,.1,RAILC,cx+e,WH+.58,cz+a)); }
     put(horiz ? cube(len,.07,.07,RAILC,cx,WH+1.1,cz+e) : cube(.07,.07,len,RAILC,cx+e,WH+1.1,cz)); put(horiz ? cube(len,.06,.06,RAILC,cx,WH+.7,cz+e) : cube(.06,.06,len,RAILC,cx+e,WH+.7,cz));
   }
@@ -946,7 +946,7 @@ for (const s of [-1,1]){
     { const a0 = t > 0 ? GZ+6 : -WR-1, a1 = t > 0 ? WR+1 : GZ-6; put(cube(WT,WH,a1-a0, WALL, s*WR, WH/2, (a0+a1)/2)); blockRect(s*WR, (a0+a1)/2, WT, a1-a0); }
     put(cube(WTL,.55,.3, tint(WALL,1.15), t*WTC, WH+.27, s*(WR+WT/2-.15))); { const a0 = t > 0 ? GZ+6.6 : -46, a1 = t > 0 ? 46 : GZ-6.6; put(cube(.3,.55,a1-a0, tint(WALL,1.15), s*(WR+WT/2-.15), WH+.27, (a0+a1)/2)); }
     flats.push(cube(WTL,.05,WT-.5, tint(WALL,1.22), t*WTC, WH+.03, s*WR)); { const a0 = t > 0 ? GZ+6.6 : -46, a1 = t > 0 ? 46 : GZ-6.6; flats.push(cube(WT-.5,.05,a1-a0, tint(WALL,1.22), s*WR, WH+.03, (a0+a1)/2)); }
-    steelWall(t*WTC, s*WR, WTL, true); { const a0_ = t > 0 ? GZ+6.6 : -46, a1_ = t > 0 ? 46 : GZ-6.6; steelWall(s*WR, (a0_+a1_)/2, a1_-a0_, false); }
+    steelWall(t*WTC, s*WR, WTL, true, s); { const a0_ = t > 0 ? GZ+6.6 : -46, a1_ = t > 0 ? 46 : GZ-6.6; steelWall(s*WR, (a0_+a1_)/2, a1_-a0_, false, s); }
     put(cube(2.6,4.6,2.6, TOWER, t*5.2, 2.3, s*WR)); put(cube(2.6,4.6,2.6, TOWER, s*WR, 2.3, GZ+t*5.2));
     blockRect(t*5.2, s*WR, 2.6, 2.6); blockRect(s*WR, GZ+t*5.2, 2.6, 2.6);
     // torre de vigia no canto
@@ -1628,7 +1628,7 @@ function perfuratriz(x,z){
       for (const e of [-.8,.8]){ const mq = P(side,aB+dir*RL/2,.9+e);
         for (const yo of [.95,.5]) put(part(CUBE,RAILC,mq.x,FH/2+yo,mq.z, horiz ? len : .06, .06, horiz ? .06 : len, rot[0],rot[1],rot[2]));
         for (let k=0;k<=4;k++){ const q = P(side,aB+dir*RL*k/4,.9+e); put(cube(.07,1,.07,RAILC,q.x,FH*k/4+.5,q.z)); }
-        const qe = P(side,aB+dir*(RL+.6),.9+e); put(horiz ? cube(1.2,.06,.06,RAILC,qe.x-dir*0,FH+.95,qe.z) : cube(.06,.06,1.2,RAILC,qe.x,FH+.95,qe.z)); } }
+      } }
     const c = P(side,aB+dir*RL/2,.9); blockRect(c.x,c.z,horiz?RL:1.7,horiz?1.7:RL,.1);
     seg.stairs = [[P(side,aB-dir*1.6,1.6),0],[P(side,aB,.95),0],[P(side,aB+dir*RL,.95),FH],[P(side,aB+dir*RL,-.45),FH],[P(side,aB+dir*(RL+1.6),-.85),FH]].map(([q,y]) => ({x:q.x,z:q.z,y}));
     const lq = P(side,aB-dir*.6,2.9); // lanterna na base da rampa
@@ -1784,8 +1784,9 @@ WORLD.oresFar.forEach(([x,z,k]) => oreVein(x,z,k));
   const wall = (x,z,w,d) => {
     put(cube(w,4.2,d,0x4b4e51,x,2.1,z)); put(cube(w+.2,.6,d+.2,0x2a2d30,x,.3,z)); put(cube(w+.2,.4,d+.2,0x2a2d30,x,4.4,z)); blockRect(x,z,w,d,0);
     const n = Math.max(2, Math.round(Math.max(w,d)/2.4));
-    for (let i=0;i<=n;i++){ const t = i/n-.5; if (w > d){ for (const e of [-.8,.8]) put(cube(.1,1.1,.1,0x2a2d30,x+t*w,5.05,z+e)); } else { for (const e of [-.8,.8]) put(cube(.1,1.1,.1,0x2a2d30,x+e,5.05,z+t*d)); } }
-    for (const e of [-.8,.8]){ if (w > d){ put(cube(w,.07,.07,0x2a2d30,x,5.55,z+e)); put(cube(w,.06,.06,0x2a2d30,x,5.15,z+e)); } else { put(cube(.07,.07,d,0x2a2d30,x+e,5.55,z)); put(cube(.06,.06,d,0x2a2d30,x+e,5.15,z)); } }
+    const oz = (z >= C.z ? 1 : -1)*.8, ox = (x >= C.x ? 1 : -1)*.8;   // só a borda de fora tem grade
+    for (let i=0;i<=n;i++){ const t = i/n-.5; if (w > d){ for (const e of [oz]) put(cube(.1,1.1,.1,0x2a2d30,x+t*w,5.05,z+e)); } else { for (const e of [ox]) put(cube(.1,1.1,.1,0x2a2d30,x+e,5.05,z+t*d)); } }
+    for (const e of [w > d ? oz : ox]){ if (w > d){ put(cube(w,.07,.07,0x2a2d30,x,5.55,z+e)); put(cube(w,.06,.06,0x2a2d30,x,5.15,z+e)); } else { put(cube(.07,.07,d,0x2a2d30,x+e,5.55,z)); put(cube(.06,.06,d,0x2a2d30,x+e,5.15,z)); } }
   };
   const seg = (a,b,fix,horiz) => { const mid = (a+b)/2, len = Math.abs(b-a); if (horiz) wall(mid,fix,len,2); else wall(fix,mid,2,len); };
   seg(C.x-R, C.x-GW, C.z-R, true); seg(C.x+GW, C.x+R, C.z-R, true);          // norte (portão no meio)

@@ -173,3 +173,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V214: fogão assa batata e faz ensopado de batata e carne; Poço produz barris de água (bomba elétrica 3× mais rápida) que irrigam canteiros a até 10 m; nova aba Defesa com muro, portão e torreta manual (1–2 desenhos cada); rede, plantações e máquinas rodam a cada 0,2 s
 - V215: poço e canteiro na nova aba Fazenda; muros, portões e torreta em chapa de aço escura com grade no topo (3 m, encaixam sozinhos); Rampa de muro com passarela no topo (o grupo sobe e patrulha); muralhas, rampas e portões das vilas refeitos no mesmo estilo
 - V216: corrimãos das rampas da vila refeitos (inclinados e contínuos)
+- V217: grade do topo do muro só na borda de fora; corrimão da rampa sem trecho solto
