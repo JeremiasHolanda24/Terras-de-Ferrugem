@@ -174,3 +174,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V215: poço e canteiro na nova aba Fazenda; muros, portões e torreta em chapa de aço escura com grade no topo (3 m, encaixam sozinhos); Rampa de muro com passarela no topo (o grupo sobe e patrulha); muralhas, rampas e portões das vilas refeitos no mesmo estilo
 - V216: corrimãos das rampas da vila refeitos (inclinados e contínuos)
 - V217: grade do topo do muro só na borda de fora; corrimão da rampa sem trecho solto
+- V218: rampas sem corrimão do lado do muro: o patamar encosta aberto no topo do muro
