@@ -172,3 +172,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V213: Moinho (aba Cozinha, 8 material + 3 eletrônico, 0,5 kW) mói 2 trigo em 1 massa de trigo sozinho; o fogão assa a massa (1 massa rende 2 pães); tear e moinho agora usam a mesma rotina de máquinas automáticas com energia.
 - V214: fogão assa batata e faz ensopado de batata e carne; Poço produz barris de água (bomba elétrica 3× mais rápida) que irrigam canteiros a até 10 m; nova aba Defesa com muro, portão e torreta manual (1–2 desenhos cada); rede, plantações e máquinas rodam a cada 0,2 s
 - V215: poço e canteiro na nova aba Fazenda; muros, portões e torreta em chapa de aço escura com grade no topo (3 m, encaixam sozinhos); Rampa de muro com passarela no topo (o grupo sobe e patrulha); muralhas, rampas e portões das vilas refeitos no mesmo estilo
+- V216: corrimãos das rampas da vila refeitos (inclinados e contínuos)

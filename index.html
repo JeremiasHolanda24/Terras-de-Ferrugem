@@ -1623,8 +1623,12 @@ function perfuratriz(x,z){
     const seg = {key, x: horiz ? cen : (side==='W' ? -WR : WR), z: horiz ? (side==='N' ? -WR : WR) : cen, w: horiz ? WTL : WT, d: horiz ? WT : WTL, level:0, stairs:[]};
     WALKS.push(seg); if (!best) continue;
     const {aB, dir} = best;
-    for (let i=0;i<8;i++){ const q = P(side,aB+dir*(i+.5)*RUN,.9), h = FH*(i+1)/8; put(horiz ? cube(RUN,h,1.7,i%2?0x43464a:0x4f5256,q.x,h/2,q.z) : cube(1.7,h,RUN,i%2?0x43464a:0x4f5256,q.x,h/2,q.z));
-      for (const e of [-.78,.78]){ const qq = P(side,aB+dir*(i+.5)*RUN,.9+e); put(horiz ? cube(RUN,.06,.06,RAILC,qq.x,h+.95,qq.z) : cube(.06,.06,RUN,RAILC,qq.x,h+.95,qq.z)); if (i%2 === 0) put(cube(.07,.95,.07,RAILC,qq.x,h+.48,qq.z)); } }
+    for (let i=0;i<8;i++){ const q = P(side,aB+dir*(i+.5)*RUN,.9), h = FH*(i+1)/8; put(horiz ? cube(RUN,h,1.7,i%2?0x43464a:0x4f5256,q.x,h/2,q.z) : cube(1.7,h,RUN,i%2?0x43464a:0x4f5256,q.x,h/2,q.z)); }
+    { const ang = Math.atan2(FH,RL), len = Math.hypot(RL,FH), rot = horiz ? [0,0,dir*ang] : [-dir*ang,0,0];
+      for (const e of [-.8,.8]){ const mq = P(side,aB+dir*RL/2,.9+e);
+        for (const yo of [.95,.5]) put(part(CUBE,RAILC,mq.x,FH/2+yo,mq.z, horiz ? len : .06, .06, horiz ? .06 : len, rot[0],rot[1],rot[2]));
+        for (let k=0;k<=4;k++){ const q = P(side,aB+dir*RL*k/4,.9+e); put(cube(.07,1,.07,RAILC,q.x,FH*k/4+.5,q.z)); }
+        const qe = P(side,aB+dir*(RL+.6),.9+e); put(horiz ? cube(1.2,.06,.06,RAILC,qe.x-dir*0,FH+.95,qe.z) : cube(.06,.06,1.2,RAILC,qe.x,FH+.95,qe.z)); } }
     const c = P(side,aB+dir*RL/2,.9); blockRect(c.x,c.z,horiz?RL:1.7,horiz?1.7:RL,.1);
     seg.stairs = [[P(side,aB-dir*1.6,1.6),0],[P(side,aB,.95),0],[P(side,aB+dir*RL,.95),FH],[P(side,aB+dir*RL,-.45),FH],[P(side,aB+dir*(RL+1.6),-.85),FH]].map(([q,y]) => ({x:q.x,z:q.z,y}));
     const lq = P(side,aB-dir*.6,2.9); // lanterna na base da rampa
