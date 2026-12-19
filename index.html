@@ -5600,8 +5600,7 @@ function buildMesh(kind){
     const body = [], det = [], gate = kind === 'portao';
     if (gate){ body.push([.7,3,1,-1.15,1.5,0],[.7,3,1,1.15,1.5,0],[3,.75,1,0,2.62,0]); det.push([.9,.3,1.12,-1.15,.15,0],[.9,.3,1.12,1.15,.15,0],[.1,.2,.12,-1.15,2.3,.52],[.1,.2,.12,1.15,2.3,-.52]); }
     else { body.push([3,3,1,0,1.5,0]); det.push([3.1,.3,1.1,0,.15,0]); for (const x of [-1.15,0,1.15]) for (const e of [-1,1]) det.push([.1,2.4,.08,x,1.45,e*.54]); for (const y of [.75,2.25]) for (const e of [-1,1]) det.push([3,.12,.08,0,y,e*.54]); }
-    for (const e of [-1,1]){ for (const x of [-1.45,-.5,.5,1.45]) det.push([.07,.9,.07,x,3.45,e*.46]); det.push([3,.06,.06,0,3.88,e*.46],[3,.05,.05,0,3.5,e*.46]); }
-    det.push([3,.05,.05,0,3.5,0]);
+    for (const e of [-1]){ for (const x of [-1.45,-.5,.5,1.45]) det.push([.07,.9,.07,x,3.45,e*.46]); det.push([3,.06,.06,0,3.88,e*.46],[3,.05,.05,0,3.5,e*.46]); }   // grade só no lado de fora (-z); a rampa fica por dentro (+z)
     g.add(new THREE.Mesh(mergeBoxes(body), cm(0x4b4e51,0x4b4e51))); g.add(new THREE.Mesh(mergeBoxes(det), cm(0x2a2d30,0x2a2d30)));
     if (gate){ const lf = []; for (const x of [-.8,-.4,0,.4,.8]) lf.push([.09,2.3,.14,x,0,0]); for (const y of [-1.05,-.35,.4,1.05]) lf.push([1.8,.1,.16,0,y,0]); lf.push([.16,2.3,.2,0,0,0]);
       const m = new THREE.Mesh(mergeBoxes(lf), cm(0x6b4a36,0x6b4a36)); m.position.y = 1.15; g.add(m); g.userData.leaf = m; }

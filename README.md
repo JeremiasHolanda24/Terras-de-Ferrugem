@@ -175,3 +175,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V216: corrimãos das rampas da vila refeitos (inclinados e contínuos)
 - V217: grade do topo do muro só na borda de fora; corrimão da rampa sem trecho solto
 - V218: rampas sem corrimão do lado do muro: o patamar encosta aberto no topo do muro
+- V219: muro e portão do jogador com grade só do lado de fora
