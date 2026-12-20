@@ -180,3 +180,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V221: teste de desempenho melhorado: versão no relatório, fases 'Sua base' e 'Muralha da vila', 1% piores quadros, resumo da base e das maiores malhas, comparação com o teste anterior e aviso de aquecimento (dura ~50 s)
 - V222: tela de carregamento com barra e frases enquanto o jogo abre (some sozinha ao ficar pronto)
 - V223: câmera alta: personagens distantes viram instâncias de um boneco simples (1 desenho para todos); 97→84 desenhos no teste
+- V224: ataques à base (saqueadores à noite, a partir do dia 3, com 4+ construções fora da vila e o grupo por perto, derrubam muros, portões, rampas, torretas e torres); peças de defesa com integridade e 'Consertar' (1 material por segundo, +35); Torre de vigia (4,5 m, atirador protegido dentro, 36 m); torreta recolocada na aba Defesa
