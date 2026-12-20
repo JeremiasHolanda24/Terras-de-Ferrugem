@@ -362,8 +362,21 @@ body.ui-edit #over,body.ui-edit #ctx,body.ui-edit #buildbar{pointer-events:none}
 .opt b{letter-spacing:.06em}
 .info,.speech,.mstate,.save,.topic{border:0;border-left:2px solid rgba(200,105,58,.45);background:rgba(8,5,3,.72)}
 .topic summary{letter-spacing:.1em;text-transform:uppercase;font-size:14px}
+#boot{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 40%,#3b2a1d,#1b130e 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s}
+#boot.off{opacity:0;pointer-events:none}
+#boot h1{margin:0;font:700 34px var(--display);letter-spacing:.14em;color:var(--rust);text-shadow:0 2px 0 #000}
+#boot .trk{width:min(280px,70vw);height:6px;background:#0e0a07;border:1px solid var(--line);overflow:hidden}
+#boot .fill{height:100%;background:linear-gradient(90deg,#8a5a2a,var(--rust));transform-origin:left;transform:scaleX(0);animation:bootfill 10s cubic-bezier(.1,.7,.3,1) forwards}
+#boot .st{position:relative;height:18px;width:min(320px,80vw);font:600 14px var(--display);letter-spacing:.06em;color:var(--soft);text-align:center}
+#boot .st span{position:absolute;inset:0;opacity:0;animation:bootst 2.4s both}
+#boot .st span:nth-child(2){animation-delay:2.4s}#boot .st span:nth-child(3){animation-delay:4.8s}#boot .st span:nth-child(4){animation-delay:7.2s;animation-name:bootst2}
+@keyframes bootfill{to{transform:scaleX(.93)}}
+@keyframes bootst{0%{opacity:0}12%,88%{opacity:1}100%{opacity:0}}
+@keyframes bootst2{0%{opacity:0}12%,100%{opacity:1}}
 </style>
 
+<div id="boot"><h1>TERRAS DE FERRUGEM</h1><div class="trk"><div class="fill"></div></div><div class="st"><span>Gerando o mapa…</span><span>Erguendo a vila…</span><span>Chamando os moradores…</span><span>Quase lá…</span></div></div>
+<script>setTimeout(function(){var b=document.getElementById("boot");if(b)b.remove()},30000)</script>
 <div id="app">
   <div id="view"></div>
   <canvas id="over" aria-label="Mundo do jogo"></canvas>
@@ -7028,7 +7041,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V221';
+const GAME_V = 'V222';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
@@ -7179,7 +7192,7 @@ if (BOOT && BOOT.act){   // a página recarregou para montar o mundo da semente 
     else if (BOOT.act.kind === 'begin') start(null, BOOT.act.slot, BOOT.act.draft);
   } catch(e){}
 }
-BOOT_MS = performance.now();   // o mundo ficou pronto: tempo desde que a página começou a abrir
+BOOT_MS = performance.now(); { const bt = document.getElementById('boot'); if (bt){ bt.classList.add('off'); setTimeout(() => bt.remove(), 600); } }   // o mundo ficou pronto: tempo desde que a página começou a abrir
 requestAnimationFrame(frame);
 })();
 </script>
