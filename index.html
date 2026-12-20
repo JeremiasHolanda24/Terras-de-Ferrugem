@@ -2366,6 +2366,17 @@ function idleShape(u){
 function piece(geo, parent, x, y, z, cast){
   const m = new THREE.Mesh(geo, paint); m.position.set(x,y,z); m.castShadow = !!cast; parent.add(m); return m;
 }
+// câmera alta: toda a gente distante vira instâncias de um boneco simples (1 desenho para todos, em vez de 1 por pessoa)
+const FAR = {n:0, max:256, tmp:new THREE.Object3D(), col:new THREE.Color(), mesh:null};
+function farInit(){
+  const m = new THREE.InstancedMesh(mergeBoxes([[.72,.82,.42,0,1.25,0],[.44,.44,.42,0,1.9,0],[.5,.85,.3,0,.42,0]]), new THREE.MeshLambertMaterial(), FAR.max);
+  m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FAR.max*3),3); m.frustumCulled = false; m.count = 0; m.visible = false; m.castShadow = false; scene.add(m); FAR.mesh = m;
+}
+function farPut(u){
+  const t = FAR.tmp, p = u.mesh.position, k = (u.boss || u.big) ? 1.35 : 1; t.position.copy(p); t.rotation.y = u.face; t.scale.set(k,k,k); t.updateMatrix();
+  FAR.mesh.setMatrixAt(FAR.n, t.matrix); FAR.col.setHex(u.color); FAR.mesh.setColorAt(FAR.n, FAR.col); FAR.n++;
+}
+function farEnd(){ const m = FAR.mesh; if (!m) return; m.count = FAR.n; m.visible = FAR.n > 0; if (FAR.n){ m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
 function beastKind(u, body){
   const big = u.big ? 1.4 : 1;
   if (u.kind === 'scorpion'){
@@ -6942,7 +6953,7 @@ function animate(dt){
   for (const p of Object.values(PLACES)) if (!alive(p.unit)) p.fig.g.visible = !shut(p.key);
   for (const n of Object.values(NPCS)) if (!alive(n.unit)) n.fig.g.visible = !shut(n.b);
   BEDS.forEach(k => { if (k.npc) k.npc.fig.g.visible = (k.npc.always || dark) && !shut(k.b); });
-  const view2 = VIEWR*VIEWR;
+  const view2 = VIEWR*VIEWR; if (!FAR.mesh) farInit(); FAR.n = 0;
   for (const u of units){
     // fora da vista (adormecido ou além da neblina): sai do grafo da cena, sem custo de matriz nem de desenho
     const ddx = u.x-cam.x, ddz = u.z-cam.z, dd = ddx*ddx + ddz*ddz;
@@ -6965,6 +6976,7 @@ function animate(dt){
     }
     if (lod === 2 && !pose && !(u.lk > 0)){
       u.body.rotation.set(0,0,0); u.body.position.y = 0;
+      if (u.trunk && cam.td > 60 && !selected.has(u.id) && FAR.n < FAR.max){ u.mesh.visible = false; farPut(u); }
       if (u.ring){ u.ring.visible = show && selected.has(u.id) && !u.dead; u.ring.position.set(u.x, y + .09, u.z); }
       continue;
     }
@@ -7034,14 +7046,14 @@ function animate(dt){
       }
     }
     if (u.ring){ u.ring.visible = show && selected.has(u.id) && !u.dead; u.ring.position.set(u.x, y + (u.pose==='sleep'?.65:.09), u.z); }
-  }
+  }  farEnd();
 }
 
 let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V222';
+const GAME_V = 'V223';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];

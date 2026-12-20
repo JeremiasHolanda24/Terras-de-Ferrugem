@@ -179,3 +179,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V220: aba Fazenda com plantações de trigo, algodão e batata em 3 tamanhos (pequena, média, grande): replantam sozinhas, rendem 3×, 8× e 16× um canteiro e pedem mais água; cada uma é 2 desenhos
 - V221: teste de desempenho melhorado: versão no relatório, fases 'Sua base' e 'Muralha da vila', 1% piores quadros, resumo da base e das maiores malhas, comparação com o teste anterior e aviso de aquecimento (dura ~50 s)
 - V222: tela de carregamento com barra e frases enquanto o jogo abre (some sozinha ao ficar pronto)
+- V223: câmera alta: personagens distantes viram instâncias de um boneco simples (1 desenho para todos); 97→84 desenhos no teste
