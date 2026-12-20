@@ -1002,6 +1002,11 @@ const SHOPS = [], SHOPBY = {}, SHOPK = ['mochilas','armaduras','armas','cforja',
 let SHOPT = 0;
 const WALKS = [];
 const bld = key => BUILDINGS.find(b => b.key === key) || WALKS.find(b => b.key === key);
+const isHk = k => k === 'home' || (typeof k === 'string' && k.startsWith('ph_'));   // a casa da vila (depois de comprada) e as casas que o jogador constrói
+const homeAny = (x,z) => BUILDINGS.find(b => isHk(b.key) && insideB(b,{x,z}));
+const homeAt = (x,z) => { const h = homeAny(x,z); return h && (h.ph || G.owned) ? h : null; };
+const homesAll = () => BUILDINGS.filter(b => isHk(b.key) && (b.ph || G.owned));
+const PH = [];   // casas construídas pelo jogador: {id,x,z,s,kind}
 const insideB = (b,p) => Math.abs(p.x-b.x) < b.w/2 && Math.abs(p.z-b.z) < b.d/2;
 const buildingAt = p => { if (p._bx === p.x && p._bz === p.z) return p._bb; const r = BUILDINGS.find(b => insideB(b,p)); p._bx = p.x; p._bz = p.z; p._bb = r; return r; };
 // posição local: lx para o lado, lz do fundo (-) para a porta (+)
@@ -1253,11 +1258,11 @@ function building(b){
   if (plain){ const from = roof.length; roofParts(roof,x,z,w,d,FH+2.5,b.style,b.roofColor,b.wall); roofKind(roof,from,b.style,b.wall); }
   roofExtras(roof,b,FH+2.5);
   houseKit(p => { if (p.y < 1.3) put(p); else (p.y < 3.05 ? top : p.y < 4.1 ? upper : roof).push(p); },
-    {x,z,w,d,y:FH+2.5,s:b.s,wall:b.wall,roof:b.roofColor,cloth:b.cloth,look,noRoom:b.key === 'home',seed:Math.round(x*31+z*7)+900});
+    {x,z,w,d,y:FH+2.5,s:b.s,wall:b.wall,roof:b.roofColor,cloth:b.cloth,look,noRoom:isHk(b.key),seed:Math.round(x*31+z*7)+900});
   for (const lx of [-w/4,w/4]) for (const e of [-1,1]){ const p = bw(b,lx,e*(d/2+.22)); roof.push(cube(1.2,.8,.08,0x2a1d14,p.x,FH+1.7,p.z)); }
   for (let i=0;i<b.beds;i++){
     const lx = -w/2+1.2+i*2, lz = -d/2+1.5, p = bw(b,lx,lz), pillow = bw(b,lx,lz-.75), stand = bw(b,lx,lz+1.75);
-    const loose = b.key === 'home';   // a cama da casa pode ser desmontada: vira malha própria
+    const loose = isHk(b.key);   // a cama da casa pode ser desmontada: vira malha própria
     if (!loose) upper.push(cube(1.3,.36,2.3,0x4a301f,p.x,FH+.18,p.z), cube(1.12,.18,2.12,b.cloth,p.x,FH+.45,p.z), cube(.8,.14,.45,0xe9e1cc,pillow.x,FH+.6,pillow.z));
     BEDS.push({id:BEDS.length, b:b.key, x:p.x, z:p.z, sx:stand.x, sz:stand.z, npc:null, guard:!!(b.guard||b.resident), own:!!b.resident, mk: loose ? {p, pillow, cloth:b.cloth, ry:Math.atan2(0,1)} : null, gone:false});
   }
@@ -1274,7 +1279,7 @@ function building(b){
   if (look === 'barro'){   // escada de mão no 2º andar até o terraço (3º nível); o cômodo de cima ocupa um canto do terraço
     const hw = w/2, hd = d/2, rw = w*.46, rd = d*.52, lx = -hw+.5, f = bw(b,-hw+1.05,hd-1.4), l = bw(b,lx,hd-1.4), ex = bw(b,-hw+1.9,hd-1.4);
     b.stairs2 = [{x:f.x,z:f.z,y:FH},{x:l.x,z:l.z,y:FH},{x:l.x,z:l.z,y:TERR},{x:ex.x,z:ex.z,y:TERR}];
-    b.terr = b.key === 'home' ? {lx0:-999, lx1:-998, lz0:-999, lz1:-998} : {lx0:-hw+.35, lx1:-hw+.35+rw, lz0:-hd+.35, lz1:-hd+.35+rd};   // casa do jogador: sem o cômodo (retângulo fora do terraço)
+    b.terr = isHk(b.key) ? {lx0:-999, lx1:-998, lz0:-999, lz1:-998} : {lx0:-hw+.35, lx1:-hw+.35+rw, lz0:-hd+.35, lz1:-hd+.35+rd};   // casa do jogador: sem o cômodo (retângulo fora do terraço)
     for (const e of [-.3,.3]){ const q = bw(b,lx,hd-1.4+e); upper.push(cube(.09,2.7,.09,0x5a3b22,q.x,FH+1.35,q.z)); roof.push(cube(.09,.95,.09,0x5a3b22,q.x,TERR+.45,q.z)); }
     for (let a=FH+.4; a<TERR; a+=.42) upper.push(cube(.07,.07,.68,0x6b4a2c,l.x,a,l.z));
     roof.push(cube(.2,.1,1.15,0x3d2a1a,l.x-.2,TERR+.05,l.z), cube(.9,.06,1.15,0x2a1d14,l.x+.1,TERR+.02,l.z));
@@ -1404,13 +1409,36 @@ flats.push(part(new THREE.CircleGeometry(1,28),0xb5a58c,0,.1,-2,7.7,7.7,1,-Math.
 flats.push(part(new THREE.CircleGeometry(1,28),0x9c8d77,0,.11,-2,4.8,4.8,1,-Math.PI/2));
 for (let i=0;i<34;i++){ const a = r2()*6.283, d = 2.6+r2()*5; flats.push(cube(.6+r2()*.3,.03,.6+r2()*.3, r2()<.5?0x9c8d77:0xae9f88, Math.cos(a)*d, .13, -2+Math.sin(a)*d, r2()*3)); }
 // toldos e placas na frente das construções
-for (const b of BUILDINGS){
+function frontOf(b){
   const f = bw(b,0,b.d/2+.9), door = 3.2;
   const front = [];   // toldo e placa somem quando alguém entra (senão tapam a vista de cima)
   for (let i=0;i<4;i++) front.push(cube((door+.8)/4,.1,1.3,i%2?0xe9dfc6:b.cloth,f.x-(door+.8)*.375+i*(door+.8)/4,3.05,f.z-b.s*.25));
   for (const sd of [-1,1]){ const p = bw(b,sd*(door/2+.4),b.d/2+1.7); put(cube(.16,3,.16,0x35241a,p.x,1.5,p.z)); blockRect(p.x,p.z,.3,.3,.05); lamp(p.x,3.25,p.z,3.4,.14); }
   const sg = bw(b,0,b.d/2+.15); front.push(cube(3,.8,.14,b.cloth,sg.x,3.95,sg.z), cube(3.2,.12,.2,0x35241a,sg.x,4.4,sg.z));
   { const fm = mount(front); const g = fuse([b.closed, fm], scene); b.closed.geometry.dispose(); b.closed.geometry = g; scene.remove(fm); fm.geometry.dispose(); }   // toldo e placa viajam junto da malha fechada do prédio (mesma visibilidade): menos 1 desenho por prédio
+}
+for (const b of BUILDINGS) frontOf(b);
+
+/* ================= Casas do jogador =================
+   Reaproveitam a casa da vila: paredes, porta que abre, névoa por fora, 2º andar com escada, camas e móveis soltos. */
+const HOUSES = {
+  casa_bloco:{w:11, d:8, label:'Casa em bloco', wall:0x7b5a48, roofColor:0x3e4448, cloth:0x6d3b2c, beds:2}
+};
+function createHouse(h){
+  const D = HOUSES[h.kind]; if (!D) return null; const key = 'ph_'+h.id;
+  if (bld(key)) return bld(key);
+  const b = {key, label:D.label, x:Math.round(h.x*2)/2, z:Math.round(h.z*2)/2, w:D.w, d:D.d, s:h.s > 0 ? 1 : -1, wall:D.wall, roofColor:D.roofColor, cloth:D.cloth, beds:D.beds, price:0, rent:0, style:'flat', ph:true, hid:h.id};
+  b.x0 = b.x; b.z0 = b.z; LOOKS_OF[key] = 'barro';
+  const lc = LIGHT.count, sink = [];
+  BUILDINGS.push(b); SINK = p => sink.push(p);
+  try { building(b); frontOf(b); } finally { SINK = null; TX = TZ = 0; }
+  LIGHT.count = lc;
+  const inner = [], rest = [];
+  for (const p of sink) (p.y <= FH+.3 && Math.abs(p.x-b.x) < b.w/2-.3 && Math.abs(p.z-b.z) < b.d/2-.3 ? inner : rest).push(p);
+  if (inner.length){ const m = new THREE.Mesh(bake(inner), world); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); b.inner = m; }
+  if (rest.length) staticMesh(bake(rest), true);
+  bulbMesh.geometry.dispose(); bulbMesh.geometry = bake(LIGHT.bulbs); poolMesh.geometry.dispose(); poolMesh.geometry = poolGeo(LIGHT.pools);
+  return b;
 }
 // lampiões ao longo das ruas
 for (const [x,z] of [[-7,-4.6],[7,-4.6],[-20,-4.6],[20,-4.6],[-34,-4.6],[34,-4.6],[-20,.6],[20,.6],[-34,.6],[34,.6],
@@ -3095,7 +3123,7 @@ function order(u, o){ if (u.carry && (!o || (o.type!=='move' && o.type!=='tend')
 /* ---------- Camas e cadeiras ---------- */
 const isNight = () => G.time < .25 || G.time > .8;
 // cura por segundo: cada cama tem a sua qualidade (as pagas, mais caras, curam mais; a da casa é boa; as de graça são simples)
-const bedHeal = k => k.b === 'home' ? 1.2 : .8 + (bld(k.b).rent || 0)*.03;
+const bedHeal = k => isHk(k.b) ? 1.2 : .8 + (bld(k.b).rent || 0)*.03;
 const bedBusy = (k,u) => !!k.gone || (k.civ != null && !!(byId(k.civ) && byId(k.civ).pose === 'sleep')) || !!k.guard || (!!k.staff && isNight()) || !!(k.npc && (k.npc.always || isNight())) || squad().some(o => o !== u && ((o.pose==='sleep' && o.bed===k.id) || (o.order && o.order.type==='sleep' && o.order.bed===k.id)));
 const seatBusy = (k,u) => !!k.gone || !!k.npc || units.some(o => o !== u && !o.dead && ((o.pose==='sit' && o.seat===k.id) || (o.order && o.order.type==='sit' && o.order.seat===k.id)));
 // a diária vale até o meio-dia seguinte
@@ -3619,7 +3647,7 @@ function think(u){
       if (dist(u,g.p) > 3.2){ order(u,{type:'move',x:g.p.x,z:g.p.z}); return; }
       if (u.pause > 0){ u.pause -= .4; return; }
       if ((g.k === 'lunch' || g.k === 'social') && !u.floor && Math.random() < .55){   // procura um lugar para sentar e comer/descansar
-        let best = null, bd = 12; for (const k of SEATS){ if (k.gone || k.npc || k.floor || k.b === 'home' || seatBusy(k,u)) continue; if (g.k === 'lunch' && k.b !== 'bar') continue; const d = Math.hypot(k.x-g.p.x,k.z-g.p.z); if (d < bd){ bd = d; best = k; } }
+        let best = null, bd = 12; for (const k of SEATS){ if (k.gone || k.npc || k.floor || isHk(k.b) || seatBusy(k,u)) continue; if (g.k === 'lunch' && k.b !== 'bar') continue; const d = Math.hypot(k.x-g.p.x,k.z-g.p.z); if (d < bd){ bd = d; best = k; } }
         if (best){ u.civSit = true; u.sitT = rand(18,40); u.act = g.k === 'lunch' ? 'almoçando sentado' : 'descansando sentado';
           if (g.k === 'lunch' && count(u,'pao') && Math.random() < .7){ take(u,'pao',1); pop(u,'comendo','#ffe2a8'); }
           order(u,{type:'sit',seat:best.id}); return; } }
@@ -3891,8 +3919,8 @@ function act(u,dt){
   if (o.type === 'sit'){
     const k = SEATS[o.seat];
     if (seatBusy(k,u)){ if (u.team === 'player') log('Essa cadeira está ocupada.'); return finish(); }
-    const here = k.floor ? (u.floor === k.floor && u.b === 'home') : (!u.floor && (!k.b || insideB(bld(k.b),u)));
-    if (!here || dist(u,k) > 1.35){ walk(u,k.floor ? {x:k.x, z:k.z, floor:k.floor, b:'home'} : k,.6,dt); if (u.stuck) finish(); return; }
+    const here = k.floor ? (u.floor === k.floor && u.b === k.b) : (!u.floor && (!k.b || insideB(bld(k.b),u)));
+    if (!here || dist(u,k) > 1.35){ walk(u,k.floor ? {x:k.x, z:k.z, floor:k.floor, b:k.b} : k,.6,dt); if (u.stuck) finish(); return; }
     u.order = null; u.path = []; u.pose = 'sit'; u.seat = k.id; u.x = k.x; u.z = k.z; u.face = k.face; return;
   }
   if (o.type === 'sleep'){
@@ -3930,8 +3958,8 @@ function act(u,dt){
   if (o.type === 'practice'){   // boneco improvisado: treina Força até o nível limite
     const b = BUILT.find(k => k.id === o.id); if (!b || b.kind !== 'boneco' || b.site) return finish();
     if ((u.atk || 0) >= PRACTICE_CAP && wsOf(u) >= PRACTICE_CAP){ log(u.name+' já aprendeu tudo que esse boneco ensina com '+(ITEMS_W(u))+'.'); return finish(); }
-    const t = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:'home'} : b;
-    const here = b.floor ? (u.floor === b.floor && u.b === 'home') : !u.floor;
+    const t = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:b.hk || 'home'} : b;
+    const here = b.floor ? (u.floor === b.floor && u.b === (b.hk || 'home')) : !u.floor;
     if (!here || dist(u,b) > 1.5){ walk(u,t,1.05,dt); if (u.stuck){ log(u.name+' não consegue chegar ao boneco.', BAD); finish(); } return; }
     u.path = []; u.face = Math.atan2(b.x-u.x, b.z-u.z); u.act = 'treinando';
     if (u.cd <= 0){ u.cd = 1.2*WEAPONS[u.weapon].cd; u.swing = 1; if ((u.atk || 0) < PRACTICE_CAP) gain(u,'atk',.12); if (wsOf(u) < PRACTICE_CAP) gainWs(u,.15); setTimeout(() => { if (!b.mesh) return; SFX.play('hit', b.x, b.z); dummyHit(b,u); }, 110); }   // o golpe da arma acerta o boneco no meio da animação
@@ -3940,8 +3968,8 @@ function act(u,dt){
   if (o.type === 'rest'){   // dormir num saco de dormir (acampamento)
     const b = BUILT.find(k => k.id === o.id); if (!b || !SLEEPERS.includes(b.kind) || b.site) return finish();
     const other = b.user && b.user !== u.id && byId(b.user); if (other && other.pose === 'sleep'){ log('Esse saco de dormir está ocupado.'); return finish(); }
-    const tb = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:'home'} : b;
-    if (b.floor ? (u.floor !== b.floor || u.b !== 'home' || dist(u,b) > .45) : (u.floor || dist(u,b) > .45)){ walk(u,tb,.35,dt); if (u.stuck) finish(); return; }
+    const tb = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:b.hk || 'home'} : b;
+    if (b.floor ? (u.floor !== b.floor || u.b !== (b.hk || 'home') || dist(u,b) > .45) : (u.floor || dist(u,b) > .45)){ walk(u,tb,.35,dt); if (u.stuck) finish(); return; }
     u.order = null; u.path = []; u.pose = 'sleep'; u.bag = b.id; b.user = u.id; u.x = b.x - Math.sin(b.face)*.85; u.z = b.z - Math.cos(b.face)*.85; u.face = b.face + Math.PI;   // pés no fundo, cabeça no travesseiro (o corpo deitado sai dos pés) u.slept = 0; return;
   }
   if (o.type === 'bedto'){
@@ -4509,7 +4537,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,ch:b.ch||0,lv:b.lv||0,crop:b.crop||null,grow:b.grow||0,wat:b.water||0,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0,hp:b.hp != null ? Math.round(b.hp) : undefined})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, pets:units.filter(u => u.team === 'pet' && !u.forSale && !u.dead).map(u => ({kind:u.kind, name:u.name, hp:u.hp, x:+u.x.toFixed(1), z:+u.z.toFixed(1), inv:u.inv, stay:!!u.stay, post:u.post||null, hunger:Math.round(u.hunger)})), squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], houses:PH.map(h => ({id:h.id,x:h.x,z:h.z,s:h.s,kind:h.kind})),built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,ch:b.ch||0,lv:b.lv||0,crop:b.crop||null,grow:b.grow||0,wat:b.water||0,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0,hp:b.hp != null ? Math.round(b.hp) : undefined})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, pets:units.filter(u => u.team === 'pet' && !u.forSale && !u.dead).map(u => ({kind:u.kind, name:u.name, hp:u.hp, x:+u.x.toFixed(1), z:+u.z.toFixed(1), inv:u.inv, stay:!!u.stay, post:u.post||null, hunger:Math.round(u.hunger)})), squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -4609,13 +4637,15 @@ function start(data, slot, draft){
   // o mundo é montado ao abrir a página, a partir da semente: jogo novo sorteia outra, jogo salvo volta à sua
   const dtv = data && ((data.seed || 0) === 0 ? 1 : (data.terv || 1));   // saves antigos não têm versão de relevo: ficam com o relevo de senos
   const dws = data && ((data.seed || 0) === 0 ? 1 : (data.wsz || 1));
-  if (data && ((data.seed || 0) !== WSEED || dtv !== TERV || dws !== WSZ)) return REBOOT(data.seed || 0, {kind:'load', slot}, 'Carregando o mundo…', dtv, dws);
+  const hsig = l => (l || []).map(h => h.id+'@'+h.x+','+h.z).join(';');
+  if (data && ((data.seed || 0) !== WSEED || dtv !== TERV || dws !== WSZ || (PH.length && hsig(PH) !== hsig(data.houses)))) return REBOOT(data.seed || 0, {kind:'load', slot}, 'Carregando o mundo…', dtv, dws);
   if (!data){
     const want = draft && draft.seed != null ? seedNum(draft.seed) : ((BOOT && BOOT.keep) || (WSEED !== 0 && !worldUsed)) ? WSEED : 1 + Math.floor(Math.random()*900000);
     const wtv = want === 0 ? 1 : 2, wws = want === 0 ? 1 : ((draft && draft.wsz) || 1);
     if (worldUsed || want !== WSEED || wtv !== TERV || wws !== WSZ) return REBOOT(want, {kind:'begin', slot, draft}, undefined, wtv, wws);
   }
   worldUsed = true;
+  if (data && Array.isArray(data.houses)) for (const h of data.houses) if (HOUSES[h.kind] && isFinite(h.x) && isFinite(h.z) && !PH.some(q => q.id === h.id)){ const hh = {id:h.id, x:h.x, z:h.z, s:h.s, kind:h.kind}; PH.push(hh); createHouse(hh); }
   units.slice().forEach(removeUnit); selected.clear(); $('log').innerHTML = ''; BP.open = false; cancelBuild(); paintBuildBar(); clearBuilt(); G.furnGone = data && Array.isArray(data.furnGone) ? data.furnGone.slice() : []; spawnOrigFurn(); BEDS.forEach(k => { k.gone = false; if (k.grp) k.grp.visible = true; });
   G.slot = slot || G.slot || 1;
   for (const k in FAC) FAC[k].rep = (k === 'bandidos' || k === 'feras') ? -100 : 0;
@@ -5517,6 +5547,7 @@ const BUILD_DEFS = {
   canteiro:{tab:'farm', name:'Canteiro', t:14, need:{material:5}, drop:{material:4}, desc:'Horta ao ar livre. Abra e ponha 1 semente para plantar: fruto de cacto, raiz de areia, batata, trigo ou semente de algodão. Cresce de dia (mais devagar à noite e na tempestade), guarda a colheita no próprio estoque e replanta sozinho. Algodão rende pano. Só ao ar livre. Esvazie antes de desmontar.'},
   ...Object.fromEntries(Object.keys(FIELD).map(k => { const F = FIELD[k], nm = CROPS[F.crop].name; return [k, {tab:'farm', name:'Plantação de '+nm.toLowerCase()+' '+F.n, t:10+F.mat, need:{material:F.mat}, drop:{material:Math.floor(F.mat*.7)}, desc:'Plantação '+F.n+' de '+nm.toLowerCase()+': replanta sozinha, sem semente, e rende '+F.m+' vezes a colheita de um canteiro. A colheita aparece no estoque dela. Irrigue com barris de um poço a até 10 m ('+F.wm+'× mais água que um canteiro). Só ao ar livre.'}]; })),
   poco:{tab:'farm', name:'Poço', t:22, need:{material:10}, drop:{material:7}, desc:'Tira um barril de água a cada 90 s, sem ninguém trabalhando. Com energia (0,4 kW, rede da vila ou gerador eólico por perto) vira bomba: um barril a cada 30 s. Canteiros a até 10 m pegam os barris sozinhos e crescem mais rápido. Só ao ar livre.'},
+  casa_bloco:{tab:'house', house:true, name:'Casa em bloco', t:60, need:{material:30, placaferro:6}, drop:{material:20, placaferro:3}, desc:'Casa baixa de blocos de chapa enferrujada, como as bases do Kenshi. É igual à casa que se compra na vila: dá para entrar (por dentro ninguém vê de fora), tem porta, 2º andar com escada, terraço, 2 camas e dá para mobiliar. Precisa de chão plano, fora das vilas e cidades. A obra pede ajuda de alguém do grupo.'},
   muro:{tab:'def', name:'Muro de chapa', t:12, need:{material:8}, drop:{material:5}, desc:'Muro de aço escuro de 3 m de altura e 1 m de espessura, com grade no topo, no estilo das muralhas. Bloqueia bandidos e feras. Encaixa sozinho nos vizinhos. Com uma rampa na lateral, o topo vira passarela para o seu grupo. Poucos desenhos: leve para o jogo.'},
   portao:{tab:'def', name:'Portão', t:16, need:{material:8, placaferro:3}, drop:{material:5, placaferro:1}, desc:'Portão de aço de 3 m com grade levadiça, no mesmo alinhamento do muro. Abre sozinho para o seu grupo, seus animais, guardas e moradores, e fica fechado para bandidos e feras. O topo também é passarela.'},
   torreta:{tab:'def', name:'Torreta manual', t:20, need:{material:8, placaferro:4}, drop:{material:5, placaferro:2}, desc:'Besta pesada sobre uma base de aço. Funciona só com alguém guarnecendo: toque nela com alguém selecionado. Atira em bandidos e feras a até 26 m.'},
@@ -5552,8 +5583,8 @@ const BUILD_DEFS = {
 };
 const SLEEPERS = ['saco','cama','colchao'];
 const BHIT = {...Object.fromEntries(Object.keys(FIELD).map(k => [k,[.4,Math.max(1.5,FIELD[k].w/2.2),.05]])), armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,3.0,.05], portao:[1.6,3.0,.05], rampa:[2.0,1.8,.05], torre:[4.2,1.8,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
-const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['farm','Fazenda'],['train','Treino'],['def','Defesa']];
-const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro',...Object.keys(FIELD),'poco','muro','portao','torreta','rampa','torre'];
+const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['farm','Fazenda'],['train','Treino'],['def','Defesa'],['house','Casas']];
+const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro',...Object.keys(FIELD),'poco','muro','portao','torreta','rampa','torre','casa_bloco'];
 const LAMPS = {lampteto:2.55, lamppar:1.8};   // lâmpadas elétricas: altura em que ficam
 const GEN_KW = {geop:3, geog:9}, GEN_R = 28, LAMP_KW = .05;   // geradores eólicos montados pelo jogador: kW e raio da rede local
 function wallSnap(h,x,z){   // parede da casa mais próxima do ponto: devolve a posição colada nela e a direção para dentro
@@ -5581,6 +5612,7 @@ const needOk = k => Object.entries(BUILD_DEFS[k].need).every(([id,n]) => have(id
 const needTake = k => { for (const [id,n] of Object.entries(BUILD_DEFS[k].need)){ let l = n; for (const o of squad()){ l -= take(o,id,l); if (l <= 0) break; } } };
 const BOOKC2 = null;
 const BUILD_SVG = {
+  casa_bloco:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="18" width="36" height="22" fill="#7b5a48"/><rect x="4" y="14" width="40" height="6" fill="#3e4448"/><rect x="20" y="26" width="8" height="14" fill="#2a1d14"/><rect x="10" y="24" width="6" height="5" fill="#c9a45a"/><rect x="32" y="24" width="6" height="5" fill="#c9a45a"/></svg>',
   ...Object.fromEntries(Object.keys(FIELD).map(k => { const F = FIELD[k], c = '#'+CROPS[F.crop].col.toString(16).padStart(6,'0'), n = F.sz === 'p' ? 3 : F.sz === 'm' ? 5 : 7; let st = ''; for (let i = 0; i < n; i++){ const x = 8+i*(32/(n-1)); st += `<path d="M${x} 30V${i%2?16:12}" stroke="${c}" stroke-width="3"/>`; } return [k, '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 36l5-9h32l5 9z" fill="#6a4326"/><rect x="3" y="36" width="42" height="5" fill="#4a2e19"/>'+st+'</svg>']; })),
   estante:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" fill="#6a4a2c"/><path d="M8 18h32M8 30h32" stroke="#35241a" stroke-width="3"/><path d="M12 8v8M17 9v7M22 8v8M27 10v6M12 20v8M18 21v7M24 20v8M13 32v8M19 33v7M26 32v8" stroke="#d9c79a" stroke-width="3"/></svg>',
   fornalha:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 40V20l14-10 14 10v20z" fill="#7a6a5a"/><rect x="17" y="26" width="14" height="14" rx="7" fill="#2c2f33"/><path d="M20 38c0-6 4-6 4-11 4 3 5 7 4 11z" fill="#ff8a24"/><rect x="32" y="6" width="5" height="12" fill="#5a6168"/></svg>',
@@ -5755,6 +5787,8 @@ function buildMesh(kind){
     box(1.4,.3,2.4,0x35241a,0,.15,0); box(1.3,.3,2.3,0xd9ceb4,0,.45,0); box(.9,.16,.5,0xffffff,0,.68,.8); box(1.3,.12,2.3,0x3d6f8a,0,.62,-.1);
     box(1.4,.7,.14,0x4a301f,0,.65,-1.2); box(.34,.2,.14,0x6d6d70,.4,1.1,-1.2);
     const bl = new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.06), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(.4,1.1,-1.12); g.add(bl); g.userData.bulb = bl;
+  } else if (HOUSES[kind]){
+    const D = HOUSES[kind]; box(D.w,3.1,D.d,D.wall,0,1.55,0); box(D.w+.3,.5,D.d+.3,D.roofColor,0,3.35,0); box(3.2,2.5,.3,0x2a1d14,0,1.25,D.d/2+.05);
   } else if (kind === 'cama'){
     const hb = bld('home');   // a mesma cama da vila e da casa
     box(1.3,.36,2.3,0x4a301f,0,.18,0); box(1.12,.18,2.12,hb ? hb.cloth : 0x3d6f8a,0,.45,0); box(.8,.14,.45,0xe9e1cc,0,.6,.75);
@@ -5857,7 +5891,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'colchao' ? (b.net && eqRun1(b) > .3 ? 2.0 : 1.6) : b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], ...Object.fromEntries(Object.keys(FIELD).map(k => [k,[FIELD[k].w,FIELD[k].d]])), tear:[1.8,1.2], moinho:[1.6,1.6], poco:[1.9,1.9], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torre:[2.4,2.4], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], ...Object.fromEntries(Object.keys(FIELD).map(k => [k,[FIELD[k].w,FIELD[k].d]])), tear:[1.8,1.2], moinho:[1.6,1.6], casa_bloco:[11,8], poco:[1.9,1.9], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torre:[2.4,2.4], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -5872,18 +5906,31 @@ function hitsSolid(x,z,w,d){   // a pegada do objeto contra os sólidos de verda
   return false;
 }
 const gapOf = (a,b) => a === 'cadeira' || b === 'cadeira' ? (a === 'mesa' || b === 'mesa' ? 1.0 : .9) : 1.7;   // cadeira pode ficar junto da mesa
+function whyHouse(x,z,kind,face){
+  const D = HOUSES[kind], w = D.w, d = D.d;
+  if (Math.abs(x) > H-8 || Math.abs(z) > H-8) return 'Fora do mapa.';
+  if ((Math.abs(x) < WR+w/2+3 && Math.abs(z) < WR+d/2+3) || (CITY && Math.abs(x-CITY.x) < CITY.R+w/2+3 && Math.abs(z-CITY.z) < CITY.R+d/2+3)) return 'Só fora das vilas e cidades.';
+  for (const [a,c] of [[0,0],[-1,-1],[1,-1],[-1,1],[1,1]]) if (Math.abs(hAt(x+a*w/2,z+c*d/2)) > .3) return 'Chão irregular: a casa precisa de terreno plano (perto da vila, de cidades e de acampamentos o chão é plano).';
+  if (hitsSolid(x,z,w+.6,d+.6)) return 'Tem algo no caminho.';
+  if (ores.some(o => Math.abs(o.x-x) < w/2+3 && Math.abs(o.z-z) < d/2+3)) return 'Perto demais de um veio.';
+  if (CAMPS.some(c => Math.hypot(c.x-x,c.z-z) < 14+w/2)) return 'Perigoso: tem um acampamento inimigo aqui.';
+  if (BUILDINGS.some(h => !h.city && Math.abs(h.x-x) < (h.w+w)/2+2 && Math.abs(h.z-z) < (h.d+d)/2+4)) return 'Perto demais de outra casa.';
+  if (BUILT.some(b => !b.floor && Math.abs(b.x-x) < (footOf(b.kind,b.face)[0]+w)/2+.3 && Math.abs(b.z-z) < (footOf(b.kind,b.face)[1]+d)/2+.3)) return 'Perto demais de outra construção.';
+  return '';
+}
 function whyNot(x,z,floor,kind,face){
+  if (BUILD_DEFS[kind] && BUILD_DEFS[kind].house) return floor ? 'Só no chão.' : whyHouse(x,z,kind,face);
   if (LAMPS[kind]){
     if (floor === 2) return 'Só dentro da casa.';
-    const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
+    const home = homeAt(x,z); if (!home) return 'Só dentro da sua casa.';
     if (kind === 'lamppar'){ const w = wallSnap(home,x,z); if (w.d > 1.6) return 'Encoste na parede.'; const dr = bw(home,0,home.d/2); if (!floor && Math.hypot(dr.x-x,dr.z-z) < 2.4) return 'Perto demais da porta.'; if (floor && home.stairs.some(q => Math.hypot(q.x-x,q.z-z) < 1.4)) return 'Perto demais da escada.'; }
     return BUILT.some(b => b.kind === kind && (b.floor?1:0) === (floor?1:0) && Math.hypot(b.x-x,b.z-z) < (kind === 'lamppar' ? .8 : 1.2)) ? 'Já tem uma lâmpada ali.' : '';
   }
-  if (GEN_KW[kind]){ const home = bld('home'); if (floor || (home && insideB(home,{x,z}))) return 'Só no chão, ao ar livre.'; }
+  if (GEN_KW[kind]){ const home = homeAny(x,z); if (floor || home) return 'Só no chão, ao ar livre.'; }
   if (kind === 'lamparina'){ const bs = lampBase(x,z,floor); if (bs) return BUILT.some(b => b.kind === 'lamparina' && Math.hypot(b.x-x,b.z-z) < .45 && Math.abs((b.lift||0)-SURF[bs.kind]) < .05) ? 'Já tem uma lamparina ali.' : ''; }
   const [fw,fd] = footOf(kind,face), near = (b,pad=0) => { if (kind === 'tapete' || b.kind === 'tapete' || (kind === 'tenda') !== (b.kind === 'tenda') || LAMPS[b.kind]) return false; const [bw_,bd] = footOf(b.kind,b.face); return Math.abs(b.x-x) < (fw+bw_)/2-.03+pad && Math.abs(b.z-z) < (fd+bd)/2-.03+pad; };
   if (floor === 2){
-    const home = bld('home'); if (!G.owned || !home || !home.stairs2 || !insideB(home,{x,z})) return 'Só no terraço da sua casa.';
+    const home = homeAt(x,z); if (!home || !home.stairs2) return 'Só no terraço da sua casa.';
     if (GROUND_ONLY.includes(kind)) return 'Só no chão, fora do terraço.';
     if (BUILT.some(b => b.floor === 2 && near(b))) return 'Perto demais de outra construção.';
     const R = terrRect(home);
@@ -5893,16 +5940,16 @@ function whyNot(x,z,floor,kind,face){
     return '';
   }
   if (floor){
-    const home = bld('home'); if (!G.owned || !home || !insideB(home,{x,z})) return 'Só dentro da sua casa.';
+    const home = homeAt(x,z); if (!home) return 'Só dentro da sua casa.';
     if (GROUND_ONLY.includes(kind)) return 'Só no térreo.';
     if (home.stairs2 && Math.hypot(home.stairs2[0].x-x,home.stairs2[0].z-z) < fw/2+1.0) return 'Perto demais da escada do terraço.';
     if (BUILT.some(b => b.floor === 1 && near(b))) return 'Perto demais de outra construção.';
     if (Math.abs(x-home.x) > home.w/2-.25-fw/2 || Math.abs(z-home.z) > home.d/2-.25-fd/2) return 'Perto demais da parede.';
     if (home.stairs.some(q => Math.abs(q.x-x) < fw/2+.9 && Math.abs(q.z-z) < fd/2+.9)) return 'Perto demais da escada.';
-    if (BEDS.some(k => k.b === 'home' && !k.gone && Math.abs(k.x-x) < fw/2+.65 && Math.abs(k.z-z) < fd/2+1.15)) return 'Tem uma cama ali.';
+    if (BEDS.some(k => k.b === home.key && !k.gone && Math.abs(k.x-x) < fw/2+.65 && Math.abs(k.z-z) < fd/2+1.15)) return 'Tem uma cama ali.';
     return '';
   }
-  const home = bld('home'), inHome = G.owned && home && insideB(home,{x,z});
+  const home = homeAt(x,z), inHome = !!home;
   const inVillage = Math.abs(x) < WR+3 && Math.abs(z) < WR+3, inCity = !!CITY && Math.abs(x-CITY.x) < CITY.R+3 && Math.abs(z-CITY.z) < CITY.R+3;
   if ((inVillage || inCity) && !inHome) return 'Só fora das vilas e cidades, ou dentro da sua casa.';
   if (Math.abs(x) > H-3 || Math.abs(z) > H-3) return 'Fora do mapa.';
@@ -5927,8 +5974,8 @@ const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], 
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
   if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
-  if (b.kind === 'cadeira'){ const home = bld('home'), inH = !!home && insideB(home,{x:b.x,z:b.z});
-    b.seat = {id:SEATS.length, b:inH ? 'home' : null, x:b.x, z:b.z, face:b.face, npc:null, built:b.id, floor:b.floor, gone:false}; SEATS.push(b.seat); }
+  if (b.kind === 'cadeira'){ const home = homeAny(b.x,b.z), inH = !!home;
+    b.seat = {id:SEATS.length, b:inH ? home.key : null, x:b.x, z:b.z, face:b.face, npc:null, built:b.id, floor:b.floor, gone:false}; SEATS.push(b.seat); }
 }
 function deactivate(b){
   if (b.blk){ unblockTracked(b.blk); b.blk = null; }
@@ -5939,6 +5986,10 @@ function siteLook(b){   // obra em andamento: translúcida, sem chama
   if (b.mesh.userData.flame) b.mesh.userData.flame.visible = false; if (b.mesh.userData.glow) b.mesh.userData.glow.visible = false; b.flame = b.glow = null;
 }
 function finishSite(b){
+  if (BUILD_DEFS[b.kind].house){   // a obra vira uma casa de verdade
+    const id = PH.reduce((m,h) => Math.max(m,h.id), 0)+1, h = {id, x:b.x, z:b.z, s:Math.cos(b.face) >= 0 ? 1 : -1, kind:b.kind};
+    PH.push(h); removeBuilt(b); createHouse(h); return;
+  }
   scene.remove(b.mesh); b.mesh = buildMesh(b.kind); b.mesh.position.set(b.x,FY(b.floor)+hAt(b.x,b.z),b.z); b.mesh.rotation.y = b.face; scene.add(b.mesh);
   b.site = false; b.prog = 0; b.flame = b.mesh.userData.flame; b.glow = b.mesh.userData.glow; b.rot = b.mesh.userData.rot; b.bulb = b.mesh.userData.bulb; activate(b); if (WALLK[b.kind]) rebuildWalks();
 }
@@ -5980,6 +6031,7 @@ function addBuilt(kind,x,z,face,id,site,prog,floor,orig,lift){
   const mesh = buildMesh(kind); mesh.position.set(x,FY(floor)+hAt(x,z)+(lift||0),z); mesh.rotation.y = face; scene.add(mesh);
   const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:FLR(floor), orig:orig||null, lift:lift||0, rot:mesh.userData.rot, bulb:mesh.userData.bulb, net:0};
   if (BHP[kind]) b.hp = BHP[kind];
+  if (b.floor){ const hm = homeAny(x,z); b.hk = hm ? hm.key : 'home'; }
   if (kind === 'estante'){ b.inv = {}; b.cap = 24; } else if (kind === 'fornalha'){ b.inv = {}; b.anv = {}; b.cap = 40; } else if (STORE[kind]){ b.inv = {}; b.cap = STORE[kind].cap; }
   if (b.site) siteLook(b); else activate(b); nextBuildId = Math.max(nextBuildId, b.id+1); BUILT.push(b); if (WALLK[kind]) rebuildWalks(); return b;
 }
@@ -5997,9 +6049,10 @@ function spawnOrigFurn(){   // a mesa, as cadeiras e o balcão que já vêm na c
 function clearBuilt(){ BUILT.slice().forEach(removeBuilt); nextBuildId = 1; }
 const buildBar = document.createElement('div'); buildBar.id = 'buildbar'; buildBar.className = 'panel'; buildBar.hidden = true; $('app').appendChild(buildBar);
 function buildGround(sx,sy){   // 2º andar da casa só quando ele está à mostra
-  const home = bld('home');
-  if (G.owned && home && home.level === 1){ const g = groundAt(sx,sy,FH); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:1}; }
-  if (G.owned && home && home.level === 2 && home.stairs2 && SQ.some(u => u.floor === 2 && u.b === 'home')){ const g = groundAt(sx,sy,TERR); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:2}; }
+  for (const home of homesAll()){
+    if (home.level === 1){ const g = groundAt(sx,sy,FH); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:1}; }
+    if (home.level === 2 && home.stairs2 && SQ.some(u => u.floor === 2 && u.b === home.key)){ const g = groundAt(sx,sy,TERR); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:2}; }
+  }
   const g = groundAt(sx,sy); return g && {x:g.x, z:g.z, floor:0};
 }
 const BP = {open:false, tab:'camp', hover:null, min:false};
@@ -6023,7 +6076,7 @@ function ghostPaint(){
   BUILD.ghost.traverse(o => { if (o.isMesh) o.material = m; });
 }
 function moveGhost(x,z,floor){
-  if (!BUILD) return; if (floor !== undefined) BUILD.floor = FLR(floor); if (BUILD.kind === 'lamppar'){ const hm = bld('home'); if (G.owned && hm && insideB(hm,{x,z})){ const w = wallSnap(hm,x,z); if (w.d <= 1.6){ x = w.x; z = w.z; BUILD.face = w.face; } } }
+  if (!BUILD) return; if (floor !== undefined) BUILD.floor = FLR(floor); if (BUILD.kind === 'lamppar'){ const hm = homeAt(x,z); if (hm){ const w = wallSnap(hm,x,z); if (w.d <= 1.6){ x = w.x; z = w.z; BUILD.face = w.face; } } }
   if (['muro','portao','rampa'].includes(BUILD.kind) && !BUILD.floor){ const sn = snapWall(BUILD.kind,x,z,BUILD.face); if (sn){ x = sn.x; z = sn.z; } }
   BUILD.x = x; BUILD.z = z; const lb = BUILD.kind === 'lamparina' ? lampBase(x,z,BUILD.floor) : null; BUILD.lift = LAMPS[BUILD.kind] || (lb ? SURF[lb.kind] : 0); BUILD.ghost.position.set(x,FY(BUILD.floor)+hAt(x,z)+.02+BUILD.lift,z); BUILD.ghost.rotation.y = BUILD.face;
   const w = whyNot(x,z,BUILD.floor,BUILD.kind,BUILD.face); if (w !== BUILD.why || !BUILD.painted){ BUILD.why = w; BUILD.painted = 1; ghostPaint(); }
@@ -6032,7 +6085,7 @@ function moveGhost(x,z,floor){
 function startBuild(kind){
   cancelBuild();
   BUILD = {kind, ghost:buildMesh(kind), x:cam.tx, z:cam.tz, face:0, why:'', painted:0, floor:0}; scene.add(BUILD.ghost);
-  const u = chosen()[0]; if (u){ const a = u.face || 0; BUILD.x = u.x + Math.sin(a)*3; BUILD.z = u.z + Math.cos(a)*3; if (u.floor >= 1 && u.b === 'home' && !GROUND_ONLY.includes(kind)){ BUILD.x = u.x; BUILD.z = u.z; BUILD.floor = u.floor; } }
+  const u = chosen()[0]; if (u){ const a = u.face || 0; BUILD.x = u.x + Math.sin(a)*3; BUILD.z = u.z + Math.cos(a)*3; if (u.floor >= 1 && isHk(u.b) && !GROUND_ONLY.includes(kind)){ BUILD.x = u.x; BUILD.z = u.z; BUILD.floor = u.floor; } }
   moveGhost(BUILD.x, BUILD.z, BUILD.floor);
 }
 function cancelBuild(){ if (!BUILD) return; scene.remove(BUILD.ghost); BUILD = null; BP.hover = null; paintBuildBar(); }
@@ -6052,10 +6105,10 @@ buildBar.addEventListener('click', e => { const b = e.target.closest('button[dat
   if (!BUILD) return;
   if (a === 'ok') confirmBuild(); else if (a === 'no') cancelBuild(); else if (a === 'rot') rotateBuild(); });
 buildBar.addEventListener('pointerover', e => { const t = e.target.closest('.tile'); if (t && e.pointerType === 'mouse' && !BUILD){ BP.hover = t.dataset.b.slice(5); const f = buildBar.querySelector('.bf small'); if (f) f.textContent = BUILD_DEFS[BP.hover].desc; } });
-function rotateBuild(){ if (BUILD && BUILD.kind !== 'fogueira' && BUILD.kind !== 'lamppar'){ BUILD.face += Math.PI/2; moveGhost(BUILD.x, BUILD.z, BUILD.floor); } }
+function rotateBuild(){ if (BUILD && BUILD.kind !== 'fogueira' && BUILD.kind !== 'lamppar'){ BUILD.face += BUILD_DEFS[BUILD.kind].house ? Math.PI : Math.PI/2; moveGhost(BUILD.x, BUILD.z, BUILD.floor); } }
 function buildAnim(now){
-  const t = now/1000, hl = bld('home').level;
-  for (const b of BUILT) if (b.floor) b.mesh.visible = b.floor === 2 ? hl === 2 : hl === 1;
+  const t = now/1000;
+  for (const b of BUILT) if (b.floor){ const hm = bld(b.hk || 'home'), hl = hm ? hm.level : 0; b.mesh.visible = b.floor === 2 ? hl === 2 : hl === 1; }
   for (const b of BUILT) if (b.kind === 'fornalha' && b.flame) b.flame.visible = eqWorking(b) && b.att > 0 && eqRun(b) > .05;
   for (const b of BUILT) if (b.kind === 'fogao' && b.flame) b.flame.visible = eqWorking(b) && b.att > 0 && eqRun(b) > .05;
   const night = LIGHT.want > .3;
@@ -6149,12 +6202,12 @@ function workOrder(u,o,dt,finish){
   if (B && !b || !B && (!k || !G.owned)) return finish();
   let t, base;
   if (B && b.orig && !G.owned){ log('Compre a casa antes de mexer nos móveis dela.', BAD); return finish(); }
-  if (B){ t = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:'home'} : {x:b.x, z:b.z}; base = BUILD_DEFS[b.kind].t * (o.w === 'site' ? 1 : .6); if (o.w === 'unbuild' && b.user && byId(b.user) && byId(b.user).pose === 'sleep'){ log('Alguém está dormindo ali.', BAD); return finish(); } }
+  if (B){ t = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:b.hk || 'home'} : {x:b.x, z:b.z}; base = BUILD_DEFS[b.kind].t * (o.w === 'site' ? 1 : .6); if (o.w === 'unbuild' && b.user && byId(b.user) && byId(b.user).pose === 'sleep'){ log('Alguém está dormindo ali.', BAD); return finish(); } }
   else { t = {x:k.sx, z:k.sz, floor:1, b:k.b}; base = o.w === 'rebed' ? 14 : 9;
     if (o.w === 'dismantle' && bedBusy(k,u)){ log('Essa cama está em uso.', BAD); return finish(); }
     if (o.w === 'rebed' && !k.gone) return finish(); if (o.w === 'dismantle' && k.gone) return finish(); }
   if (B && !b.floor && !u.floor){ if (!o.spot){ const l = workSpots(u,b); o.spot = l[Math.min(o.skip||0, l.length-1)] || null; } if (o.spot) t = o.spot; }
-  const near = B ? (b.floor ? (u.floor === b.floor && u.b === 'home' && rectDist(u,b) < 1.4) : (!u.floor && rectDist(u,b) < 1.2)) : (u.floor === 1 && u.b === k.b && dist(u,t) < .4);
+  const near = B ? (b.floor ? (u.floor === b.floor && u.b === (b.hk || 'home') && rectDist(u,b) < 1.4) : (!u.floor && rectDist(u,b) < 1.2)) : (u.floor === 1 && u.b === k.b && dist(u,t) < .4);
   if (!near){ walk(u,t,B ? (o.spot ? .4 : b.floor ? Math.max(...footOf(b.kind,b.face))/2+.7 : 1.2) : .3,dt);
     if (u.stuck){ if (B && o.spot && (o.skip||0) < 5){ o.skip = (o.skip||0)+1; o.spot = null; u.stuck = false; return; } log(u.name+' não consegue chegar lá.', BAD); finish(); } return; }
   u.path = []; u.face = Math.atan2((B ? b.x : k.x)-u.x, (B ? b.z : k.z)-u.z);
@@ -6394,7 +6447,7 @@ function under(sx,sy,touch){
   for (const S of SHOPS) if (S.shut) test({x:S.b.x, z:S.b.z + S.b.s*S.b.d/2, key:S.key},'door',1.3,2,-.05);   // porta trancada: segurar abre o menu de arrombar
   MACH.forEach(m => { if (!m.b || bld(m.b).level === 0) test(m,'machine',m.ty,m.T.tl,.3); });
   for (const w of WALKS) if (w.stairs.length){ test(w.stairs[1],'stairs',1,1.2,.2); test(w.stairs[2],'stairs',FH+.4,1.2,.2); }
-  { const hl = bld('home').level; const home = bld('home'); BUILT.forEach(b => { if (b.floor === 2 ? hl !== 2 : b.floor ? hl !== 1 : (hl === 1 && insideB(home,b))) return;   // andar de cima à mostra: o térreo da casa não é tocável
+  { BUILT.forEach(b => { const hm = b.floor ? bld(b.hk || 'home') : homeAny(b.x,b.z), hl = hm ? hm.level : 0; if (b.floor === 2 ? hl !== 2 : b.floor ? hl !== 1 : (hl === 1 && hm)) return;   // andar de cima à mostra: o térreo da casa não é tocável
     const hb = BHIT[b.kind] || BHIT.saco; test(b,'camp',FY(b.floor)+hb[0],hb[1],hb[2]); }); }
   ores.forEach(o => test(o,'ore',1.2,2.2,.2));
   crates.forEach(o => { if (o.mesh.visible) test(o,'crate',.6,1.3,.2); });
@@ -6572,7 +6625,7 @@ function holdFire(){
   if (!drag || drag.moved || ptr.size !== 1 || drag.button !== 0 || BUILD) return;
   const hit = under(drag.x,drag.y,drag.touch), t = hit && hit.type==='unit' && hit.obj;
   if (hit && hit.type === 'camp'){ drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} return openCampMenu(hit.obj,drag.x,drag.y); }
-  if (hit && hit.type === 'bed' && G.owned && hit.obj.b === 'home'){ drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} return openBedMenu(hit.obj,drag.x,drag.y); }
+  if (hit && hit.type === 'bed' && isHk(hit.obj.b) && (G.owned || hit.obj.b !== 'home')){ drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} return openBedMenu(hit.obj,drag.x,drag.y); }
   if (hit && (hit.type === 'door' || hit.type === 'cell')){
     drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
     return openDoorMenu(hit,drag.x,drag.y);
@@ -7105,7 +7158,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V224';
+const GAME_V = 'V225';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];

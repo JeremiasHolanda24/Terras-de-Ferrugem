@@ -181,3 +181,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V222: tela de carregamento com barra e frases enquanto o jogo abre (some sozinha ao ficar pronto)
 - V223: câmera alta: personagens distantes viram instâncias de um boneco simples (1 desenho para todos); 97→84 desenhos no teste
 - V224: ataques à base (saqueadores à noite, a partir do dia 3, com 4+ construções fora da vila e o grupo por perto, derrubam muros, portões, rampas, torretas e torres); peças de defesa com integridade e 'Consertar' (1 material por segundo, +35); Torre de vigia (4,5 m, atirador protegido dentro, 36 m); torreta recolocada na aba Defesa
+- V225: aba Casas: casa em bloco que o jogador constrói (obra no chão plano fora das vilas). Usa a mesma montagem da casa da vila: porta, névoa por fora, 2º andar com escada, terraço, 2 camas e móveis soltos. Casas salvas no save.
