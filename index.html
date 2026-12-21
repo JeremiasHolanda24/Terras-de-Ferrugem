@@ -1006,6 +1006,8 @@ const isHk = k => k === 'home' || (typeof k === 'string' && k.startsWith('ph_'))
 const homeAny = (x,z) => BUILDINGS.find(b => isHk(b.key) && insideB(b,{x,z}));
 const homeAt = (x,z) => { const h = homeAny(x,z); return h && (h.ph || G.owned) ? h : null; };
 const homesAll = () => BUILDINGS.filter(b => isHk(b.key) && (b.ph || G.owned));
+const PHB = [];   // os prédios das casas do jogador (com a altura do piso, hy)
+const yb = (x,z,floor) => { for (const h of PHB) if (insideB(h,{x,z})) return h.hy + FY(floor); return FY(floor) + hAt(x,z); };   // altura do piso num ponto: dentro de uma casa do jogador, o piso dela
 const PH = [];   // casas construídas pelo jogador: {id,x,z,s,kind}
 const insideB = (b,p) => Math.abs(p.x-b.x) < b.w/2 && Math.abs(p.z-b.z) < b.d/2;
 const buildingAt = p => { if (p._bx === p.x && p._bz === p.z) return p._bb; const r = BUILDINGS.find(b => insideB(b,p)); p._bx = p.x; p._bz = p.z; p._bb = r; return r; };
@@ -1421,6 +1423,10 @@ for (const b of BUILDINGS) frontOf(b);
 
 /* ================= Casas do jogador =================
    Reaproveitam a casa da vila: paredes, porta que abre, névoa por fora, 2º andar com escada, camas e móveis soltos. */
+function houseBase(x,z,w,d){   // altura do piso: o ponto mais alto do chão sob a casa
+  let m = 0; for (let i=0;i<=4;i++) for (let j=0;j<=4;j++) m = Math.max(m, hAt(x+(i/4-.5)*(w+.6), z+(j/4-.5)*(d+.6)));
+  return Math.round(m*20)/20;
+}
 const HOUSES = {
   casa_bloco:{w:11, d:8, label:'Casa em bloco', wall:0x7b5a48, roofColor:0x3e4448, cloth:0x6d3b2c, beds:2},
   casa_cupula:{w:11, d:9, label:'Casa de cúpula', wall:0xa8896a, roofColor:0x9a5a3c, cloth:0x4d7d78, beds:2, style:'dome', look:'torre'},
@@ -1432,14 +1438,23 @@ function createHouse(h){
   if (bld(key)) return bld(key);
   const b = {key, label:D.label, x:Math.round(h.x*2)/2, z:Math.round(h.z*2)/2, w:D.w, d:D.d, s:h.s > 0 ? 1 : -1, wall:D.wall, roofColor:D.roofColor, cloth:D.cloth, beds:D.beds, price:0, rent:0, style:D.style || 'flat', ph:true, hid:h.id};
   b.x0 = b.x; b.z0 = b.z; LOOKS_OF[key] = D.look || 'barro';
-  const lc = LIGHT.count, sink = [];
+  const lc = LIGHT.count, sink = [], lb = LIGHT.bulbs.length, lp = LIGHT.pools.length, hy = houseBase(b.x,b.z,b.w,b.d); b.hy = hy;
   BUILDINGS.push(b); SINK = p => sink.push(p);
   try { building(b); frontOf(b); } finally { SINK = null; TX = TZ = 0; }
   LIGHT.count = lc;
   const inner = [], rest = [];
   for (const p of sink) (p.y <= FH+.3 && Math.abs(p.x-b.x) < b.w/2-.3 && Math.abs(p.z-b.z) < b.d/2-.3 ? inner : rest).push(p);
   if (inner.length){ const m = new THREE.Mesh(bake(inner), world); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); b.inner = m; }
-  if (rest.length) staticMesh(bake(rest), true);
+  if (hy > .05) rest.push(cube(b.w+.5,14,b.d+.5,0x5a5048,b.x,-7,b.z));   // fundação de chapa: preenche o vão até o chão
+  let sm = null; if (rest.length){ sm = new THREE.Mesh(bake(rest), world); sm.castShadow = sm.receiveShadow = true; sm.matrixAutoUpdate = false; scene.add(sm); }
+  if (hy > .001){   // tudo foi montado com o piso em y = 0: sobe o conjunto até a altura do piso
+    for (const m of [b.top,b.upper,b.roof,b.closed,b.inner,sm]) if (m){ m.position.y = hy; m.updateMatrix(); }
+    b.fog.position.y += hy; b.fog.updateMatrixWorld(true);
+    for (const a of b.door.base.position ? [b.door.base.position] : []) for (let i=1;i<a.length;i+=3) a[i] += hy;
+    for (const q of b.stairs) q.y += hy; if (b.stairs2) for (const q of b.stairs2) q.y += hy;
+    for (let i=lb;i<LIGHT.bulbs.length;i++) LIGHT.bulbs[i].y += hy; for (let i=lp;i<LIGHT.pools.length;i++) LIGHT.pools[i].y += hy;
+  }
+  PHB.push(b);
   bulbMesh.geometry.dispose(); bulbMesh.geometry = bake(LIGHT.bulbs); poolMesh.geometry.dispose(); poolMesh.geometry = poolGeo(LIGHT.pools);
   return b;
 }
@@ -3160,7 +3175,7 @@ function paceTick(){
   let m = 1e9; for (const u of units) if (u.team === 'player' && runs(u) && standing(u)) m = Math.min(m, baseSpeed(u)*runMul(u));
   G.pace = m < 1e9 ? m : 0;
 }
-const unitY = u => { const c = u.carriedBy && byId(u.carriedBy); return c ? unitY(c) + .85 : u.climb || u.fly ? u.cy : FY(u.floor) + hAt(u.x,u.z); };
+const unitY = u => { const c = u.carriedBy && byId(u.carriedBy); return c ? unitY(c) + .85 : u.climb || u.fly ? u.cy : yb(u.x,u.z,u.floor); };
 // andar de cima é uma sala aberta: vai em linha reta
 function glide(u,t,dt){
   const d = dist(u,t), step = speedOf(u)*dt; u.moving = true; u.run = runs(u);
@@ -5922,7 +5937,9 @@ function whyHouse(x,z,kind,face){
   const D = HOUSES[kind], w = D.w, d = D.d;
   if (Math.abs(x) > H-8 || Math.abs(z) > H-8) return 'Fora do mapa.';
   if ((Math.abs(x) < WR+w/2+8 && Math.abs(z) < WR+d/2+8) || (CITY && Math.abs(x-CITY.x) < CITY.R+w/2+3 && Math.abs(z-CITY.z) < CITY.R+d/2+3)) return 'Só fora das vilas e cidades.';
-  for (const [a,c] of [[0,0],[-1,-1],[1,-1],[-1,1],[1,1]]) if (Math.abs(hAt(x+a*w/2,z+c*d/2)) > .3) return 'Chão irregular: a casa precisa de terreno plano (perto da vila, de cidades e de acampamentos o chão é plano).';
+  { let lo = 1e9, hi = -1e9; for (let i=0;i<=4;i++) for (let j=0;j<=4;j++){ const h = hAt(x+(i/4-.5)*w, z+(j/4-.5)*d); lo = Math.min(lo,h); hi = Math.max(hi,h); }
+    if (hi-lo > 3.5) return 'Chão inclinado demais para uma fundação.';
+    const s = Math.cos(face) >= 0 ? 1 : -1, hd = hAt(x, z+s*(d/2+1.2)); if (houseBase(x,z,w,d)-hd > 1.1) return 'A porta ficaria numa descida alta: gire a casa.'; }
   if (hitsSolid(x,z,w+.6,d+.6)) return 'Tem algo no caminho.';
   if (ores.some(o => Math.abs(o.x-x) < w/2+3 && Math.abs(o.z-z) < d/2+3)) return 'Perto demais de um veio.';
   if (CAMPS.some(c => Math.hypot(c.x-x,c.z-z) < 14+w/2)) return 'Perigoso: tem um acampamento inimigo aqui.';
@@ -6002,7 +6019,7 @@ function finishSite(b){
     const id = PH.reduce((m,h) => Math.max(m,h.id), 0)+1, h = {id, x:b.x, z:b.z, s:Math.cos(b.face) >= 0 ? 1 : -1, kind:b.kind};
     PH.push(h); removeBuilt(b); createHouse(h); return;
   }
-  scene.remove(b.mesh); b.mesh = buildMesh(b.kind); b.mesh.position.set(b.x,FY(b.floor)+hAt(b.x,b.z),b.z); b.mesh.rotation.y = b.face; scene.add(b.mesh);
+  scene.remove(b.mesh); b.mesh = buildMesh(b.kind); b.mesh.position.set(b.x,yb(b.x,b.z,b.floor),b.z); b.mesh.rotation.y = b.face; scene.add(b.mesh);
   b.site = false; b.prog = 0; b.flame = b.mesh.userData.flame; b.glow = b.mesh.userData.glow; b.rot = b.mesh.userData.rot; b.bulb = b.mesh.userData.bulb; activate(b); if (WALLK[b.kind]) rebuildWalks();
 }
 const BHP = {muro:500, portao:400, rampa:350, torreta:350, torre:650};   // integridade das peças de defesa
@@ -6040,7 +6057,7 @@ function rebuildWalks(){   // passarelas do jogador: o topo dos muros e portões
     WALKS.push({key:'pw'+r.id, x:(x0+x1)/2, z:(z0+z1)/2, w:x1-x0, d:z1-z0, level:0, stairs:pts}); }
 }
 function addBuilt(kind,x,z,face,id,site,prog,floor,orig,lift){
-  const mesh = buildMesh(kind); mesh.position.set(x,FY(floor)+hAt(x,z)+(lift||0),z); mesh.rotation.y = face; scene.add(mesh);
+  const mesh = buildMesh(kind); mesh.position.set(x,yb(x,z,floor)+(lift||0),z); mesh.rotation.y = face; scene.add(mesh);
   const b = {id:id || nextBuildId++, kind, x, z, face, mesh, flame:mesh.userData.flame, glow:mesh.userData.glow, user:null, site:!!site, prog:prog||0, floor:FLR(floor), orig:orig||null, lift:lift||0, rot:mesh.userData.rot, bulb:mesh.userData.bulb, net:0};
   if (BHP[kind]) b.hp = BHP[kind];
   if (b.floor){ const hm = homeAny(x,z); b.hk = hm ? hm.key : 'home'; }
@@ -6062,8 +6079,8 @@ function clearBuilt(){ BUILT.slice().forEach(removeBuilt); nextBuildId = 1; }
 const buildBar = document.createElement('div'); buildBar.id = 'buildbar'; buildBar.className = 'panel'; buildBar.hidden = true; $('app').appendChild(buildBar);
 function buildGround(sx,sy){   // 2º andar da casa só quando ele está à mostra
   for (const home of homesAll()){
-    if (home.level === 1){ const g = groundAt(sx,sy,FH); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:1}; }
-    if (home.level === 2 && home.stairs2 && SQ.some(u => u.floor === 2 && u.b === home.key)){ const g = groundAt(sx,sy,TERR); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:2}; }
+    if (home.level === 1){ const g = groundAt(sx,sy,FH+(home.hy||0)); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:1}; }
+    if (home.level === 2 && home.stairs2 && SQ.some(u => u.floor === 2 && u.b === home.key)){ const g = groundAt(sx,sy,TERR+(home.hy||0)); if (g && insideB(home,g)) return {x:g.x, z:g.z, floor:2}; }
   }
   const g = groundAt(sx,sy); return g && {x:g.x, z:g.z, floor:0};
 }
@@ -6090,7 +6107,7 @@ function ghostPaint(){
 function moveGhost(x,z,floor){
   if (!BUILD) return; if (floor !== undefined) BUILD.floor = FLR(floor); if (BUILD.kind === 'lamppar'){ const hm = homeAt(x,z); if (hm){ const w = wallSnap(hm,x,z); if (w.d <= 1.6){ x = w.x; z = w.z; BUILD.face = w.face; } } }
   if (['muro','portao','rampa'].includes(BUILD.kind) && !BUILD.floor){ const sn = snapWall(BUILD.kind,x,z,BUILD.face); if (sn){ x = sn.x; z = sn.z; } }
-  BUILD.x = x; BUILD.z = z; const lb = BUILD.kind === 'lamparina' ? lampBase(x,z,BUILD.floor) : null; BUILD.lift = LAMPS[BUILD.kind] || (lb ? SURF[lb.kind] : 0); BUILD.ghost.position.set(x,FY(BUILD.floor)+hAt(x,z)+.02+BUILD.lift,z); BUILD.ghost.rotation.y = BUILD.face;
+  BUILD.x = x; BUILD.z = z; const lb = BUILD.kind === 'lamparina' ? lampBase(x,z,BUILD.floor) : null; BUILD.lift = LAMPS[BUILD.kind] || (lb ? SURF[lb.kind] : 0); BUILD.ghost.position.set(x,yb(x,z,BUILD.floor)+.02+BUILD.lift,z); BUILD.ghost.rotation.y = BUILD.face;
   const w = whyNot(x,z,BUILD.floor,BUILD.kind,BUILD.face); if (w !== BUILD.why || !BUILD.painted){ BUILD.why = w; BUILD.painted = 1; ghostPaint(); }
   paintBuildBar();
 }
@@ -6409,7 +6426,8 @@ function groundAt(sx,sy,y=0){
   const dir = [0,1,2].map(i => cam.f[i] + cam.r[i]*a + cam.u[i]*b);
   if (dir[1] > -.03) return null;
   let t = (y-cam.py)/dir[1], x = cam.px+dir[0]*t, z = cam.pz+dir[2]*t;
-  if (y === 0) for (let i=0;i<3;i++){ const h = hAt(x,z); if (!h) break; t = (h-cam.py)/dir[1]; x = cam.px+dir[0]*t; z = cam.pz+dir[2]*t; }
+  if (y === 0){ for (let i=0;i<3;i++){ const h = hAt(x,z); if (!h) break; t = (h-cam.py)/dir[1]; x = cam.px+dir[0]*t; z = cam.pz+dir[2]*t; }
+    for (const hb of PHB) if (insideB(hb,{x,z})){ t = (hb.hy-cam.py)/dir[1]; x = cam.px+dir[0]*t; z = cam.pz+dir[2]*t; break; } }   // piso térreo de uma casa do jogador
   return {x, z};
 }
 const zoom = f => cam.td = clamp(cam.td*f, 10, 110);
@@ -6467,9 +6485,9 @@ function under(sx,sy,touch){
 }
 function floorTarget(sx,sy){
   for (const b of BUILDINGS){
-    if (b.level === 1){ const g = groundAt(sx,sy,FH); if (g && insideB(b,g)) return {x:clamp(g.x,b.x-b.w/2+.7,b.x+b.w/2-.7), z:clamp(g.z,b.z-b.d/2+.7,b.z+b.d/2-.7), floor:1, b:b.key}; }
-    if (b.level === 2 && b.stairs2 && SQ.some(u => u.floor === 2 && u.b === b.key)){ const g = groundAt(sx,sy,TERR); if (g && insideB(b,g)){ const q = terrFix(b,g.x,g.z); return {x:q.x, z:q.z, floor:2, b:b.key}; } }
-    if (b.level === 2){ const g = groundAt(sx,sy,FH+2.8); if (g && insideB(b,g)) return {x:b.x-.5, z:b.z+b.s*1.6, floor:0}; }
+    if (b.level === 1){ const g = groundAt(sx,sy,FH+(b.hy||0)); if (g && insideB(b,g)) return {x:clamp(g.x,b.x-b.w/2+.7,b.x+b.w/2-.7), z:clamp(g.z,b.z-b.d/2+.7,b.z+b.d/2-.7), floor:1, b:b.key}; }
+    if (b.level === 2 && b.stairs2 && SQ.some(u => u.floor === 2 && u.b === b.key)){ const g = groundAt(sx,sy,TERR+(b.hy||0)); if (g && insideB(b,g)){ const q = terrFix(b,g.x,g.z); return {x:q.x, z:q.z, floor:2, b:b.key}; } }
+    if (b.level === 2){ const g = groundAt(sx,sy,FH+2.8+(b.hy||0)); if (g && insideB(b,g)) return {x:b.x-.5, z:b.z+b.s*1.6, floor:0}; }
   }
   for (const w of WALKS){ if (!w.stairs.length) continue; const g = groundAt(sx,sy,FH); if (g && insideB(w,g)) return {x:clamp(g.x,w.x-w.w/2+.7,w.x+w.w/2-.7), z:clamp(g.z,w.z-w.d/2+.2,w.z+w.d/2-.2), floor:1, b:w.key}; }
   const g = groundAt(sx,sy); return g && {...g, floor:0};
@@ -6542,7 +6560,7 @@ function command(sx,sy,touch,additive){
     else ({x,z} = nearestFree(x,z));
     order(u,{type:'move',x,z,floor:g.floor,b:g.b});
   });
-  orderMark.position.set(g.x,FY(g.floor)+hAt(g.x,g.z)+.12,g.z); orderMark.visible = true; orderMark.life = 2; hud();
+  orderMark.position.set(g.x,yb(g.x,g.z,g.floor)+.12,g.z); orderMark.visible = true; orderMark.life = 2; hud();
 }
 
 const over = $('over'), ctx = over.getContext('2d'), ptr = new Map();
@@ -7170,7 +7188,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V226';
+const GAME_V = 'V227';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
