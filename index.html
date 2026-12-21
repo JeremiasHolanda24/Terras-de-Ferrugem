@@ -656,6 +656,7 @@ function fuse(meshes, root){
 }
 // cenário parado, agrupado em blocos do mapa para a câmera ignorar o que está fora da tela
 const scenery = new Map(), flats = [];
+let BREC = null;   // quando definido, blockRect anota o que bloqueou (para desfazer a casa demolida)
 let TX = 0, TZ = 0; // deslocamento temporário para mover blocos inteiros
 let SINK = null; // quando definido, o cenário vai para os blocos do mundo aberto
 function put(p){
@@ -806,11 +807,13 @@ function blockRect(x,z,w,d,pad=.35){
   x += TX; z += TZ;
   pad = Math.max(pad, RAD+.08); // folga do corpo; a soma com paredes finas precisa passar de uma célula, senão o caminho vaza pela parede
   const r = {x0:x-w/2, x1:x+w/2, z0:z-d/2, z1:z+d/2};
+  const cs = BREC ? [] : null, cb = BREC ? [] : null;
   for (let j=ci(r.z0-RAD); j<=ci(r.z1+RAD); j++)
-    for (let i=ci(r.x0-RAD); i<=ci(r.x1+RAD); i++) spush(i,j,r);
+    for (let i=ci(r.x0-RAD); i<=ci(r.x1+RAD); i++){ spush(i,j,r); if (cs) cs.push(j*N+i); }
   for (let j=ci(z-d/2-pad); j<=ci(z+d/2+pad); j++)
     for (let i=ci(x-w/2-pad); i<=ci(x+w/2+pad); i++)
-      if (Math.abs(cw(i)-x) <= w/2+pad && Math.abs(cw(j)-z) <= d/2+pad) bset(i,j,1);
+      if (Math.abs(cw(i)-x) <= w/2+pad && Math.abs(cw(j)-z) <= d/2+pad){ if (cb && !bget(i,j)) cb.push(j*N+i); bset(i,j,1); }
+  if (BREC) BREC.push({r, cs, cb});
 }
 function nearestFree(x,z){
   if (free(x,z)) return {x,z};
@@ -1007,7 +1010,9 @@ const homeAny = (x,z) => BUILDINGS.find(b => isHk(b.key) && insideB(b,{x,z}));
 const homeAt = (x,z) => { const h = homeAny(x,z); return h && (h.ph || G.owned) ? h : null; };
 const homesAll = () => BUILDINGS.filter(b => isHk(b.key) && (b.ph || G.owned));
 const PHB = [];   // os prédios das casas do jogador (com a altura do piso, hy)
-const yb = (x,z,floor) => { for (const h of PHB) if (insideB(h,{x,z})) return h.hy + FY(floor); return FY(floor) + hAt(x,z); };   // altura do piso num ponto: dentro de uma casa do jogador, o piso dela
+const yb = (x,z,floor) => { for (const h of PHB){ if (insideB(h,{x,z})) return h.hy + FY(floor);
+    if (h.ramp && !floor){ const lx = x-h.x, lz = (z-h.z)*h.s-h.d/2; if (Math.abs(lx) < 2.3 && lz > 0 && lz < h.ramp.len){ const t = lz/h.ramp.len, g = hAt(x,z), r = h.hy+(h.ramp.he-h.hy)*t, w = clamp((2.3-Math.abs(lx))/.6,0,1); return g+(r-g)*w; } } }
+  return FY(floor) + hAt(x,z); };   // altura do piso num ponto: dentro de uma casa do jogador, o piso dela
 const PH = [];   // casas construídas pelo jogador: {id,x,z,s,kind}
 const insideB = (b,p) => Math.abs(p.x-b.x) < b.w/2 && Math.abs(p.z-b.z) < b.d/2;
 const buildingAt = p => { if (p._bx === p.x && p._bz === p.z) return p._bb; const r = BUILDINGS.find(b => insideB(b,p)); p._bx = p.x; p._bz = p.z; p._bb = r; return r; };
@@ -1412,6 +1417,7 @@ flats.push(part(new THREE.CircleGeometry(1,28),0x9c8d77,0,.11,-2,4.8,4.8,1,-Math
 for (let i=0;i<34;i++){ const a = r2()*6.283, d = 2.6+r2()*5; flats.push(cube(.6+r2()*.3,.03,.6+r2()*.3, r2()<.5?0x9c8d77:0xae9f88, Math.cos(a)*d, .13, -2+Math.sin(a)*d, r2()*3)); }
 // toldos e placas na frente das construções
 function frontOf(b){
+  if (b.round){ b.closed.geometry.dispose(); b.closed.geometry = bake(roundParts(b,b.round)); }
   const f = bw(b,0,b.d/2+.9), door = 3.2;
   const front = [];   // toldo e placa somem quando alguém entra (senão tapam a vista de cima)
   for (let i=0;i<4;i++) front.push(cube((door+.8)/4,.1,1.3,i%2?0xe9dfc6:b.cloth,f.x-(door+.8)*.375+i*(door+.8)/4,3.05,f.z-b.s*.25));
@@ -1429,34 +1435,93 @@ function houseBase(x,z,w,d){   // altura do piso: o ponto mais alto do chão sob
 }
 const HOUSES = {
   casa_bloco:{w:11, d:8, label:'Casa em bloco', wall:0x7b5a48, roofColor:0x3e4448, cloth:0x6d3b2c, beds:2},
-  casa_cupula:{w:11, d:9, label:'Casa de cúpula', wall:0xa8896a, roofColor:0x9a5a3c, cloth:0x4d7d78, beds:2, style:'dome', look:'torre'},
-  casa_silo:{w:8, d:8, label:'Torre silo', wall:0x6f6a64, roofColor:0x45494d, cloth:0x7a5a2a, beds:2, style:'fort', look:'torre'},
+  casa_cupula:{w:11, d:9, label:'Casa de cúpula', wall:0xa8896a, roofColor:0x9a5a3c, cloth:0x4d7d78, beds:2, style:'dome', look:'torre', round:'dome'},
+  casa_silo:{w:8, d:8, label:'Torre silo', wall:0x6f6a64, roofColor:0x45494d, cloth:0x7a5a2a, beds:2, style:'fort', look:'torre', round:'silo'},
   galpao:{w:18, d:8, label:'Galpão comprido', wall:0x6a5648, roofColor:0x4a4f52, cloth:0x5a6a3a, beds:4, style:'barrel', look:'torre'}
 };
+const CYL20 = new THREE.CylinderGeometry(1,1,1,20);
+function roundParts(b,kind){   // por fora a torre silo e a casa de cúpula são redondas (por dentro seguem o cômodo retangular)
+  const x = b.x, z = b.z, L = [], ring = (n,rx,rz,y,col,sz=.5,sy=.55,rr=1) => { for (let i=0;i<n;i++){ const a = i/n*Math.PI*2, px = x+Math.sin(a)*rx*rr, pz = z+Math.cos(a)*rz*rr; L.push(cube(sz,sy,.3,col,px,y,pz,a)); } };
+  if (kind === 'silo'){
+    L.push(part(CYL20,0x2f2b27,x,.45,z,4.35,.9,4.35), part(CYL20,b.wall,x,3.5,z,4.2,5.2,4.2), part(CYL20,0x4a423a,x,1.5,z,4.28,.22,4.28), part(CYL20,0x4a423a,x,3.3,z,4.28,.22,4.28), part(CYL20,0x4a423a,x,5.0,z,4.28,.22,4.28));
+    L.push(part(CYL20,0x55524e,x,6.25,z,4.6,.22,4.6)); ring(14,4.45,4.45,6.7,0x4d4a46,1.1,.6);
+    ring(8,4.2,4.2,2.6,0x1c1612,.6,.7); ring(6,4.2,4.2,4.3,0x1c1612,.5,.5);
+    L.push(part(CYL12,0x35383c,x+1.2,7.4,z-1.2,.12,2.4,.12), cube(1.6,.9,1.6,0x6a6560,x-1.4,6.9,z+1.2));
+  } else {
+    L.push(part(CYL20,0x8a7a68,x,.3,z,6.3,.6,5.2), part(CYL20,b.wall,x,2.4,z,5.3,3.6,4.35), part(CYL20,0x6a5a4a,x,4.35,z,5.9,.22,4.9));
+    ring(14,5.3,4.35,2.5,0x1c1612,.7,.7); ring(18,5.85,4.85,4.75,0x35383c,.6,.5);
+    L.push(part(CYL20,b.roofColor,x,4.9,z,5.0,.8,4.1), part(CYL20,0xa8643f,x,5.6,z,4.2,.7,3.4), part(CYL20,0xb8693f,x,6.25,z,3.3,.6,2.7), part(CYL20,0xc2763f,x,6.85,z,1.5,.6,1.2), part(CYL12,0x35383c,x,7.7,z,.1,1.2,.1));
+  }
+  return L;
+}
+function houseRamp(b,hy){
+  const s = b.s, dy = hy - hAt(b.x, b.z + s*(b.d/2+1.2)); if (dy <= .08) return;
+  const len = clamp(dy*3,2.5,8), he = hAt(b.x, b.z + s*(b.d/2+len)), dd = hy-he, Lr = Math.hypot(len,dd);
+  b.ramp = {len, he};
+  const m = new THREE.Mesh(new THREE.BoxGeometry(3.4,.3,Lr), cm(0x5a554e,0x5a554e)); m.rotation.order = 'YXZ'; m.rotation.y = s > 0 ? 0 : Math.PI; m.rotation.x = Math.atan2(dd,len);
+  m.position.set(b.x, (hy+he)/2-.15, b.z+s*(b.d/2+len/2)); m.castShadow = m.receiveShadow = true; scene.add(m); b.rampM = m;
+}
 function createHouse(h){
   const D = HOUSES[h.kind]; if (!D) return null; const key = 'ph_'+h.id;
   if (bld(key)) return bld(key);
-  const b = {key, label:D.label, x:Math.round(h.x*2)/2, z:Math.round(h.z*2)/2, w:D.w, d:D.d, s:h.s > 0 ? 1 : -1, wall:D.wall, roofColor:D.roofColor, cloth:D.cloth, beds:D.beds, price:0, rent:0, style:D.style || 'flat', ph:true, hid:h.id};
+  const b = {key, label:D.label, x:Math.round(h.x*2)/2, z:Math.round(h.z*2)/2, w:D.w, d:D.d, s:h.s > 0 ? 1 : -1, wall:D.wall, roofColor:D.roofColor, cloth:D.cloth, beds:D.beds, price:0, rent:0, style:D.style || 'flat', ph:true, hid:h.id, rec:h, round:D.round || null};
   b.x0 = b.x; b.z0 = b.z; LOOKS_OF[key] = D.look || 'barro';
-  const lc = LIGHT.count, sink = [], lb = LIGHT.bulbs.length, lp = LIGHT.pools.length, hy = houseBase(b.x,b.z,b.w,b.d); b.hy = hy;
-  BUILDINGS.push(b); SINK = p => sink.push(p);
-  try { building(b); frontOf(b); } finally { SINK = null; TX = TZ = 0; }
+  const lc = LIGHT.count, sink = [], lb = LIGHT.bulbs.length, lp = LIGHT.pools.length, nb0 = BEDS.length, hy = houseBase(b.x,b.z,b.w,b.d); b.hy = hy;
+  BUILDINGS.push(b); SINK = p => sink.push(p); BREC = [];
+  try { building(b); frontOf(b); } finally { SINK = null; TX = TZ = 0; b.brec = BREC; BREC = null; }
   LIGHT.count = lc;
+  for (let i=nb0;i<BEDS.length;i++) BEDS[i].pk = key+':'+(i-nb0);   // id estável para salvar a cama desmontada
   const inner = [], rest = [];
   for (const p of sink) (p.y <= FH+.3 && Math.abs(p.x-b.x) < b.w/2-.3 && Math.abs(p.z-b.z) < b.d/2-.3 ? inner : rest).push(p);
   if (inner.length){ const m = new THREE.Mesh(bake(inner), world); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); b.inner = m; }
   if (hy > .05) rest.push(cube(b.w+.5,14,b.d+.5,0x5a5048,b.x,-7,b.z));   // fundação de chapa: preenche o vão até o chão
-  let sm = null; if (rest.length){ sm = new THREE.Mesh(bake(rest), world); sm.castShadow = sm.receiveShadow = true; sm.matrixAutoUpdate = false; scene.add(sm); }
+  let sm = null; if (rest.length){ sm = new THREE.Mesh(bake(rest), world); sm.castShadow = sm.receiveShadow = true; sm.matrixAutoUpdate = false; scene.add(sm); } b.sm = sm;
+  // luzes da casa: malhas e materiais próprios, acesos só com a rede local (gerador eólico por perto)
+  b.lamps = {bulbs:LIGHT.bulbs.splice(lb), pools:LIGHT.pools.splice(lp)}; b.nl = b.lamps.bulbs.length;
   if (hy > .001){   // tudo foi montado com o piso em y = 0: sobe o conjunto até a altura do piso
     for (const m of [b.top,b.upper,b.roof,b.closed,b.inner,sm]) if (m){ m.position.y = hy; m.updateMatrix(); }
     b.fog.position.y += hy; b.fog.updateMatrixWorld(true);
     for (const a of b.door.base.position ? [b.door.base.position] : []) for (let i=1;i<a.length;i+=3) a[i] += hy;
     for (const q of b.stairs) q.y += hy; if (b.stairs2) for (const q of b.stairs2) q.y += hy;
-    for (let i=lb;i<LIGHT.bulbs.length;i++) LIGHT.bulbs[i].y += hy; for (let i=lp;i<LIGHT.pools.length;i++) LIGHT.pools[i].y += hy;
+    for (const q of b.lamps.bulbs) q.y += hy; for (const q of b.lamps.pools) q.y += hy;
   }
+  b.bulbMat = bulbMat.clone(); b.poolMat = poolMat.clone(); b.lvl = 0;
+  b.bulbM = new THREE.Mesh(bake(b.lamps.bulbs), b.bulbMat); scene.add(b.bulbM);
+  b.poolM = new THREE.Mesh(poolGeo(b.lamps.pools), b.poolMat); b.poolM.renderOrder = 2; b.poolM.visible = false; scene.add(b.poolM);
+  houseRamp(b,hy);
   PHB.push(b);
-  bulbMesh.geometry.dispose(); bulbMesh.geometry = bake(LIGHT.bulbs); poolMesh.geometry.dispose(); poolMesh.geometry = poolGeo(LIGHT.pools);
   return b;
+}
+function demolishHouse(b,u){   // devolve o material da casa e dos móveis dentro dela e desfaz tudo
+  const k = b.rec && HOUSES[b.rec.kind]; if (!k) return;
+  const back = (id,n) => { if (u) giveAny(u,id,n); };
+  for (const [id,n] of Object.entries(BUILD_DEFS[b.rec.kind].drop || {})) back(id,n);
+  for (const f of BUILT.filter(q => insideB(b,q))){
+    for (const [id,n] of Object.entries(f.inv || {})) if (n > 0) back(id,n);
+    for (const [id,n] of Object.entries(BUILD_DEFS[f.kind].drop || {})) back(id,n);
+    removeBuilt(f);
+  }
+  const out = bw(b,0,b.d/2+(b.ramp ? b.ramp.len : 2.5)+1.5), q = nearestFree(out.x,out.z);
+  for (const o of units) if (insideB(b,o) || o.b === b.key){ if (o.pose === 'sleep' || o.pose === 'sit') standUp(o); o.climb = null; o.floor = 0; o.b = null; o.path = []; o.x = q.x+(Math.random()-.5); o.z = q.z+(Math.random()-.5); }
+  for (const e of b.brec || []) unblockTracked(e);
+  for (const m of [b.top,b.upper,b.roof,b.closed,b.inner,b.sm,b.fog,b.bulbM,b.poolM,b.rampM]) if (m){ scene.remove(m); if (m.geometry) m.geometry.dispose(); }
+  const di = DOORS.rec.indexOf(b.door); if (di >= 0){ DOORS.rec.splice(di,1); DOORS.dirty = true; }
+  for (const k2 of BEDS) if (k2.b === b.key){ k2.gone = true; k2.removed = true; if (k2.grp) k2.grp.visible = false; }
+  for (const k2 of SEATS) if (k2.b === b.key) k2.gone = true;
+  for (const arr of [BUILDINGS,PHB]){ const i = arr.indexOf(b); if (i >= 0) arr.splice(i,1); }
+  const pi = PH.indexOf(b.rec); if (pi >= 0) PH.splice(pi,1); delete LOOKS_OF[b.key];
+  SFX.play('hit', b.x, b.z); Q.dirty = true; log((b.label || 'Casa')+' demolida'+(u ? ': material devolvido.' : '.'), GOOD);
+}
+function openPhMenu(hit,x,y){
+  const b = bld(hit.obj.key); if (!b || !b.ph) return;
+  const crew = chosen().filter(standing), pool = crew.length ? crew : squad().filter(standing); if (!pool.length) return;
+  const w0 = pool[0]; umenu.innerHTML = '<b></b>'; umenu.firstChild.textContent = b.label;
+  const add = (text,fn) => { const q = document.createElement('button'); q.textContent = text; q.onclick = () => { closeUmenu(); fn(); hud(); }; umenu.appendChild(q); };
+  add('Demolir · '+w0.name+' (devolve material)', () => { order(w0,{type:'razeh',key:b.key}); log(w0.name+' vai demolir: '+b.label+'. Móveis e itens de dentro voltam para a mochila.'); });
+  add('Cancelar', () => {});
+  umenu.hidden = false;
+  const w = umenu.offsetWidth, hh = umenu.offsetHeight;
+  umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
 }
 // lampiões ao longo das ruas
 for (const [x,z] of [[-7,-4.6],[7,-4.6],[-20,-4.6],[20,-4.6],[-34,-4.6],[34,-4.6],[-20,.6],[20,.6],[-34,.6],[34,.6],
@@ -3965,6 +4030,15 @@ function act(u,dt){
     if (o.acc >= 1){ o.acc = 0; if (count(u,'material') < 1){ log(u.name+' ficou sem material para consertar.', BAD); return finish(); } take(u,'material',1); b.hp = Math.min(BHP[b.kind], b.hp + 35); if (b.hp > BHP[b.kind]*.35) b.warn = 0; u.swing = 1; SFX.play('hit', b.x, b.z); if (b.hp >= BHP[b.kind]) { log(BUILD_DEFS[b.kind].name+' consertado.', GOOD); finish(); } }
     return;
   }
+  if (o.type === 'razeh'){   // demolir uma casa do jogador: 30 s de trabalho na porta
+    const b = bld(o.key); if (!b || !b.ph) return finish();
+    const dp = bw(b,0,b.d/2+(b.ramp ? b.ramp.len : 2.5)+.5);
+    if (u.floor || dist(u,dp) > 1.4){ walk(u,dp,.9,dt); if (u.stuck){ log(u.name+' não consegue chegar à casa.', BAD); finish(); } return; }
+    u.path = []; u.face = Math.atan2(b.x-u.x, b.z-u.z); u.act = 'demolindo'; o.acc = (o.acc || 0) + dt;
+    if (Math.floor(o.acc*2) !== Math.floor((o.acc-dt)*2)){ u.swing = 1; SFX.play('pick', b.x, b.z); }
+    if (o.acc >= 30){ finish(); u.act = null; demolishHouse(b,u); }
+    return;
+  }
   if (o.type === 'raze'){   // saqueador derrubando uma peça de defesa
     const b = BUILT.find(k => k.id === o.id); if (!b || b.site || !BHP[b.kind]) return finish();
     const R = Math.max(...(FOOT[b.kind] || [2,2]))/2 + 1.0;
@@ -4555,7 +4629,7 @@ const freeSlot = () => SAVESLOTS.find(i => !readSave(i)) || 0;
 function save(){
   if (window.__dead) return;
   if (!G.running || !squad().length) return;
-  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], houses:PH.map(h => ({id:h.id,x:h.x,z:h.z,s:h.s,kind:h.kind})),built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,ch:b.ch||0,lv:b.lv||0,crop:b.crop||null,grow:b.grow||0,wat:b.water||0,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0,hp:b.hp != null ? Math.round(b.hp) : undefined})), bedsGone:BEDS.filter(k => k.gone).map(k => k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, pets:units.filter(u => u.team === 'pet' && !u.forSale && !u.dead).map(u => ({kind:u.kind, name:u.name, hp:u.hp, x:+u.x.toFixed(1), z:+u.z.toFixed(1), inv:u.inv, stay:!!u.stay, post:u.post||null, hunger:Math.round(u.hunger)})), squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
+  const s = {terv:TERV, wsz:WSZ, rumor:{tip:G.tip || null, next:RUM.next, pings:RUM.pings, rich:ores.map((o,i) => o.rich > nowT() ? [i,o.rich] : null).filter(Boolean)}, at:Date.now(), money:G.money, time:G.time, day:G.day, boss:G.boss, owned:G.owned, cityKnown:G.cityKnown, live:G.live && {seen:G.live.seen, done:G.live.done, chests:G.live.chests, bosses:G.live.bosses}, stock:G.stock, cash:G.cash, batt:PW.batt, mach:MACH.map(m => ({inv:m.inv, prog:m.prog, n:m.n, own:m.own, money:m.money})), seed:WSEED, gait:G.gait, unlocked:G.unlocked||{}, furnGone:G.furnGone||[], houses:PH.map(h => ({id:h.id,x:h.x,z:h.z,s:h.s,kind:h.kind})),built:BUILT.filter(b => !b.orig).map(b => ({res:b.res||null,anv:b.anv||null,job:b.job||null,ch:b.ch||0,lv:b.lv||0,crop:b.crop||null,grow:b.grow||0,wat:b.water||0,cb:b.cookBy||null,inv:b.inv||null,kind:b.kind,x:+b.x.toFixed(2),z:+b.z.toFixed(2),face:b.face,id:b.id,site:b.site?1:0,prog:b.prog||0,floor:b.floor||0,lift:b.lift||0,hp:b.hp != null ? Math.round(b.hp) : undefined})), bedsGone:BEDS.filter(k => k.gone && !k.removed).map(k => k.pk || k.id), fac:Object.fromEntries(Object.entries(FAC).map(([k,v]) => [k,v.rep])), candidates:G.candidates, pets:units.filter(u => u.team === 'pet' && !u.forSale && !u.dead).map(u => ({kind:u.kind, name:u.name, hp:u.hp, x:+u.x.toFixed(1), z:+u.z.toFixed(1), inv:u.inv, stay:!!u.stay, post:u.post||null, hunger:Math.round(u.hunger)})), squad:squad().map(u => { const o = Object.fromEntries(KEEP.map(k=>[k,u[k]])), g = u.carriedBy && byId(u.carriedBy); if (g && g.team === 'guard' && g.order && g.order.type === 'jail') o.arrest = g.order.cell; if (u.wanted) o.wanted = true; return o; })};
   try { localStorage.setItem(slotKey(G.slot || 1), JSON.stringify(s)); } catch(e){}
 }
 // desenha uma vez todos os andares e telhados: a placa de vídeo recebe os dados agora, e não na hora em que alguém entra
@@ -4679,7 +4753,7 @@ function start(data, slot, draft){
     for (const k in FAC) FAC[k].rep = data.fac && typeof data.fac[k] === 'number' ? data.fac[k] : (k === 'bandidos' || k === 'feras' ? -100 : 0);
     G.cityKnown = !!data.cityKnown; G.liveSaved = data.live || null; G.gait = GAITS.includes(data.gait) ? data.gait : 'walk';
     if (Array.isArray(data.built)) data.built.forEach(d => { if (BUILD_DEFS[d.kind] && isFinite(d.x) && isFinite(d.z)) { const nb = addBuilt(d.kind,d.x,d.z,d.face||0,d.id,d.site,d.prog,d.floor,null,d.lift); if (BHP[d.kind] && d.hp > 0) nb.hp = Math.min(BHP[d.kind], d.hp); if (d.inv) nb.inv = d.inv; if (d.job && FORGE[d.job.id]) nb.job = d.job; if (d.books && nb.inv && !d.inv) nb.inv.livro = d.books; if (d.res && RESEARCH[d.res.id]) nb.res = d.res; if (d.cb) nb.cookBy = d.cb; if (d.ch > 0) nb.ch = d.ch; if (d.lv > 1) nb.lv = d.lv; if (CROPS[d.crop]){ nb.crop = d.crop; nb.grow = clamp(+d.grow || 0, 0, 1); if (d.wat > 0) nb.water = Math.min(1, d.wat); } if (d.anv && nb.kind === 'fornalha') nb.anv = d.anv; } });
-    BEDS.forEach(k => { k.gone = !!(data.bedsGone && data.bedsGone.includes(k.id)); if (k.grp) k.grp.visible = !k.gone; });
+    BEDS.forEach(k => { k.gone = !!k.removed || !!(data.bedsGone && data.bedsGone.includes(k.pk || k.id)); if (k.grp) k.grp.visible = !k.gone; });
     if (data.stock && data.stock.armas) G.stock = Object.assign(freshStock(), data.stock);
     if (data.cash) G.cash = {...CASH, ...data.cash};
     G.unlocked = data.unlocked && typeof data.unlocked === 'object' ? data.unlocked : {};
@@ -5565,7 +5639,7 @@ const BUILD_DEFS = {
   canteiro:{tab:'farm', name:'Canteiro', t:14, need:{material:5}, drop:{material:4}, desc:'Horta ao ar livre. Abra e ponha 1 semente para plantar: fruto de cacto, raiz de areia, batata, trigo ou semente de algodão. Cresce de dia (mais devagar à noite e na tempestade), guarda a colheita no próprio estoque e replanta sozinho. Algodão rende pano. Só ao ar livre. Esvazie antes de desmontar.'},
   ...Object.fromEntries(Object.keys(FIELD).map(k => { const F = FIELD[k], nm = CROPS[F.crop].name; return [k, {tab:'farm', name:'Plantação de '+nm.toLowerCase()+' '+F.n, t:10+F.mat, need:{material:F.mat}, drop:{material:Math.floor(F.mat*.7)}, desc:'Plantação '+F.n+' de '+nm.toLowerCase()+': replanta sozinha, sem semente, e rende '+F.m+' vezes a colheita de um canteiro. A colheita aparece no estoque dela. Irrigue com barris de um poço a até 10 m ('+F.wm+'× mais água que um canteiro). Só ao ar livre.'}]; })),
   poco:{tab:'farm', name:'Poço', t:22, need:{material:10}, drop:{material:7}, desc:'Tira um barril de água a cada 90 s, sem ninguém trabalhando. Com energia (0,4 kW, rede da vila ou gerador eólico por perto) vira bomba: um barril a cada 30 s. Canteiros a até 10 m pegam os barris sozinhos e crescem mais rápido. Só ao ar livre.'},
-  casa_bloco:{tab:'house', house:true, name:'Casa em bloco', t:60, need:{material:30, placaferro:6}, drop:{material:20, placaferro:3}, desc:'Casa baixa de blocos de chapa enferrujada, como as bases do Kenshi. É igual à casa que se compra na vila: dá para entrar (por dentro ninguém vê de fora), tem porta, 2º andar com escada, terraço, 2 camas e dá para mobiliar. Precisa de chão plano, fora das vilas e cidades. A obra pede ajuda de alguém do grupo.'},
+  casa_bloco:{tab:'house', house:true, name:'Casa em bloco', t:60, need:{material:30, placaferro:6}, drop:{material:20, placaferro:3}, desc:'Casa baixa de blocos de chapa enferrujada, como as bases do Kenshi. É igual à casa que se compra na vila: dá para entrar (por dentro ninguém vê de fora), tem porta, 2º andar com escada, terraço, 2 camas e dá para mobiliar. Em qualquer lugar do mapa fora das vilas e cidades: o piso sobe até o ponto mais alto do chão e uma fundação preenche o vão, com rampa na porta. As luzes acendem à noite se houver um gerador eólico a até 28 m. Segure na porta para demolir. A obra pede ajuda de alguém do grupo.'},
   casa_cupula:{tab:'house', house:true, name:'Casa de cúpula', t:70, need:{material:34, placaferro:8}, drop:{material:23, placaferro:4}, desc:'Prédio redondo de cúpula de cobre sobre uma plataforma, como o do centro da base do Kenshi. Mesma função da casa em bloco: entrar, 2º andar com escada, 2 camas e móveis. Sem terraço. Chão plano, fora das vilas.'},
   casa_silo:{tab:'house', house:true, name:'Torre silo', t:75, need:{material:36, placaferro:10}, drop:{material:24, placaferro:5}, desc:'Torre alta de chapa enferrujada, de planta pequena (8 x 8 m), com telhado de fortaleza. Mesma função da casa em bloco: entrar, 2º andar com escada, 2 camas e móveis. Chão plano, fora das vilas.'},
   galpao:{tab:'house', house:true, name:'Galpão comprido', t:80, need:{material:44, placaferro:8}, drop:{material:30, placaferro:4}, desc:'Galpão baixo e comprido (18 x 8 m) de teto curvo, com 4 camas. Mesma função da casa em bloco: entrar, 2º andar com escada e móveis. Chão plano, fora das vilas.'},
@@ -5849,7 +5923,8 @@ function netTick(w, dt){   // quem está na vila usa a rede dela; fora dela, só
   let gp = 0; const gens = [], bats = [];
   for (const b of BUILT) if (GEN_KW[b.kind] && !b.site){ b.out = GEN_KW[b.kind]*w; gp += b.out; gens.push(b); }
   for (const b of BUILT){ b.net = b.site ? 0 : inVila(b) ? 'v' : gens.length && gens.some(g => (g.x-b.x)*(g.x-b.x)+(g.z-b.z)*(g.z-b.z) < GEN_R*GEN_R) ? 'c' : 0; if (b.kind === 'bateria' && !b.site && b.net === 'c') bats.push(b); }
-  const use = netLoad('c'), h = (dt || 0)/15; let sup = gp, flow = 0, cap = 0, ch = 0;
+  for (const hb of PHB) hb.net = gens.length && gens.some(g => (g.x-hb.x)*(g.x-hb.x)+(g.z-hb.z)*(g.z-hb.z) < (GEN_R+hb.w/2)*(GEN_R+hb.w/2)) ? 'c' : 0;
+  const use = netLoad('c') + (LIGHT.want > .3 ? PHB.reduce((n,hb) => n + (hb.net === 'c' ? hb.nl*LAMP_KW : 0), 0) : 0), h = (dt || 0)/15; let sup = gp, flow = 0, cap = 0, ch = 0;
   for (const b of bats){ if (!(b.ch > 0)) b.ch = 0; cap += BAT_KWH; }
   if (bats.length && h > 0){
     if (gp >= use){ let rest = gp-use; for (const b of bats){ const c = Math.max(0, Math.min(rest, BAT_IN, (BAT_KWH-b.ch)/h)); b.ch += c*h; rest -= c; flow += c; } }
@@ -5939,7 +6014,7 @@ function whyHouse(x,z,kind,face){
   if ((Math.abs(x) < WR+w/2+8 && Math.abs(z) < WR+d/2+8) || (CITY && Math.abs(x-CITY.x) < CITY.R+w/2+3 && Math.abs(z-CITY.z) < CITY.R+d/2+3)) return 'Só fora das vilas e cidades.';
   { let lo = 1e9, hi = -1e9; for (let i=0;i<=4;i++) for (let j=0;j<=4;j++){ const h = hAt(x+(i/4-.5)*w, z+(j/4-.5)*d); lo = Math.min(lo,h); hi = Math.max(hi,h); }
     if (hi-lo > 3.5) return 'Chão inclinado demais para uma fundação.';
-    const s = Math.cos(face) >= 0 ? 1 : -1, hd = hAt(x, z+s*(d/2+1.2)); if (houseBase(x,z,w,d)-hd > 1.1) return 'A porta ficaria numa descida alta: gire a casa.'; }
+    const s = Math.cos(face) >= 0 ? 1 : -1, hd = hAt(x, z+s*(d/2+1.2)); if (houseBase(x,z,w,d)-hd > 2.8) return 'A porta ficaria numa descida alta demais: gire a casa.'; }
   if (hitsSolid(x,z,w+.6,d+.6)) return 'Tem algo no caminho.';
   if (ores.some(o => Math.abs(o.x-x) < w/2+3 && Math.abs(o.z-z) < d/2+3)) return 'Perto demais de um veio.';
   if (CAMPS.some(c => Math.hypot(c.x-x,c.z-z) < 14+w/2)) return 'Perigoso: tem um acampamento inimigo aqui.';
@@ -6385,7 +6460,7 @@ function eatNow(){
 function sleepNow(list, key){
   for (const u of list.filter(o => o && standing(o))){
     if (u.pose === 'sleep') continue;
-    const options = BEDS.filter(k => (!key || k.b === key) && (G.owned || !bld(k.b).price) && !bedBusy(k,u));
+    const options = BEDS.filter(k => !k.gone && (!key || k.b === key) && (G.owned || !bld(k.b).price) && !bedBusy(k,u));
     const cost = k => bld(k.b).rent*4 + dist(u,k)*.5;
     const k = options.sort((a,b) => cost(a)-cost(b))[0];
     if (!k){ log('Não há cama livre.', BAD); break; }
@@ -6474,6 +6549,7 @@ function under(sx,sy,touch){
     } else if (PLACES[b.key]) test({x:b.x, z:b.z, key:b.key},'place',FH+2.9,3,.35);
   }
   for (const c of CELLS){ const pr = c.occ && byId(c.occ); if (pr && pr.jailed === c.i && pr.team === 'player') test({x:c.door.x, z:c.door.z, cell:c.i},'cell',1.2,2,-.05); }   // cela com um dos seus: segurar abre o menu de libertar
+  for (const b of PHB) if (b.level === 2) test({x:b.x, z:b.z+b.s*(b.d/2+.8), key:b.key},'phouse',1.3,2.4,-.05);   // segurar na porta da casa: demolir
   for (const S of SHOPS) if (S.shut) test({x:S.b.x, z:S.b.z + S.b.s*S.b.d/2, key:S.key},'door',1.3,2,-.05);   // porta trancada: segurar abre o menu de arrombar
   MACH.forEach(m => { if (!m.b || bld(m.b).level === 0) test(m,'machine',m.ty,m.T.tl,.3); });
   for (const w of WALKS) if (w.stairs.length){ test(w.stairs[1],'stairs',1,1.2,.2); test(w.stairs[2],'stairs',FH+.4,1.2,.2); }
@@ -6656,6 +6732,7 @@ function holdFire(){
   const hit = under(drag.x,drag.y,drag.touch), t = hit && hit.type==='unit' && hit.obj;
   if (hit && hit.type === 'camp'){ drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} return openCampMenu(hit.obj,drag.x,drag.y); }
   if (hit && hit.type === 'bed' && isHk(hit.obj.b) && (G.owned || hit.obj.b !== 'home')){ drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} return openBedMenu(hit.obj,drag.x,drag.y); }
+  if (hit && hit.type === 'phouse'){ drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){} return openPhMenu(hit,drag.x,drag.y); }
   if (hit && (hit.type === 'door' || hit.type === 'cell')){
     drag.held = true; try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
     return openDoorMenu(hit,drag.x,drag.y);
@@ -7067,6 +7144,7 @@ function animate(dt){
   // luz da vila (brilho falso) e hélices das turbinas
   const lvT = LIGHT.want*PW.sat; LIGHT.level += (lvT-LIGHT.level)*Math.min(1,dt*2);
   if (Math.abs(LIGHT.level-LIGHT.shown) > .01){ LIGHT.shown = LIGHT.level; const l = LIGHT.level; poolMat.opacity = l*.8; poolMesh.visible = l > .02; bulbMat.color.setRGB(.29+.71*l, .29+.71*l, .29+.71*l); Q.dirty = true; }
+  for (const hb of PHB){ const tg = hb.net === 'c' ? LIGHT.want*CG.sat : 0; hb.lvl += (tg-hb.lvl)*Math.min(1,dt*2); if (Math.abs(hb.lvl-(hb.lvs||0)) > .01){ hb.lvs = hb.lvl; hb.poolMat.opacity = hb.lvl*.8; hb.poolM.visible = hb.lvl > .02; const c = .29+.71*hb.lvl; hb.bulbMat.color.setRGB(c,c,c); Q.dirty = true; } }
   if (!paused && G.speed){ const sp = dt*G.speed*(.5+PW.wind*5); for (const r of ROTORS) r.rotation.x += sp; }
   if ((PW.ledT -= dt) <= 0){ PW.ledT = .3; for (const m of MACH) if (m.led){ const k = ledMat[machState(m).led]; if (m.led.material !== k) m.led.material = k; } }
   if (DOORS.dirty) doorsRebuild(); if (FOGALL.n !== BUILDINGS.length) fogRebuild();
@@ -7188,7 +7266,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V227';
+const GAME_V = 'V228';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];

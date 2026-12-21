@@ -184,3 +184,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V225: aba Casas: casa em bloco que o jogador constrói (obra no chão plano fora das vilas). Usa a mesma montagem da casa da vila: porta, névoa por fora, 2º andar com escada, terraço, 2 camas e móveis soltos. Casas salvas no save.
 - V226: aba Casas ganha Casa de cúpula, Torre silo e Galpão comprido (mesma função da casa em bloco). Casas precisam de 8 m de folga da muralha da vila.
 - V227: casas do jogador se adaptam ao terreno: piso na altura do ponto mais alto, fundação de chapa até o chão, personagens/móveis/escada/cliques acompanham a altura. Limite: desnível de 3,5 m e porta sem descida alta.
+- V228: demolir casa (segurar na porta, 30 s, devolve material e móveis), rampa na porta em terreno inclinado, silo e cúpula redondos por fora, luzes das casas ligadas à rede local (gerador eólico a até 28 m, 0,05 kW por lâmpada), camas desmontadas salvas com id estável.
