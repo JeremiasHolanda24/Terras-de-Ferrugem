@@ -1422,13 +1422,16 @@ for (const b of BUILDINGS) frontOf(b);
 /* ================= Casas do jogador =================
    Reaproveitam a casa da vila: paredes, porta que abre, névoa por fora, 2º andar com escada, camas e móveis soltos. */
 const HOUSES = {
-  casa_bloco:{w:11, d:8, label:'Casa em bloco', wall:0x7b5a48, roofColor:0x3e4448, cloth:0x6d3b2c, beds:2}
+  casa_bloco:{w:11, d:8, label:'Casa em bloco', wall:0x7b5a48, roofColor:0x3e4448, cloth:0x6d3b2c, beds:2},
+  casa_cupula:{w:11, d:9, label:'Casa de cúpula', wall:0xa8896a, roofColor:0x9a5a3c, cloth:0x4d7d78, beds:2, style:'dome', look:'torre'},
+  casa_silo:{w:8, d:8, label:'Torre silo', wall:0x6f6a64, roofColor:0x45494d, cloth:0x7a5a2a, beds:2, style:'fort', look:'torre'},
+  galpao:{w:18, d:8, label:'Galpão comprido', wall:0x6a5648, roofColor:0x4a4f52, cloth:0x5a6a3a, beds:4, style:'barrel', look:'torre'}
 };
 function createHouse(h){
   const D = HOUSES[h.kind]; if (!D) return null; const key = 'ph_'+h.id;
   if (bld(key)) return bld(key);
-  const b = {key, label:D.label, x:Math.round(h.x*2)/2, z:Math.round(h.z*2)/2, w:D.w, d:D.d, s:h.s > 0 ? 1 : -1, wall:D.wall, roofColor:D.roofColor, cloth:D.cloth, beds:D.beds, price:0, rent:0, style:'flat', ph:true, hid:h.id};
-  b.x0 = b.x; b.z0 = b.z; LOOKS_OF[key] = 'barro';
+  const b = {key, label:D.label, x:Math.round(h.x*2)/2, z:Math.round(h.z*2)/2, w:D.w, d:D.d, s:h.s > 0 ? 1 : -1, wall:D.wall, roofColor:D.roofColor, cloth:D.cloth, beds:D.beds, price:0, rent:0, style:D.style || 'flat', ph:true, hid:h.id};
+  b.x0 = b.x; b.z0 = b.z; LOOKS_OF[key] = D.look || 'barro';
   const lc = LIGHT.count, sink = [];
   BUILDINGS.push(b); SINK = p => sink.push(p);
   try { building(b); frontOf(b); } finally { SINK = null; TX = TZ = 0; }
@@ -5548,6 +5551,9 @@ const BUILD_DEFS = {
   ...Object.fromEntries(Object.keys(FIELD).map(k => { const F = FIELD[k], nm = CROPS[F.crop].name; return [k, {tab:'farm', name:'Plantação de '+nm.toLowerCase()+' '+F.n, t:10+F.mat, need:{material:F.mat}, drop:{material:Math.floor(F.mat*.7)}, desc:'Plantação '+F.n+' de '+nm.toLowerCase()+': replanta sozinha, sem semente, e rende '+F.m+' vezes a colheita de um canteiro. A colheita aparece no estoque dela. Irrigue com barris de um poço a até 10 m ('+F.wm+'× mais água que um canteiro). Só ao ar livre.'}]; })),
   poco:{tab:'farm', name:'Poço', t:22, need:{material:10}, drop:{material:7}, desc:'Tira um barril de água a cada 90 s, sem ninguém trabalhando. Com energia (0,4 kW, rede da vila ou gerador eólico por perto) vira bomba: um barril a cada 30 s. Canteiros a até 10 m pegam os barris sozinhos e crescem mais rápido. Só ao ar livre.'},
   casa_bloco:{tab:'house', house:true, name:'Casa em bloco', t:60, need:{material:30, placaferro:6}, drop:{material:20, placaferro:3}, desc:'Casa baixa de blocos de chapa enferrujada, como as bases do Kenshi. É igual à casa que se compra na vila: dá para entrar (por dentro ninguém vê de fora), tem porta, 2º andar com escada, terraço, 2 camas e dá para mobiliar. Precisa de chão plano, fora das vilas e cidades. A obra pede ajuda de alguém do grupo.'},
+  casa_cupula:{tab:'house', house:true, name:'Casa de cúpula', t:70, need:{material:34, placaferro:8}, drop:{material:23, placaferro:4}, desc:'Prédio redondo de cúpula de cobre sobre uma plataforma, como o do centro da base do Kenshi. Mesma função da casa em bloco: entrar, 2º andar com escada, 2 camas e móveis. Sem terraço. Chão plano, fora das vilas.'},
+  casa_silo:{tab:'house', house:true, name:'Torre silo', t:75, need:{material:36, placaferro:10}, drop:{material:24, placaferro:5}, desc:'Torre alta de chapa enferrujada, de planta pequena (8 x 8 m), com telhado de fortaleza. Mesma função da casa em bloco: entrar, 2º andar com escada, 2 camas e móveis. Chão plano, fora das vilas.'},
+  galpao:{tab:'house', house:true, name:'Galpão comprido', t:80, need:{material:44, placaferro:8}, drop:{material:30, placaferro:4}, desc:'Galpão baixo e comprido (18 x 8 m) de teto curvo, com 4 camas. Mesma função da casa em bloco: entrar, 2º andar com escada e móveis. Chão plano, fora das vilas.'},
   muro:{tab:'def', name:'Muro de chapa', t:12, need:{material:8}, drop:{material:5}, desc:'Muro de aço escuro de 3 m de altura e 1 m de espessura, com grade no topo, no estilo das muralhas. Bloqueia bandidos e feras. Encaixa sozinho nos vizinhos. Com uma rampa na lateral, o topo vira passarela para o seu grupo. Poucos desenhos: leve para o jogo.'},
   portao:{tab:'def', name:'Portão', t:16, need:{material:8, placaferro:3}, drop:{material:5, placaferro:1}, desc:'Portão de aço de 3 m com grade levadiça, no mesmo alinhamento do muro. Abre sozinho para o seu grupo, seus animais, guardas e moradores, e fica fechado para bandidos e feras. O topo também é passarela.'},
   torreta:{tab:'def', name:'Torreta manual', t:20, need:{material:8, placaferro:4}, drop:{material:5, placaferro:2}, desc:'Besta pesada sobre uma base de aço. Funciona só com alguém guarnecendo: toque nela com alguém selecionado. Atira em bandidos e feras a até 26 m.'},
@@ -5584,7 +5590,7 @@ const BUILD_DEFS = {
 const SLEEPERS = ['saco','cama','colchao'];
 const BHIT = {...Object.fromEntries(Object.keys(FIELD).map(k => [k,[.4,Math.max(1.5,FIELD[k].w/2.2),.05]])), armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,3.0,.05], portao:[1.6,3.0,.05], rampa:[2.0,1.8,.05], torre:[4.2,1.8,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
 const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['farm','Fazenda'],['train','Treino'],['def','Defesa'],['house','Casas']];
-const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro',...Object.keys(FIELD),'poco','muro','portao','torreta','rampa','torre','casa_bloco'];
+const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro',...Object.keys(FIELD),'poco','muro','portao','torreta','rampa','torre','casa_bloco','casa_cupula','casa_silo','galpao'];
 const LAMPS = {lampteto:2.55, lamppar:1.8};   // lâmpadas elétricas: altura em que ficam
 const GEN_KW = {geop:3, geog:9}, GEN_R = 28, LAMP_KW = .05;   // geradores eólicos montados pelo jogador: kW e raio da rede local
 function wallSnap(h,x,z){   // parede da casa mais próxima do ponto: devolve a posição colada nela e a direção para dentro
@@ -5658,6 +5664,7 @@ function mergeBoxes(specs){   // várias caixas num só desenho: [w,h,d,x,y,z]
   for (const [w,h,d,x,y,z,rz] of specs){ const g = new THREE.BoxGeometry(w,h,d); if (rz) g.rotateZ(rz); g.translate(x,y,z); const pa = g.attributes.position.array, na = g.attributes.normal.array; for (let i = 0; i < pa.length; i++){ pos.push(pa[i]); nor.push(na[i]); } for (const k of g.index.array) idx.push(k+off); off += pa.length/3; g.dispose(); }
   const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor,3)); m.setIndex(idx); return m;
 }
+const D_d = k => HOUSES[k].d;
 function buildMesh(kind){
   const g = new THREE.Group(), box = (w,h,d,col,x,y,z,ry=0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), cm(col,col)); m.position.set(x,y,z); m.rotation.y = ry; g.add(m); return m; };
   if (kind === 'fogueira'){
@@ -5787,6 +5794,11 @@ function buildMesh(kind){
     box(1.4,.3,2.4,0x35241a,0,.15,0); box(1.3,.3,2.3,0xd9ceb4,0,.45,0); box(.9,.16,.5,0xffffff,0,.68,.8); box(1.3,.12,2.3,0x3d6f8a,0,.62,-.1);
     box(1.4,.7,.14,0x4a301f,0,.65,-1.2); box(.34,.2,.14,0x6d6d70,.4,1.1,-1.2);
     const bl = new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.06), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(.4,1.1,-1.12); g.add(bl); g.userData.bulb = bl;
+  } else if (kind === 'casa_silo'){
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(3.9,4,6,14), cm(0x6f6a64,0x6f6a64)); c.position.y = 3; g.add(c); box(3.2,2.5,.3,0x2a1d14,0,1.25,4.05);
+  } else if (kind === 'casa_cupula'){
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(4.6,5,3.2,16), cm(0xa8896a,0xa8896a)); c.position.y = 1.6; g.add(c);
+    const dm = new THREE.Mesh(new THREE.SphereGeometry(4.2,16,8,0,6.283,0,1.57), cm(0x9a5a3c,0x9a5a3c)); dm.position.y = 3.2; g.add(dm); box(3.2,2.5,.3,0x2a1d14,0,1.25,D_d(kind)/2+.05);
   } else if (HOUSES[kind]){
     const D = HOUSES[kind]; box(D.w,3.1,D.d,D.wall,0,1.55,0); box(D.w+.3,.5,D.d+.3,D.roofColor,0,3.35,0); box(3.2,2.5,.3,0x2a1d14,0,1.25,D.d/2+.05);
   } else if (kind === 'cama'){
@@ -5891,7 +5903,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'colchao' ? (b.net && eqRun1(b) > .3 ? 2.0 : 1.6) : b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], ...Object.fromEntries(Object.keys(FIELD).map(k => [k,[FIELD[k].w,FIELD[k].d]])), tear:[1.8,1.2], moinho:[1.6,1.6], casa_bloco:[11,8], poco:[1.9,1.9], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torre:[2.4,2.4], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], ...Object.fromEntries(Object.keys(FIELD).map(k => [k,[FIELD[k].w,FIELD[k].d]])), tear:[1.8,1.2], moinho:[1.6,1.6], casa_bloco:[11,8], casa_cupula:[11,9], casa_silo:[8,8], galpao:[18,8], poco:[1.9,1.9], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torre:[2.4,2.4], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -5909,7 +5921,7 @@ const gapOf = (a,b) => a === 'cadeira' || b === 'cadeira' ? (a === 'mesa' || b =
 function whyHouse(x,z,kind,face){
   const D = HOUSES[kind], w = D.w, d = D.d;
   if (Math.abs(x) > H-8 || Math.abs(z) > H-8) return 'Fora do mapa.';
-  if ((Math.abs(x) < WR+w/2+3 && Math.abs(z) < WR+d/2+3) || (CITY && Math.abs(x-CITY.x) < CITY.R+w/2+3 && Math.abs(z-CITY.z) < CITY.R+d/2+3)) return 'Só fora das vilas e cidades.';
+  if ((Math.abs(x) < WR+w/2+8 && Math.abs(z) < WR+d/2+8) || (CITY && Math.abs(x-CITY.x) < CITY.R+w/2+3 && Math.abs(z-CITY.z) < CITY.R+d/2+3)) return 'Só fora das vilas e cidades.';
   for (const [a,c] of [[0,0],[-1,-1],[1,-1],[-1,1],[1,1]]) if (Math.abs(hAt(x+a*w/2,z+c*d/2)) > .3) return 'Chão irregular: a casa precisa de terreno plano (perto da vila, de cidades e de acampamentos o chão é plano).';
   if (hitsSolid(x,z,w+.6,d+.6)) return 'Tem algo no caminho.';
   if (ores.some(o => Math.abs(o.x-x) < w/2+3 && Math.abs(o.z-z) < d/2+3)) return 'Perto demais de um veio.';
@@ -7158,7 +7170,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V225';
+const GAME_V = 'V226';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
