@@ -1223,6 +1223,13 @@ function doorsRebuild(){
 }
 // névoa escura das entradas: as que estão totalmente fechadas vão numa malha só (índices regravados quando muda quais são); as que estão aparecendo ou sumindo ficam à parte
 const FOGALL = {mesh:null, n:-1, key:''};
+const SHLOD = {t:0, hi:false, n:-1};
+function shadowLOD(dt){   // câmera alta: o chão e os prédios param de projetar sombra (cada malha custa 2 desenhos: sombra + tela); as sombras da gente continuam
+  if ((SHLOD.t -= dt) > 0) return; SHLOD.t = .5;
+  const hi = SHLOD.hi ? cam.td > 68 : cam.td > 78; if (hi === SHLOD.hi && SHLOD.n === scene.children.length) return;
+  SHLOD.hi = hi; SHLOD.n = scene.children.length; Q.dirty = true;
+  for (const c of scene.children) if (c.isMesh){ if (c.userData.s0 === undefined) c.userData.s0 = !!c.castShadow; if (c.userData.s0) c.castShadow = !hi; }
+}
 function fogRebuild(){
   if (FOGALL.mesh){ scene.remove(FOGALL.mesh); FOGALL.mesh.geometry.dispose(); }
   const list = BUILDINGS.filter(b => b.fog), pos = new Float32Array(list.length*12), uv = new Float32Array(list.length*8), v = new THREE.Vector3();
@@ -7146,6 +7153,7 @@ function animate(dt){
   if (Math.abs(LIGHT.level-LIGHT.shown) > .01){ LIGHT.shown = LIGHT.level; const l = LIGHT.level; poolMat.opacity = l*.8; poolMesh.visible = l > .02; bulbMat.color.setRGB(.29+.71*l, .29+.71*l, .29+.71*l); Q.dirty = true; }
   for (const hb of PHB){ const tg = hb.net === 'c' ? LIGHT.want*CG.sat : 0; hb.lvl += (tg-hb.lvl)*Math.min(1,dt*2); if (Math.abs(hb.lvl-(hb.lvs||0)) > .01){ hb.lvs = hb.lvl; hb.poolMat.opacity = hb.lvl*.8; hb.poolM.visible = hb.lvl > .02; const c = .29+.71*hb.lvl; hb.bulbMat.color.setRGB(c,c,c); Q.dirty = true; } }
   if (!paused && G.speed){ const sp = dt*G.speed*(.5+PW.wind*5); for (const r of ROTORS) r.rotation.x += sp; }
+  shadowLOD(dt);
   if ((PW.ledT -= dt) <= 0){ PW.ledT = .3; for (const m of MACH) if (m.led){ const k = ledMat[machState(m).led]; if (m.led.material !== k) m.led.material = k; } }
   if (DOORS.dirty) doorsRebuild(); if (FOGALL.n !== BUILDINGS.length) fogRebuild();
   for (const b of BUILDINGS){
@@ -7266,7 +7274,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V228';
+const GAME_V = 'V229';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
