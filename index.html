@@ -4097,7 +4097,7 @@ function newDay(){ traderTick(); if (!units.some(p => p.hauler && !p.dead)) spaw
   G.stock = freshStock(); for (const k in CASH) G.cash[k] = Math.min(CASH[k], G.cash[k] + Math.round(CASH[k]*.5)); G.candidates = [null,null,null]; for (let i=0;i<3;i++) G.candidates[i] = rollRecruit(); syncPatrons(); }
 
 /* ================= Energia e máquinas ================= */
-const CG = {prod:0, use:0, sat:1, flow:0, bat:0, cap:0}; const BAT_KWH = 8, BAT_IN = 4, BAT_OUT = 6;   // rede local dos geradores montados pelo jogador
+const CG = {prod:0, use:0, sat:1, flow:0, bat:0, cap:0}; const BAT = {bateria:{kwh:8, in:4, out:6}, bateriam:{kwh:24, in:10, out:14}, bateriag:{kwh:64, in:24, out:32}};   // rede local dos geradores montados pelo jogador
 const PW = {t:0, ph:Math.random()*6, wind:.55, prod:0, use:0, sat:1, flow:0, batt:30, ledT:0, uiT:0};
 const rateOf = f => f >= .66 ? 'Alta' : f >= .33 ? 'Média' : 'Baixa';
 const CROPS = {   // seed: o que se planta · out: o que a colheita dá (uma semente fica para replantar) · t: segundos de jogo até colher
@@ -5669,9 +5669,11 @@ const BUILD_DEFS = {
   lamparina:{tab:'furn', name:'Lamparina', t:4, need:{material:1, eletronico:1}, drop:{material:1, eletronico:1}, desc:'Luz pequena e fixa, boa para a casa ou o acampamento à noite. Não gasta nada. Pode ficar em cima de mesas, balcões, baús e outros móveis. Gasta 1 material de construção e 1 eletrônico.'},
   lampteto:{tab:'furn', name:'Lâmpada de teto', t:5, need:{material:1, eletronico:2}, drop:{material:1, eletronico:1}, desc:'Lâmpada pendurada no teto. Só dentro da sua casa (térreo ou 2º andar). Acende à noite e gasta 0,05 kW da rede da vila. Gasta 1 material de construção e 2 eletrônicos.'},
   lamppar:{tab:'furn', name:'Lâmpada de parede', t:5, need:{material:1, eletronico:1}, drop:{material:1, eletronico:1}, desc:'Luminária presa na parede; grude-a na parede da sua casa (térreo ou 2º andar) e ela gira sozinha para o lado certo. Acende à noite e gasta 0,05 kW da rede da vila. Gasta 1 material de construção e 1 eletrônico.'},
-  geop:{tab:'sci', name:'Gerador eólico pequeno', short:'Gerador P', t:20, need:{material:6, eletronico:3}, drop:{material:4, eletronico:2}, lock:'geop', desc:'Torre pequena com hélice. Gera até 3 kW com vento e alimenta, num raio de 28 m, a fornalha, o fogão e as lâmpadas ligados a ele. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
-  geog:{tab:'sci', name:'Gerador eólico grande', short:'Gerador G', t:34, need:{material:12, eletronico:6}, drop:{material:8, eletronico:4}, lock:'geog', desc:'Torre alta com hélice grande. Gera até 9 kW com vento e alimenta, num raio de 28 m, a fornalha, o fogão e as lâmpadas ligados a ele. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
-  bateria:{tab:'sci', name:'Bateria', short:'Bateria', t:26, need:{material:8, eletronico:6}, drop:{material:5, eletronico:3}, lock:'bateria', desc:'Guarda a sobra dos geradores eólicos (até 8 kWh) e devolve quando falta vento, de noite por exemplo. Precisa ficar dentro do raio de 28 m de um gerador. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  geop:{tab:'power', name:'Gerador eólico pequeno', short:'Gerador P', t:20, need:{material:6, eletronico:3}, drop:{material:4, eletronico:2}, lock:'geop', desc:'Torre pequena com hélice. Gera até 3 kW com vento e alimenta, num raio de 28 m, a fornalha, o fogão e as lâmpadas ligados a ele. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  geog:{tab:'power', name:'Gerador eólico grande', short:'Gerador G', t:34, need:{material:12, eletronico:6}, drop:{material:8, eletronico:4}, lock:'geog', desc:'Torre alta com hélice grande. Gera até 9 kW com vento e alimenta, num raio de 28 m, a fornalha, o fogão e as lâmpadas ligados a ele. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  bateria:{tab:'power', name:'Bateria Pequena', short:'Bateria P', t:26, need:{material:8, eletronico:6}, drop:{material:5, eletronico:3}, lock:'bateria', desc:'Guarda a sobra dos geradores eólicos (até 8 kWh; carrega 4 kW e entrega 6 kW) e devolve quando falta vento, de noite por exemplo. Precisa ficar dentro do raio de 28 m de um gerador. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  bateriam:{tab:'power', name:'Bateria Média', short:'Bateria M', t:44, need:{material:16, eletronico:12}, drop:{material:10, eletronico:6}, lock:'bateriam', desc:'Armazena a energia que os geradores eólicos não gastaram: até 24 kWh (carrega 10 kW e entrega 14 kW). Devolve à rede quando falta vento, de noite por exemplo. Precisa ficar dentro do raio de 28 m de um gerador. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
+  bateriag:{tab:'power', name:'Bateria Grande', short:'Bateria G', t:70, need:{material:32, eletronico:24}, drop:{material:20, eletronico:12}, lock:'bateriag', desc:'Banco em contêiner que armazena a energia não gasta: até 64 kWh (carrega 24 kW e entrega 32 kW). Ideal para uma base com vários geradores grandes e muitas máquinas ligadas. Precisa ficar dentro do raio de 28 m de um gerador. Só ao ar livre, fora das vilas. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   colchao:{tab:'camp', name:'Cama de qualidade', short:'Cama boa', t:18, need:{material:3, pano:4, eletronico:2}, drop:{material:2, pano:3, eletronico:1}, desc:'Colchão grosso com um ventilador e aquecedor na cabeceira. Cura 1,6 por segundo e 2,0 quando está ligado à energia (rede da vila ou gerador eólico por perto; gasta 0,08 kW enquanto alguém dorme). Vale fora das vilas e na sua casa, inclusive no 2º andar e no terraço.'},
   armario:{tab:'stor', name:'Armário de comida', t:12, need:{material:5}, drop:{material:3}, lock:'armario', desc:'Armário alto que guarda só comida, até 240 kg. Toque nele para abrir e trocar comida com a mochila. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   caixa:{tab:'stor', name:'Caixa de minério', t:12, need:{material:6}, drop:{material:4}, lock:'caixa', desc:'Caixa larga que guarda só minério (ferro e cobre), até 400 kg. Toque nela para abrir. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
@@ -5684,9 +5686,9 @@ const BUILD_DEFS = {
   boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar a Força e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama','colchao'];
-const BHIT = {...Object.fromEntries(Object.keys(FIELD).map(k => [k,[.4,Math.max(1.5,FIELD[k].w/2.2),.05]])), armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,3.0,.05], portao:[1.6,3.0,.05], rampa:[2.0,1.8,.05], torre:[4.2,1.8,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
-const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['cook','Cozinha'],['farm','Fazenda'],['train','Treino'],['def','Defesa'],['house','Casas']];
-const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','canteiro',...Object.keys(FIELD),'poco','muro','portao','torreta','rampa','torre','casa_bloco','casa_cupula','casa_silo','galpao'];
+const BHIT = {...Object.fromEntries(Object.keys(FIELD).map(k => [k,[.4,Math.max(1.5,FIELD[k].w/2.2),.05]])), armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,3.0,.05], portao:[1.6,3.0,.05], rampa:[2.0,1.8,.05], torre:[4.2,1.8,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], bateriam:[1.0,.9,.05], bateriag:[1.5,1.2,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
+const TABS = [['camp','Acampamento'],['furn','Móveis'],['stor','Estoque'],['sci','Ciência'],['power','Energia'],['cook','Cozinha'],['farm','Fazenda'],['train','Treino'],['def','Defesa'],['house','Casas']];
+const GROUND_ONLY = ['fogueira','fogao','fornalha','geop','geog','bateria','bateriam','bateriag','canteiro',...Object.keys(FIELD),'poco','muro','portao','torreta','rampa','torre','casa_bloco','casa_cupula','casa_silo','galpao'];
 const LAMPS = {lampteto:2.55, lamppar:1.8};   // lâmpadas elétricas: altura em que ficam
 const GEN_KW = {geop:3, geog:9}, GEN_R = 28, LAMP_KW = .05;   // geradores eólicos montados pelo jogador: kW e raio da rede local
 function wallSnap(h,x,z){   // parede da casa mais próxima do ponto: devolve a posição colada nela e a direção para dentro
@@ -5703,7 +5705,9 @@ const RESEARCH = {
   depgrande:{name:'Depósito grande', books:6, t:60},
   geop:{name:'Gerador eólico pequeno', books:4, t:40},
   geog:{name:'Gerador eólico grande', books:7, t:70},
-  bateria:{name:'Bateria', books:5, t:50}
+  bateria:{name:'Bateria Pequena', books:5, t:50},
+  bateriam:{name:'Bateria Média', books:8, t:80},
+  bateriag:{name:'Bateria Grande', books:12, t:120}
 };
 const PRACTICE_CAP = 15;   // o boneco improvisado só ensina até esse nível, de Força e do tipo de arma
 const ITEMS_W = u => WCLS[u.weapon].toLowerCase();
@@ -5760,6 +5764,7 @@ function mergeBoxes(specs){   // várias caixas num só desenho: [w,h,d,x,y,z]
   for (const [w,h,d,x,y,z,rz] of specs){ const g = new THREE.BoxGeometry(w,h,d); if (rz) g.rotateZ(rz); g.translate(x,y,z); const pa = g.attributes.position.array, na = g.attributes.normal.array; for (let i = 0; i < pa.length; i++){ pos.push(pa[i]); nor.push(na[i]); } for (const k of g.index.array) idx.push(k+off); off += pa.length/3; g.dispose(); }
   const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor,3)); m.setIndex(idx); return m;
 }
+BUILD_SVG.bateriam = BUILD_SVG.bateria.replace('#3d4a52','#4f6772'); BUILD_SVG.bateriag = BUILD_SVG.bateria.replace('#3d4a52','#6a8794');
 const D_d = k => HOUSES[k].d;
 function buildMesh(kind){
   const g = new THREE.Group(), box = (w,h,d,col,x,y,z,ry=0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), cm(col,col)); m.position.set(x,y,z); m.rotation.y = ry; g.add(m); return m; };
@@ -5882,6 +5887,13 @@ function buildMesh(kind){
   } else if (kind === 'bateria'){
     box(1.0,.7,.6,0x3d4a52,0,.35,0); box(1.04,.08,.64,0x2a343a,0,.72,0); box(.18,.1,.18,0xc9402f,-.28,.81,0); box(.18,.1,.18,0xe3e5e6,.28,.81,0);
     const bl = new THREE.Mesh(new THREE.BoxGeometry(.22,.1,.04), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(0,.45,.32); g.add(bl); g.userData.bulb = bl;
+  } else if (kind === 'bateriam'){
+    box(1.5,1.0,.9,0x3d4a52,0,.5,0); box(1.56,.1,.96,0x2a343a,0,1.02,0); box(.2,.12,.2,0xc9402f,-.45,1.13,0); box(.2,.12,.2,0xe3e5e6,.45,1.13,0); box(.04,.8,.92,0x2a343a,-.3,.5,0); box(.04,.8,.92,0x2a343a,.3,.5,0);
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(.4,.12,.04), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(0,.62,.46); g.add(bl); g.userData.bulb = bl;
+  } else if (kind === 'bateriag'){
+    box(2.4,1.5,1.2,0x46545c,0,.75,0); box(2.5,.12,1.3,0x2a343a,0,1.56,0); for (let i=-2;i<=2;i++) box(.05,1.3,1.22,0x2a343a,i*.46,.75,0);
+    for (const x of [-.8,0,.8]){ box(.2,.12,.2,0xc9402f,x-.2,1.68,0); box(.2,.12,.2,0xe3e5e6,x+.2,1.68,0); }
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(.7,.14,.04), new THREE.MeshBasicMaterial({color:0x3a3a3a})); bl.position.set(0,1.2,.62); g.add(bl); g.userData.bulb = bl;
   } else if (kind === 'mesa'){
     box(1.3,.12,1.3,0x6b4a2c,0,.95,0); box(.25,.9,.25,0x35241a,0,.45,0); box(.2,.28,.2,0xc9a45a,.3,1.15,-.15); box(.45,.06,.45,0xd9ceb4,-.2,1.04,.2);
   } else if (kind === 'cadeira'){
@@ -5929,13 +5941,13 @@ const netLoad = net => BUILT.reduce((n,b) => n + (b.net === net ? loadOf(b) : 0)
 function netTick(w, dt){   // quem está na vila usa a rede dela; fora dela, só quem tem um gerador montado por perto (rede local)
   let gp = 0; const gens = [], bats = [];
   for (const b of BUILT) if (GEN_KW[b.kind] && !b.site){ b.out = GEN_KW[b.kind]*w; gp += b.out; gens.push(b); }
-  for (const b of BUILT){ b.net = b.site ? 0 : inVila(b) ? 'v' : gens.length && gens.some(g => (g.x-b.x)*(g.x-b.x)+(g.z-b.z)*(g.z-b.z) < GEN_R*GEN_R) ? 'c' : 0; if (b.kind === 'bateria' && !b.site && b.net === 'c') bats.push(b); }
+  for (const b of BUILT){ b.net = b.site ? 0 : inVila(b) ? 'v' : gens.length && gens.some(g => (g.x-b.x)*(g.x-b.x)+(g.z-b.z)*(g.z-b.z) < GEN_R*GEN_R) ? 'c' : 0; if (BAT[b.kind] && !b.site && b.net === 'c') bats.push(b); }
   for (const hb of PHB) hb.net = gens.length && gens.some(g => (g.x-hb.x)*(g.x-hb.x)+(g.z-hb.z)*(g.z-hb.z) < (GEN_R+hb.w/2)*(GEN_R+hb.w/2)) ? 'c' : 0;
   const use = netLoad('c') + (LIGHT.want > .3 ? PHB.reduce((n,hb) => n + (hb.net === 'c' ? hb.nl*LAMP_KW : 0), 0) : 0), h = (dt || 0)/15; let sup = gp, flow = 0, cap = 0, ch = 0;
-  for (const b of bats){ if (!(b.ch > 0)) b.ch = 0; cap += BAT_KWH; }
+  for (const b of bats){ if (!(b.ch > 0)) b.ch = 0; cap += BAT[b.kind].kwh; }
   if (bats.length && h > 0){
-    if (gp >= use){ let rest = gp-use; for (const b of bats){ const c = Math.max(0, Math.min(rest, BAT_IN, (BAT_KWH-b.ch)/h)); b.ch += c*h; rest -= c; flow += c; } }
-    else { let need = use-gp; for (const b of bats){ const d = Math.min(need, BAT_OUT, b.ch/h); b.ch = Math.max(0, b.ch-d*h); need -= d; flow -= d; sup += d; } }
+    if (gp >= use){ let rest = gp-use; for (const b of bats){ const c = Math.max(0, Math.min(rest, BAT[b.kind].in, (BAT[b.kind].kwh-b.ch)/h)); b.ch += c*h; rest -= c; flow += c; } }
+    else { let need = use-gp; for (const b of bats){ const d = Math.min(need, BAT[b.kind].out, b.ch/h); b.ch = Math.max(0, b.ch-d*h); need -= d; flow -= d; sup += d; } }
   }
   for (const b of bats) ch += b.ch;
   CG.prod = gp; CG.use = use; CG.flow = flow; CG.bat = cap ? ch/cap : 0; CG.cap = cap; CG.sat = use > .001 ? clamp(sup/use,0,1) : 1;
@@ -6000,7 +6012,7 @@ const bagHolder = () => squad().find(o => count(o,'saco'));
 const giveAny = (u,id,n) => { let left = n - give(u,id,n); for (const o of squad()){ if (left <= 0) break; left -= give(o,id,left); } if (left > 0) log('Sem espaço na mochila: '+left+' × '+ITEMS[id].name+' ficou no chão.', BAD); };
 const nearFire = (b,r=6) => BUILT.some(k => k.kind === 'fogueira' && !k.site && Math.hypot(k.x-b.x,k.z-b.z) < r);
 const campHeal = b => (b.kind === 'colchao' ? (b.net && eqRun1(b) > .3 ? 2.0 : 1.6) : b.kind === 'cama' ? 1.2 : .35) + (nearFire(b) ? .2 : 0);   // hp por segundo   // a cama da vila cura 4,5
-const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], ...Object.fromEntries(Object.keys(FIELD).map(k => [k,[FIELD[k].w,FIELD[k].d]])), tear:[1.8,1.2], moinho:[1.6,1.6], casa_bloco:[11,8], casa_cupula:[11,9], casa_silo:[8,8], galpao:[18,8], poco:[1.9,1.9], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torre:[2.4,2.4], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
+const FOOT = {armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], tapete:[2.2,1.5], canteiro:[2.6,1.8], ...Object.fromEntries(Object.keys(FIELD).map(k => [k,[FIELD[k].w,FIELD[k].d]])), tear:[1.8,1.2], moinho:[1.6,1.6], casa_bloco:[11,8], casa_cupula:[11,9], casa_silo:[8,8], galpao:[18,8], poco:[1.9,1.9], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torreta:[1.4,1.4], lamparina:[.5,.5], tenda:[3.4,3.0], colchao:[1.3,2.3], lampteto:[.5,.5], lamppar:[.5,.5], geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], bateriam:[1.6,1.0], bateriag:[2.5,1.3], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torre:[2.4,2.4], torreta:[1.2,1.2], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9], cadeira:[.6,.6], fogueira:[1.1,1.1], saco:[.9,1.9], cama:[1.3,2.3]};
 const SURF = {mesa:1.01, balcao:1.17, balcaog:1.17, bau:.82, depgrande:1.14, caixa:.84, armario:2.08, prateleira:1.9};
 function lampBase(x,z,floor){   // móvel sob o ponto: a lamparina pode ficar em cima
   let best = null;
@@ -6081,7 +6093,7 @@ function blockTracked(x,z,w,d,pad){
   return {r, cs, cb};
 }
 function unblockTracked(t){ for (const k of t.cs){ const l = sgetK(k), i = l ? l.indexOf(t.r) : -1; if (i >= 0) l.splice(i,1); } for (const k of t.cb) bsetK(k, 0); }
-const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torre:[2.4,2.4], torreta:[1.2,1.2], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
+const BLOCK = {geop:[1.4,1.4], geog:[2.2,2.2], bateria:[1.1,.8], bateriam:[1.6,1.0], bateriag:[2.5,1.3], tear:[1.5,.9], moinho:[1.3,1.3], poco:[1.6,1.6], muro:[3.0,1.0], portao:[3.0,1.0], rampa:[6.0,1.4], torre:[2.4,2.4], torreta:[1.2,1.2], armario:[1.3,.7], caixa:[1.7,1.2], depgrande:[2.5,1.3], bau:[1.2,.8], prateleira:[1.6,.4], balcaog:[4.4,.85], balcao:[2.2,.85], mesa:[1.3,1.3], fogao:[1.05,1.05], fornalha:[2.2,1.3], boneco:[.9,.9], estante:[.7,1.9]};
 function blockFor(b){ let [w,d] = BLOCK[b.kind]; if (Math.round(b.face/(Math.PI/2)) % 2) [w,d] = [d,w]; return blockTracked(b.x,b.z,w,d,.05); }
 function activate(b){
   if (BLOCK[b.kind] && !b.floor) b.blk = blockFor(b);
@@ -6226,7 +6238,7 @@ function buildAnim(now){
   for (const b of BUILT){
     if (b.site) continue;
     if (b.rot){ b.rot.rotation.x += (.4+PW.wind*3.5)*(b.net ? 1 : .3)*(G.speed ? 1 : 0)*(1/60)*(b.kind === 'geog' ? .8 : 1.3); if (b.bulb) b.bulb.material.color.setHex(b.out > .4 ? 0x5ee07a : 0xe9c542); }
-    else if (b.kind === 'bateria'){ if (b.bulb) b.bulb.material.color.setHex(!b.net ? 0x3a3a3a : (b.ch||0) > BAT_KWH*.66 ? 0x5ee07a : (b.ch||0) > BAT_KWH*.2 ? 0xe9c542 : 0xc9402f); }
+    else if (BAT[b.kind]){ const bk = BAT[b.kind].kwh; if (b.bulb) b.bulb.material.color.setHex(!b.net ? 0x3a3a3a : (b.ch||0) > bk*.66 ? 0x5ee07a : (b.ch||0) > bk*.2 ? 0xe9c542 : 0xc9402f); }
     else if (b.kind === 'poco'){ if (b.bulb) b.bulb.material.color.setHex(b.on && eqRun1(b) > .3 ? 0x5ee07a : b.net ? 0xe9c542 : 0x3a3a3a); }
     else if (PROC[b.kind]){ if (b.bulb) b.bulb.material.color.setHex(b.on && eqRun1(b) > .3 ? 0x5ee07a : b.net ? 0xe9c542 : 0x3a3a3a); }
     else if (b.kind === 'colchao'){ if (b.bulb) b.bulb.material.color.setHex(b.net && eqRun1(b) > .3 ? 0x5ee07a : 0x3a3a3a); }
@@ -6256,7 +6268,7 @@ function openCampMenu(b,x,y){
   if (!b.site && PROC[b.kind]) add(!b.net ? 'Sem energia: monte na rede da vila ou perto de um gerador' : b.on ? (b.kind === 'tear' ? 'Tecendo' : 'Moendo')+' · '+Math.round((b.prog||0)*100)+'%' : 'Parado: ponha '+ITEMS[PROC[b.kind].i].name.toLowerCase()+(PROC[b.kind].n > 1 ? ' (mínimo '+PROC[b.kind].n+')' : ''), () => {}, true);
   if (!b.site && b.kind === 'poco') add('Barris: '+count(b,'barril')+' · '+Math.round((b.prog||0)*100)+'%'+(b.net ? (b.on ? ' · bomba ligada' : ' · bomba parada (estoque cheio)') : ' · sem energia (manual)'), () => {}, true);
   if (!b.site && (b.kind === 'canteiro' || FIELD[b.kind])) add(b.crop ? CROPS[b.crop].name+(b.water > 0 ? ' (irrigado)' : '')+' · '+Math.round((b.grow||0)*100)+'%'+(b.grow >= 1 ? ' (pronto, estoque cheio?)' : '') : 'Vazio: ponha 1 semente (cacto, raiz, batata, trigo ou algodão)', () => {}, true);
-  if (!b.site && b.kind === 'bateria') add(b.net === 'c' ? 'Carga '+(b.ch||0).toFixed(1)+' / '+BAT_KWH+' kWh · '+(CG.flow > .05 ? 'carregando' : CG.flow < -.05 ? 'descarregando' : 'parada') : 'Sem gerador por perto (raio de '+GEN_R+' m)', () => {}, true);
+  if (!b.site && BAT[b.kind]) add(b.net === 'c' ? 'Carga '+(b.ch||0).toFixed(1)+' / '+BAT[b.kind].kwh+' kWh · '+(CG.flow > .05 ? 'carregando' : CG.flow < -.05 ? 'descarregando' : 'parada') : 'Sem gerador por perto (raio de '+GEN_R+' m)', () => {}, true);
   if (who && !b.site && b.kind === 'estante') add('Abrir a estante de pesquisa', () => openLab(b));
   if (who && !b.site && STORE[b.kind]) add('Abrir: '+STORE[b.kind].name, () => openLab(b));
   if (!b.site && BHP[b.kind]){ const pc = Math.round((b.hp == null ? BHP[b.kind] : b.hp)/BHP[b.kind]*100); add('Integridade '+pc+'%', () => {}, true);
@@ -7274,7 +7286,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V229';
+const GAME_V = 'V230';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];

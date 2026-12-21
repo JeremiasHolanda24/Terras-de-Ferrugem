@@ -186,3 +186,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V227: casas do jogador se adaptam ao terreno: piso na altura do ponto mais alto, fundação de chapa até o chão, personagens/móveis/escada/cliques acompanham a altura. Limite: desnível de 3,5 m e porta sem descida alta.
 - V228: demolir casa (segurar na porta, 30 s, devolve material e móveis), rampa na porta em terreno inclinado, silo e cúpula redondos por fora, luzes das casas ligadas à rede local (gerador eólico a até 28 m, 0,05 kW por lâmpada), camas desmontadas salvas com id estável.
 - V229: câmera alta (zoom > 78) desliga as sombras projetadas do chão e dos prédios (as da gente ficam); menos trabalho nos quadros em que a sombra é recalculada.
+- V230: nova aba Energia (geradores eólicos + Bateria Pequena 8 kWh, Média 24 kWh, Grande 64 kWh) que guardam a energia não gasta; Média e Grande precisam de pesquisa.
