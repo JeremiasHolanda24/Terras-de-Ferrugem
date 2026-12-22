@@ -187,3 +187,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V228: demolir casa (segurar na porta, 30 s, devolve material e móveis), rampa na porta em terreno inclinado, silo e cúpula redondos por fora, luzes das casas ligadas à rede local (gerador eólico a até 28 m, 0,05 kW por lâmpada), camas desmontadas salvas com id estável.
 - V229: câmera alta (zoom > 78) desliga as sombras projetadas do chão e dos prédios (as da gente ficam); menos trabalho nos quadros em que a sombra é recalculada.
 - V230: nova aba Energia (geradores eólicos + Bateria Pequena 8 kWh, Média 24 kWh, Grande 64 kWh) que guardam a energia não gasta; Média e Grande precisam de pesquisa.
+- V231: Poste de energia (aba Energia): liga a rede local em corrente (20 m entre postes/gerador), alimenta 12 m ao redor; fios e lâmpada verde/vermelha.
