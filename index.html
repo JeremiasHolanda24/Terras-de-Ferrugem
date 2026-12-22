@@ -7231,7 +7231,7 @@ function animate(dt){
     }
     if (lod === 2 && !pose && !(u.lk > 0)){
       u.body.rotation.set(0,0,0); u.body.position.y = 0;
-      if (u.trunk && cam.td > 60 && !selected.has(u.id) && FAR.n < FAR.max){ u.mesh.visible = false; farPut(u); }
+      if (u.trunk && cam.td > 40 && !selected.has(u.id) && FAR.n < FAR.max){ u.mesh.visible = false; farPut(u); }
       if (u.ring){ u.ring.visible = show && selected.has(u.id) && !u.dead; u.ring.position.set(u.x, y + .09, u.z); }
       continue;
     }
@@ -7308,7 +7308,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V231';
+const GAME_V = 'V232';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
