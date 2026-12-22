@@ -189,3 +189,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V230: nova aba Energia (geradores eólicos + Bateria Pequena 8 kWh, Média 24 kWh, Grande 64 kWh) que guardam a energia não gasta; Média e Grande precisam de pesquisa.
 - V231: Poste de energia (aba Energia): liga a rede local em corrente (20 m entre postes/gerador), alimenta 12 m ao redor; fios e lâmpada verde/vermelha.
 - V232: gente distante (além de 42 m) passa a ser desenhada em lote a partir de zoom médio (antes só na câmera alta); menos desenhos com muita gente andando.
+- V233: benchmark com mais testes: praça de perto, vila inteira de cima, Pedralva, suas casas e rede de energia (fases só aparecem se existirem). Dura uns 80 s.
