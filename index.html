@@ -6980,7 +6980,8 @@ const click = (id,fn) => $(id).addEventListener('click', e => { fn(); e.currentT
 click('zin', ()=>zoom(.75)); click('zout', ()=>zoom(1.33));
 click('rl', ()=>cam.tyaw += .5); click('rr', ()=>cam.tyaw -= .5);
 click('tu', ()=>tilt(.14)); click('td', ()=>tilt(-.14));
-if (FD.fullscreenEnabled){ $('ifull').hidden = false; if (matchMedia('(pointer:coarse)').matches) $('full').hidden = false; }
+const IS_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());   // no app Android o jogo já ocupa a tela toda: sem botão de tela cheia
+if (FD.fullscreenEnabled && !IS_APP){ $('ifull').hidden = false; if (matchMedia('(pointer:coarse)').matches) $('full').hidden = false; }
 const toggleFull = async () => { try {
   if (FD.fullscreenElement){ await FD.exitFullscreen(); return; }
   await FD.documentElement.requestFullscreen(); if (screen.orientation && screen.orientation.lock && matchMedia('(pointer:coarse)').matches) await screen.orientation.lock('landscape');
@@ -7315,7 +7316,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V235';
+const GAME_V = 'V236';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];

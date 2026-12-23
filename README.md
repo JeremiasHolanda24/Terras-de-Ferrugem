@@ -194,3 +194,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - APK Android: pasta android/ (Capacitor), workflow .github/workflows/apk.yml gera o APK e publica na aba Releases (apk-latest). Tela cheia, horizontal, tela sempre ligada.
 - APK: tela cheia de verdade no Android (SystemBars insetsHandling desligado, sem faixas pretas em cima/laterais)
 - V235: colisão entre personagens por varredura (simulação ~30% mais leve) e o teste de desempenho informa se rodou no app Android ou no navegador
+- V236: app Android sem botão de tela cheia (o jogo já ocupa a tela inteira)
