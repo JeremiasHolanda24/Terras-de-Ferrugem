@@ -190,3 +190,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V231: Poste de energia (aba Energia): liga a rede local em corrente (20 m entre postes/gerador), alimenta 12 m ao redor; fios e lâmpada verde/vermelha.
 - V232: gente distante (além de 42 m) passa a ser desenhada em lote a partir de zoom médio (antes só na câmera alta); menos desenhos com muita gente andando.
 - V233: benchmark com mais testes: praça de perto, vila inteira de cima, Pedralva, suas casas e rede de energia (fases só aparecem se existirem). Dura uns 80 s.
+- V234: benchmark ignora o 1º 1,3 s das fases em que a câmera pula para um lugar novo (carregamento do terreno), para a média refletir o jogo normal.
