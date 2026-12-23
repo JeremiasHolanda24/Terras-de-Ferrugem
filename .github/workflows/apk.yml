@@ -26,8 +26,23 @@ jobs:
         run: |
           npm ci
           npm run sync
+      - name: Preparar a chave de assinatura (se cadastrada nos Secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/terras.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/terras.jks" >> "$GITHUB_ENV"
+            echo "Assinando com a chave fixa."
+          else
+            echo "Sem chave nos Secrets: usando a chave de depuração (muda a cada build)."
+          fi
       - name: Compilar o APK
         working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon

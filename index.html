@@ -5213,8 +5213,13 @@ function draw(){
     const rows = SAVESLOTS.map(i => { const v = readSave(i), cur = G.running && (G.slot||1) === i;
       if (ui.delAsk === i) return '<div class="save ask"><span><b>Apagar o jogo '+i+'?</b><small>Não dá para desfazer.</small></span><button class="danger" data-a="delyes" data-s="'+i+'">Apagar</button><button data-a="delno">Cancelar</button></div>';
       return '<div class="save'+(cur ? ' cur' : '')+'"><span><b>Jogo '+i+(cur ? ' · em uso' : '')+'</b><small>'+(v ? v.squad[0].name+' · Dia '+v.day+' · '+v.money+' moedas · '+v.squad.length+' no esquadrão'+(v.at ? ' · '+new Date(v.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '') : 'Vazio')+'</small></span>'
-        + (v ? '<button class="primary" data-a="load" data-s="'+i+'">'+(cur ? 'Recarregar' : 'Carregar')+'</button><button data-a="delask" data-s="'+i+'" aria-label="Apagar o jogo '+i+'">✕</button>' : '<button data-a="new" data-s="'+i+'">Novo jogo</button>')+'</div>'; }).join('');
-    showWin(mhead('Jogos salvos', G.running ? 'O jogo atual é salvo antes de abrir outro.' : '') + rows, 'menu');
+        + (v ? '<button class="primary" data-a="load" data-s="'+i+'">'+(cur ? 'Recarregar' : 'Carregar')+'</button><button data-a="exp" data-s="'+i+'" aria-label="Exportar o jogo '+i+'" title="Exportar (backup)">⇪</button><button data-a="delask" data-s="'+i+'" aria-label="Apagar o jogo '+i+'">✕</button>' : '<button data-a="new" data-s="'+i+'">Novo jogo</button>')+'</div>'; }).join('');
+    showWin(mhead('Jogos salvos', G.running ? 'O jogo atual é salvo antes de abrir outro.' : '') + rows + '<div class="mlist" style="margin-top:8px"><button class="wide" data-a="imp">Importar jogo (de um backup)</button></div>', 'menu');
+  } else if (view === 'savecode'){
+    const sc = ui.sc || {}, exp = sc.mode === 'exp', esc = t => String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    showWin(mhead(exp ? 'Exportar jogo '+sc.slot : 'Importar jogo', exp ? 'Copie o código e guarde (num bloco de notas, e-mail, mensagem). Serve para recuperar o jogo depois.' : 'Cole aqui o código de um backup e escolha em qual jogo ele entra.')
+      + `<div style="padding:12px 16px"><textarea id="savecode" ${exp ? 'readonly' : ''} rows="9" placeholder="${exp ? '' : 'FERR1:...'}" style="width:100%;box-sizing:border-box;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#0e0a07;color:#e9dcc3;border:1px solid #4b3424;padding:10px;resize:vertical">${esc(sc.text)}</textarea>${sc.msg ? '<p style="margin:8px 0 0;color:'+(sc.bad ? '#d9503f' : '#8fbf5a')+'">'+esc(sc.msg)+'</p>' : ''}</div>`
+      + '<div class="cfoot"><button data-a="slots">Voltar</button>' + (exp ? '<button class="primary" data-a="codecopy">Copiar código</button>' : SAVESLOTS.map(i => '<button class="primary" data-a="impgo" data-s="'+i+'">'+(readSave(i) ? 'Substituir jogo ' : 'Salvar no jogo ')+i+'</button>').join('')) + '</div>', 'menu');
   } else if (view === 'talk'){
     const b = bld(ui.place);
     showWin(head(p.keeper, p.role+', conversando com '+byId(ui.who).name, portrait(p.look))
@@ -5487,6 +5492,18 @@ const onAct = e=>{
   if (a === 'pause'){ ui.saved = false; return openWin('pause'); }
   if (a === 'savenow'){ save(); ui.saved = true; return draw(); }
   if (a === 'quit'){ save(); G.running = false; hideModal(); units.slice().forEach(removeUnit); selected.clear(); spawnGuards(); return title(); }   // a tela inicial volta só com a guarda parada, sem ninguém do jogo andando no lugar
+  if (a === 'exp'){ const raw = localStorage.getItem(slotKey(sl)); if (!raw) return draw(); let code = ''; try { code = 'FERR1:'+btoa(unescape(encodeURIComponent(raw))); } catch(e){}
+    return openWin('savecode', {sc:{mode:'exp', slot:sl, text:code, msg: code ? '' : 'Não consegui gerar o código.', bad:!code}}); }
+  if (a === 'imp') return openWin('savecode', {sc:{mode:'imp', text:'', msg:''}});
+  if (a === 'codecopy'){ const el = $('savecode'), btn = b, t = el.value; const done = () => { btn.textContent = 'Copiado!'; setTimeout(() => { if (btn.isConnected) btn.textContent = 'Copiar código'; }, 1400); };
+    el.select(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { try { document.execCommand('copy'); } catch(e){} done(); });
+    else { try { document.execCommand('copy'); } catch(e){} done(); } return; }
+  if (a === 'impgo'){ const el = $('savecode'), txt = (el ? el.value : '').trim().replace(/\s+/g,''); let d = null;
+    try { if (txt.startsWith('FERR1:')) d = JSON.parse(decodeURIComponent(escape(atob(txt.slice(6))))); } catch(e){}
+    if (!d || !d.squad || !d.squad.length) return openWin('savecode', {sc:{mode:'imp', text:el ? el.value : '', msg:'Código inválido. Copie o código inteiro, começando por FERR1:.', bad:true}});
+    if (G.running && (G.slot||1) === sl) return openWin('savecode', {sc:{mode:'imp', text:el.value, msg:'O jogo '+sl+' está em uso. Escolha outro jogo ou salve e saia antes.', bad:true}});
+    try { localStorage.setItem(slotKey(sl), JSON.stringify(d)); } catch(e){ return openWin('savecode', {sc:{mode:'imp', text:el.value, msg:'Sem espaço para gravar o jogo.', bad:true}}); }
+    ui.delAsk = 0; return openWin('slots'); }
   if (a === 'slots'){ ui.delAsk = 0; return openWin('slots'); }
   if (a === 'delask'){ ui.delAsk = sl; return draw(); }
   if (a === 'delno'){ ui.delAsk = 0; return draw(); }
@@ -7318,7 +7335,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V241';
+const GAME_V = 'V242';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];

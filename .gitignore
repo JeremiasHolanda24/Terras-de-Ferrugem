@@ -1,3 +1,7 @@
 tests/out/
 node_modules/
 www/
+
+*.jks
+*.keystore
+SEGREDOS*
