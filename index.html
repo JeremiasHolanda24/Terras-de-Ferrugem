@@ -4961,7 +4961,9 @@ const chosen = () => squad().filter(u => selected.has(u.id));
 function showWin(html, cls){ showCard(html); $('card').className = 'card panel' + (cls ? ' '+cls : ''); }
 function hideModal(){ ui.view = null; ui.pick = null; $('modal').hidden = true; $('modal').classList.remove('low'); paused = false; }
 function closeModal(){ hideModal(); if (!G.running) return; renderSquad(); hud(); save(); }
-function openWin(view, data){ Object.assign(ui, {pick:null, tap:0}, data); ui.view = view; paused = true; draw(); $('card').scrollTop = 0; }
+const LIVE_VIEWS = ['inv','stats','rep'];   // janelas que NÃO pausam: o jogo segue andando por trás (menu, configurações e as demais pausam)
+const liveView = () => LIVE_VIEWS.includes(ui.view);
+function openWin(view, data){ Object.assign(ui, {pick:null, tap:0}, data); ui.view = view; paused = !LIVE_VIEWS.includes(view); draw(); $('card').scrollTop = 0; }
 let introOn = false;
 function title(){
   const ls = latestSlot(), sv = ls && readSave(ls), fr = freeSlot();
@@ -7105,7 +7107,7 @@ function sampleHz(iv){
 // qualidade automática: mira a taxa da tela (ou do limitador), ajusta primeiro a resolução em passos finos
 // e só depois troca de nível (sombras, nitidez). Reage rápido ao engasgo e sobe devagar para não oscilar.
 function measure(raw){
-  if (raw > 1 || !$('modal').hidden){ Q.t = Q.n = Q.ft = Q.fn = 0; return; } // aba oculta ou menu aberto
+  if (raw > 1 || (!$('modal').hidden && !liveView())){ Q.t = Q.n = Q.ft = Q.fn = 0; return; } // aba oculta ou menu aberto
   Q.ft += raw; Q.fn++; if (Q.ft > .5){ Q.rate = Math.round(Q.fn/Q.ft); Q.ft = Q.fn = 0; }
   if (Q.mode !== 'auto' || !G.running){ Q.t = Q.n = 0; return; }
   Q.t += raw; Q.n++; if (Q.t < 1.5) return;
@@ -7335,7 +7337,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V243';
+const GAME_V = 'V244';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
@@ -7419,10 +7421,10 @@ function frame(now){
   const cap = introOn ? 20 : Q.cap; // na tela inicial a câmera desliza devagar: 20 quadros bastam
   if (cap){ const gap = 1000/cap; if (now < nextT - 2){ requestAnimationFrame(frame); return; } nextT = Math.max(nextT + gap, now - gap*.5); }
   // com um menu aberto, 10 quadros por segundo bastam (poupa bateria)
-  if (!$('modal').hidden && now - lastDraw < 100){ requestAnimationFrame(frame); return; }
+  if (!$('modal').hidden && !liveView() && now - lastDraw < 100){ requestAnimationFrame(frame); return; }
   const raw = (now-last)/1000, dt = clamp(raw, 0, .05); last = lastDraw = now; buildAnim(now);
   measure(raw); const b0 = BM.on ? performance.now() : 0;
-  if (G.running && !paused && $('modal').hidden){
+  if (G.running && !paused && ($('modal').hidden || liveView())){
     let left = dt*G.speed;
     while (left > 1e-5 && G.running){ const s = Math.min(.05,left); tick(s); left -= s; }
     if ((G.saveT += dt) > 8){ G.saveT = 0; save(); }
@@ -7478,7 +7480,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 addEventListener('pagehide', save);
-function autoPause(){ if (G.running && !introOn && $('modal').hidden){ ui.saved = false; openWin('pause'); } }   // saiu do jogo (outro app, tela apagada, aba): abre o menu de pausa
+function autoPause(){ if (G.running && !introOn && ($('modal').hidden || liveView())){ ui.saved = false; openWin('pause'); } }   // saiu do jogo (outro app, tela apagada, aba): abre o menu de pausa
 document.addEventListener('visibilitychange', () => { SFX.sleep(document.hidden); if (document.hidden){ autoPause(); save(); } });
 addEventListener('pagehide', autoPause);
 addEventListener('blur', () => { if (IS_APP) autoPause(); });
