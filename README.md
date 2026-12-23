@@ -192,3 +192,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V233: benchmark com mais testes: praça de perto, vila inteira de cima, Pedralva, suas casas e rede de energia (fases só aparecem se existirem). Dura uns 80 s.
 - V234: benchmark ignora o 1º 1,3 s das fases em que a câmera pula para um lugar novo (carregamento do terreno), para a média refletir o jogo normal.
 - APK Android: pasta android/ (Capacitor), workflow .github/workflows/apk.yml gera o APK e publica na aba Releases (apk-latest). Tela cheia, horizontal, tela sempre ligada.
+- APK: tela cheia de verdade no Android (SystemBars insetsHandling desligado, sem faixas pretas em cima/laterais)

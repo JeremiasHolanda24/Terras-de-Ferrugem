@@ -3,6 +3,17 @@
   "appName": "Terras de Ferrugem",
   "webDir": "www",
   "backgroundColor": "#14100c",
-  "android": { "allowMixedContent": false },
-  "server": { "androidScheme": "https" }
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "style": "DARK",
+      "hidden": true
+    }
+  }
 }
