@@ -6534,7 +6534,7 @@ function placeCamera(){
   cam.f = [-s*cp, -sp, -c*cp]; cam.r = [c, 0, -s]; cam.u = [-s*sp, cp, -c*sp];
   cam.foc = cam.h/2 / Math.tan(48*Math.PI/360);
   camera.position.set(cam.px,cam.py,cam.pz); camera.lookAt(cam.x,1+cam.gy,cam.z);
-  if (SHK > .01){ const q = SHK*SHK*.9*Math.max(.5,d/24); camera.position.x += (Math.random()-.5)*q; camera.position.y += (Math.random()-.5)*q; camera.position.z += (Math.random()-.5)*q; SHK *= .86; } else SHK = 0;
+  if (SHK > .01){ const q = SHK*5*Math.max(.7,d/24);   /* antes era SHK² (golpe médio = 0,05 m, invisível); agora linear: 0,25 → ±0,8 m (~13 px), 0,5 → ±1,7 m (~27 px) */ camera.position.x += (Math.random()-.5)*q; camera.position.y += (Math.random()-.5)*q; camera.position.z += (Math.random()-.5)*q; SHK *= .86; } else SHK = 0;
   /* tela mais larga mostra mais mapa de lado: encurta o alcance para compensar */ const vw = Q.view*(introOn ? .55 : 1)*clamp(1.6/(cam.w/cam.h), .72, 1); const zt = clamp((d-30)/70,0,1); // de longe, desenha menos além do ponto de foco
   VIEWR = d+(140-80*zt)*vw*(1-.8*STORM);   // até onde o jogo desenha tudo (blocos, gente); além disso só o horizonte simplificado
   HORR = Q.hor && !introOn ? (Q.level >= 2 ? 170 : Q.level === 1 ? 110 : 0)*Q.view*(1-.7*STORM) : 0;
@@ -7318,7 +7318,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V239';
+const GAME_V = 'V240';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
