@@ -4511,6 +4511,7 @@ function liveTick(dt){
   cvStep(dt);
   if ((L.chk -= dt) <= 0){ L.chk = .6; ruinStep(); }
 }
+const OVL = [];
 function tick(dt){
   powerTick(dt); campTick(dt);
   G.time += dt/360; if (G.time >= 1){ G.time -= 1; G.day++; newDay(); log('Dia '+G.day+' nas Terras de Ferrugem.'); }
@@ -4599,16 +4600,22 @@ function tick(dt){
       }
     }
   }
-  // evita sobreposição
-  for (let i=0;i<units.length;i++){
-    const a = units[i]; if (!standing(a) || a.pose || a.climb || a.far) continue;
-    for (let j=i+1;j<units.length;j++){
-      const b = units[j]; if (!standing(b) || b.pose || b.climb || b.far || a.floor !== b.floor) continue;
-      const dx=b.x-a.x, dz=b.z-a.z, d=Math.hypot(dx,dz);
-      if (d >= .9) continue;
-      const nx = d>.001?dx/d:1, nz = d>.001?dz/d:0, p = (.9-d)*Math.min(.5,dt*6);
-      if (a.floor || free(a.x-nx*p, a.z-nz*p)){ a.x-=nx*p; a.z-=nz*p; }
-      if (b.floor || free(b.x+nx*p, b.z+nz*p)){ b.x+=nx*p; b.z+=nz*p; }
+  // evita sobreposição (varredura por x: só compara quem está a menos de .9 de distância, em vez de todos contra todos)
+  {
+    const L = OVL; L.length = 0;
+    for (let i=0;i<units.length;i++){ const a = units[i]; if (!a.far && !a.pose && !a.climb && standing(a)) L.push(a); }
+    for (let i=1;i<L.length;i++){ const a = L[i]; let j = i-1; while (j >= 0 && L[j].x > a.x){ L[j+1] = L[j]; j--; } L[j+1] = a; }
+    for (let i=0;i<L.length;i++){
+      const a = L[i];
+      for (let j=i+1;j<L.length;j++){
+        const b = L[j], dx = b.x-a.x; if (dx >= .9) break;
+        if (a.floor !== b.floor) continue;
+        const dz = b.z-a.z; if (dz >= .9 || dz <= -.9) continue;
+        const d = Math.sqrt(dx*dx+dz*dz); if (d >= .9) continue;
+        const nx = d>.001?dx/d:1, nz = d>.001?dz/d:0, p = (.9-d)*Math.min(.5,dt*6);
+        if (a.floor || free(a.x-nx*p, a.z-nz*p)){ a.x-=nx*p; a.z-=nz*p; }
+        if (b.floor || free(b.x+nx*p, b.z+nz*p)){ b.x+=nx*p; b.z+=nz*p; }
+      }
     }
   }
   // paredes e objetos são sólidos: ninguém atravessa (depois da separação, para a parede sempre vencer)
@@ -7308,7 +7315,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V234';
+const GAME_V = 'V235';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
@@ -7351,7 +7358,7 @@ function benchEnd(){
   let gpu = '?'; try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); if (e) gpu = g.getParameter(e.UNMASKED_RENDERER_WEBGL); } catch(e){}
   const inf = renderer.info, mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize/1e6)+' MB' : '?';
   L.push('Mundo: '+(H*2/1000).toFixed(1).replace('.',',')+' km · semente '+WSEED+' · relevo v'+TERV+' · '+units.length+' personagens');
-  L.push('Aparelho: '+gpu+' · '+(navigator.hardwareConcurrency||'?')+' núcleos · '+(navigator.deviceMemory ? navigator.deviceMemory+' GB' : '? GB')+' · tela '+innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1)+'x · '+(matchMedia('(pointer:coarse)').matches ? 'toque' : 'mouse'));
+  L.push('Aparelho: '+gpu+' · '+(navigator.hardwareConcurrency||'?')+' núcleos · '+(navigator.deviceMemory ? navigator.deviceMemory+' GB' : '? GB')+' · tela '+innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1)+'x · '+(matchMedia('(pointer:coarse)').matches ? 'toque' : 'mouse')+' · '+(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? 'app Android' : 'navegador'));
   L.push('Qualidade: modo '+Q.mode+' nível '+BM.q0.level+'→'+Q.level+' · resolução '+f(BM.q0.pr,2)+'→'+f(renderer.getPixelRatio(),2)+' · visão '+Q.view+' · sombras '+(Q.noSh ? 'off' : 'on')+' · horizonte '+(Q.hor ? 'on' : 'off')+' · limite '+(Q.cap||'livre')+' FPS · tela cheia '+(document.fullscreenElement ? 'sim' : 'não'));
   L.push('Cena agora: '+inf.render.calls+' desenhos · '+Math.round(inf.render.triangles/1000)+'k triângulos · '+inf.memory.geometries+' geometrias · '+inf.memory.textures+' texturas · memória JS '+mem+' · blocos '+CHUNKS.size+' · pedaços de terreno '+(BIGT ? TILES.size : '-'));
   { const kinds = {}; for (const b of BUILT) if (!b.orig && !b.site) kinds[b.kind] = (kinds[b.kind]||0)+1;

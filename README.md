@@ -193,3 +193,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V234: benchmark ignora o 1º 1,3 s das fases em que a câmera pula para um lugar novo (carregamento do terreno), para a média refletir o jogo normal.
 - APK Android: pasta android/ (Capacitor), workflow .github/workflows/apk.yml gera o APK e publica na aba Releases (apk-latest). Tela cheia, horizontal, tela sempre ligada.
 - APK: tela cheia de verdade no Android (SystemBars insetsHandling desligado, sem faixas pretas em cima/laterais)
+- V235: colisão entre personagens por varredura (simulação ~30% mais leve) e o teste de desempenho informa se rodou no app Android ou no navegador
