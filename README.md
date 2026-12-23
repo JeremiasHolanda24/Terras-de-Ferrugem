@@ -199,3 +199,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V238: sem a margem de 8px do body (faixa nas bordas do app) e sem as tarjas de cinema da tela inicial no celular
 - V239: sem a marca azul ao tocar em botões e abas no app Android
 - V240: tremor de câmera visível (antes a força era elevada ao quadrado e quase não se notava)
+- V241: os botões Ligado/Desligado de Tremor de câmera e Horizonte distante passam a funcionar (o clique não chegava ao código)

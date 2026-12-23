@@ -5503,7 +5503,7 @@ const onAct = e=>{
     if (a === 'look-save' && u){ for (const k of LOOK_KEYS) u[k] = d[k]; u.name = cleanName(d.name).trim() || u.name; dress(u); if (u.body) sizeBody(u.body,u); save(); }
     ui.view = d.back || 'stats'; ui.draft = null; draw(); return; }
   if (a === 'close') return ['story','creator','seed','ready'].includes(ui.view) || (!G.running && !introOn) ? leaveNew() : closeModal();
-  if (/^(fps|shadows|names|tex|gfx|cap|set)-/.test(a)){
+  if (/^(fps|shadows|names|shk|hor|tex|gfx|cap|set)-/.test(a)){
     if (a.startsWith('fps-')) Q.fps = a === 'fps-1';
     else if (a.startsWith('shadows-')){ Q.noSh = a === 'shadows-0'; applyQuality(); }
     else if (a.startsWith('names-')) Q.labels = a === 'names-1';
@@ -7318,7 +7318,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V240';
+const GAME_V = 'V241';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
