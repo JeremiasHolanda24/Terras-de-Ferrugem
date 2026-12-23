@@ -196,3 +196,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V235: colisão entre personagens por varredura (simulação ~30% mais leve) e o teste de desempenho informa se rodou no app Android ou no navegador
 - V236: app Android sem botão de tela cheia (o jogo já ocupa a tela inteira)
 - V237: no app Android a música e o som começam sozinhos na abertura, sem precisar tocar na tela
+- V238: sem a margem de 8px do body (faixa nas bordas do app) e sem as tarjas de cinema da tela inicial no celular

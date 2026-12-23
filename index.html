@@ -14,7 +14,7 @@
   color-scheme:dark;
 }
 [hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%;margin:0;padding:0}   /* sem a margem padrão de 8px do navegador: era ela que deixava a faixa nas bordas do app */
 body{background:var(--bg);color:var(--ink);font:13px/1.4 var(--body);overflow:hidden}
 #app{position:relative;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
 #view,#over{position:absolute;inset:0}
@@ -76,6 +76,7 @@ button:disabled{opacity:.45;cursor:default}
   background:radial-gradient(130% 100% at 72% 58%,transparent 38%,rgba(8,5,3,.8) 100%),linear-gradient(90deg,rgba(12,8,5,.86) 0%,rgba(12,8,5,.45) 36%,rgba(12,8,5,0) 64%)}
 #intro::before,#intro::after{content:'';position:absolute;left:0;right:0;height:8vh;background:#090604;z-index:0;pointer-events:none}
 #intro::before{top:0;border-bottom:1px solid #2a1c10}#intro::after{bottom:0;border-top:1px solid #2a1c10}
+@media (pointer:coarse){#intro::before,#intro::after{display:none}.itag,.ihint{bottom:14px}#imus{top:14px}}   /* celular: sem as tarjas de cinema, a tela inicial ocupa tudo */
 #intro>*{position:relative;z-index:1}
 #intro[hidden]{display:none}
 .ifull{position:absolute!important;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));width:46px;height:46px;min-height:0;padding:0;display:grid;place-items:center;background:rgba(20,14,9,.72);border:1px solid #6a5238;border-radius:3px;z-index:3!important}
@@ -7316,7 +7317,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V237';
+const GAME_V = 'V238';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
