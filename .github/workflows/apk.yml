@@ -1,0 +1,45 @@
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+    paths: [index.html, 'mus/**', 'android/**', capacitor.config.json, package.json, package-lock.json, .github/workflows/apk.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar dependências e copiar o jogo para o app
+        run: |
+          npm ci
+          npm run sync
+      - name: Compilar o APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Renomear
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Terras-de-Ferrugem.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Terras-de-Ferrugem-apk
+          path: Terras-de-Ferrugem.apk
+      - name: Publicar na aba Releases (link fixo para baixar no celular)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest Terras-de-Ferrugem.apk --title "Terras de Ferrugem (APK)" --notes "Versão do jogo: commit ${GITHUB_SHA::7}. Baixe o APK, abra no celular e permita instalar de fontes desconhecidas."

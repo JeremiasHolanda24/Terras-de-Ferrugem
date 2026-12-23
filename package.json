@@ -1,0 +1,15 @@
+{
+  "name": "terras-de-ferrugem",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Terras de Ferrugem: empacotamento Android (Capacitor) do jogo em index.html",
+  "scripts": {
+    "prepare-web": "rm -rf www && mkdir www && cp index.html www/ && cp -r mus www/",
+    "sync": "npm run prepare-web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^9.2.1"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "appId": "com.jeremiasholanda.terrasdeferrugem",
+  "appName": "Terras de Ferrugem",
+  "webDir": "www",
+  "backgroundColor": "#14100c",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}
