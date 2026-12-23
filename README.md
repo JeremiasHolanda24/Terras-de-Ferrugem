@@ -202,3 +202,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V241: os botões Ligado/Desligado de Tremor de câmera e Horizonte distante passam a funcionar (o clique não chegava ao código)
 - APK: assinatura fixa (chave nos Secrets do GitHub) e versionCode pelo número do build; V242: exportar e importar jogo salvo por código (backup)
 - APK: corrigido o versionCode do build.gradle
+- V243: o jogo abre o menu de pausa sozinho ao sair do app (outro app, tela apagada, aba oculta)

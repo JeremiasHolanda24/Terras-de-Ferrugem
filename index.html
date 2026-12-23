@@ -7335,7 +7335,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V242';
+const GAME_V = 'V243';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
@@ -7478,7 +7478,10 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 addEventListener('pagehide', save);
-document.addEventListener('visibilitychange', () => { SFX.sleep(document.hidden); if (document.hidden) save(); });
+function autoPause(){ if (G.running && !introOn && $('modal').hidden){ ui.saved = false; openWin('pause'); } }   // saiu do jogo (outro app, tela apagada, aba): abre o menu de pausa
+document.addEventListener('visibilitychange', () => { SFX.sleep(document.hidden); if (document.hidden){ autoPause(); save(); } });
+addEventListener('pagehide', autoPause);
+addEventListener('blur', () => { if (IS_APP) autoPause(); });
 addEventListener('pagehide', () => SFX.sleep(true));
 addEventListener('pageshow', () => SFX.sleep(document.hidden));
 spawnGuards();
