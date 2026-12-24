@@ -281,6 +281,8 @@ button.slot:hover{background:#2a241b}
 .creator .opt{grid-template-columns:minmax(0,1fr) minmax(0,3fr)}
 @media (max-width:560px){.stories{grid-template-columns:minmax(0,1fr)}.crt{grid-template-columns:minmax(0,1fr)}.pv{z-index:1;background:var(--deep);padding-bottom:6px;top:60px}.pvc{height:170px;width:auto;margin:0 auto}.pv>button{display:block}.creator .opt{grid-template-columns:minmax(0,1fr);gap:4px}}
 @media (max-height:520px){.card.story .stories{grid-template-columns:repeat(2,minmax(0,1fr))}.stories button{padding:6px 9px}.cfoot{bottom:-10px;margin-bottom:-10px;padding:6px 0 10px}.cfoot button{min-height:36px}.crt{grid-template-columns:170px minmax(0,1fr)}.pv{top:46px}.pvc{width:auto;height:158px}.tale{padding:7px 10px;line-height:1.45}}
+#tut{position:absolute;z-index:5;top:max(58px,calc(env(safe-area-inset-top,0px) + 50px));left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 24px));box-sizing:border-box;padding:8px 12px 9px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;pointer-events:auto}
+#tut[hidden]{display:none}#tut small{grid-column:1/3;color:var(--soft);letter-spacing:.14em;text-transform:uppercase;font-size:10px}#tut b{font:700 16px var(--display);color:var(--rust);letter-spacing:.04em}#tut span{grid-column:1/2;color:var(--ink);font-size:12.5px;line-height:1.35}#tut button{grid-row:2/4;grid-column:2;min-height:0;padding:6px 10px;font-size:11px}#tut .bar{grid-column:1/3;height:3px;background:#0006;margin-top:5px}#tut .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 #umenu{position:absolute;z-index:6;display:flex;flex-direction:column;gap:4px;padding:6px;min-width:150px}
 #umenu b{font:700 14px var(--display);color:var(--rust);padding:0 2px 2px}
 
@@ -407,6 +409,7 @@ body.ui-edit #over,body.ui-edit #ctx,body.ui-edit #buildbar{pointer-events:none}
     <div id="ctx"></div>
     <div id="dock"><section id="sheet" class="panel" aria-label="Personagem selecionado" hidden></section><div id="squad"></div></div>
   </div>
+  <div id="tut" class="panel" hidden><small id="tutn"></small><b id="tutt"></b><span id="tutd"></span><button id="tuts">Pular</button><div class="bar"><i id="tutb"></i></div></div>
   <div id="intro" hidden><button id="ifull" class="ifull" aria-label="Tela cheia" title="Tela cheia" hidden><svg viewBox="0 0 24 24"><g class="in"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="out"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg></button><div class="ibox">
     <div class="eyebrow">Sobrevivência · Mineração · Comércio</div>
     <h1><span>Terras de</span>Ferrugem</h1>
@@ -3642,8 +3645,49 @@ function talkOk(u){
     && (u.team === 'civil' || u.team === 'guard') && u.pose !== 'sleep' && !u.alarm && (u.pose !== 'sit' || u.civSit);
 }
 function talkEnd(c){ c.a.chat = c.b.chat = null; }
+/* ---------- Conversas do próprio grupo (balões entre os personagens do esquadrão) ---------- */
+const SQC = {t:8};
+const SQ_GEN = [
+  ['{b}, você acha que a gente se dá bem por aqui?','Se não parar de reclamar, {a}, talvez.','Justo.'],
+  ['Estranho esse silêncio.','Silêncio no deserto nunca é bom sinal.','Então fique de olho.'],
+  ['Lembra de onde a gente partiu?','Como esquecer? Não tinha nem um prego.','E olhe agora.'],
+  ['Se der certo, ainda monto uma casa decente.','Com telhado?','Com telhado e tudo.'],
+  ['{b}, passa a água depois.','Só se você carregar a minha parte do material.','Combinado.'],
+  ['Queria um prato quente.','Queria uma cama de verdade.','Um dia chegamos lá.'],
+  ['Já pensou em juntar dinheiro e comprar a casa da vila?','Todo dia.','Então continue minerando.'],
+  ['Estou ficando bom nisso, {b}.','Nisso o quê?','Em sobreviver.'],
+];
+const SQ_AM = [['Bom dia, {b}. Dormiu bem?','Dormi no chão. E você?','Pior. O vento não parou.'],['O sol já veio forte.','Melhor trabalhar cedo, antes do calor.','Concordo.']];
+const SQ_PM = [['Esse sol está de matar.','Procura uma sombra, {a}.','Não tem nenhuma. Nem uma.'],['Já é meio-dia?','Passou. Sua barriga que diz.','Verdade, estou faminto.']];
+const SQ_EVE = [['A noite aqui é fria.','E cheia de bicho.','Vamos montar o acampamento logo.'],['O dia rendeu.','Rendeu mais para mim, {b}.','Conversa. Eu carreguei mais.']];
+const SQ_HUNGRY = [['Estou morrendo de fome.','Eu também. Alguém tem pão?','Só ração... e olhe lá.'],['Meu estômago está roncando.','Dá para ouvir daqui, {a}.','Então compre comida na vila.']];
+const SQ_LOAD = [['Essa mochila está pesando uma tonelada.','Você também está carregando pedra, {a}?','Só o suficiente para treinar o braço.'],['Quanto peso você aguenta, {b}?','Menos do que gostaria.','A gente se acostuma. Ou desiste.']];
+const SQ_HURT = [['Isso ainda dói muito.','Deixa eu ver. Está feio, {a}.','Passa um curativo antes que infeccione.'],['Não estou nada bem, {b}.','Aguenta mais um pouco. A vila está perto.','Se você diz.']];
+const SQ_OUT = [['Estamos muito longe das muralhas.','Por isso mesmo, fique atento.','Já vi pegadas de saqueador por ali.'],['Dá para sentir que tem alguém olhando.','Não brinca, {b}.','Não estou brincando.']];
+const SQ_TOWN = [['Pelo menos aqui dentro tem guarda.','Dormir sem medo ajuda.','Até a gente agradece.'],['Vamos passar na loja?','Depois de vender o minério.','E pagar o aluguel da cama.']];
+const SQ_MINER = [['Esse veio parece rico.','Tomara. O ferro anda barato.','Cobre é que dá dinheiro.'],['Já tiramos muito ferro hoje.','E nada de achar cobre.','Paciência, {a}.']];
+function sqOk(u){ return u.team === 'player' && !u.dead && !u.down && !u.chat && !u.alarm && !u.climb && !u.fly && !u.carriedBy && u.jailed == null && u.pose !== 'sleep' && !(u.hurt > 0) && !(u.order && (u.order.type === 'attack' || u.order.type === 'heal')); }
+function sqChat(){
+  const l = squad().filter(sqOk); if (l.length < 2) return;
+  for (const a of l.sort(() => Math.random()-.5)){
+    const b = l.find(o => o !== a && a.floor === o.floor && Math.hypot(a.x-o.x, a.z-o.z) < 4.2); if (!b) continue;
+    if (findFoe(a, 20) || findFoe(b, 20)) return;
+    const fn = n => n.split(' ')[0], sub = z => z.map(t => t.replace(/\{a\}/g, fn(a.name)).replace(/\{b\}/g, fn(b.name)));
+    const pools = [SQ_GEN, SQ_GEN, G.time < .4 ? SQ_AM : G.time < .62 ? SQ_PM : SQ_EVE];
+    if (a.hunger < 40 || b.hunger < 40) pools.push(SQ_HUNGRY, SQ_HUNGRY);
+    if (load(a) > capOf(a)*.7 || load(b) > capOf(b)*.7) pools.push(SQ_LOAD, SQ_LOAD);
+    if (a.hp < a.max*.5 || b.hp < b.max*.5) pools.push(SQ_HURT, SQ_HURT);
+    if (inTown(a)) pools.push(SQ_TOWN); else pools.push(SQ_OUT);
+    if ((a.order && a.order.type === 'mine') || (b.order && b.order.type === 'mine')) pools.push(SQ_MINER, SQ_MINER);
+    const who = (a.hunger < b.hunger || a.hp/a.max < b.hp/b.max) ? [a,b] : [b,a];   // quem está pior fala primeiro
+    const ch = {a:who[0], b:who[1], lines:sub(pick(pick(pools))), rum:null, i:0, t:rand(.2,.8), squad:true};
+    who[0].chat = who[1].chat = ch; TALK.list.push(ch); return;
+  }
+}
+function sqOk2(u){ return !u.dead && !u.down && !u.alarm && !(u.hurt > 0) && !(u.order && (u.order.type === 'attack' || u.order.type === 'heal')); }
 function talkScan(){
   if (TALK.list.length >= TALK.max || G.alertT > 0) return;
+  if (SQC.t <= TALK.clock){ SQC.t = TALK.clock + rand(16,38); sqChat(); }
   const c = [];
   for (const u of units){ if (c.length >= 40) break; if (talkOk(u) && Math.abs(u.x-cam.tx) < 40 && Math.abs(u.z-cam.tz) < 40 && !(u.cool > TALK.clock)) c.push(u); }
   for (let i = 0; i < c.length; i++){
@@ -3690,7 +3734,7 @@ function talkDraw(dt){
     if (c.say){ const w = c.who; if (!concealed(w)){ const p = project(w.x, unitY(w)+(w.pose==='sit'?2.7:3.1), w.z); if (p) bubble(c.say,p.x,p.y-4); } }
   }
 }
-function talkOk2(u){ return !u.dead && !u.down && !u.order && u.pose !== 'sleep' && !u.far && !u.alarm; }
+function talkOk2(u){ if (u.team === 'player') return sqOk2(u); return !u.dead && !u.down && !u.order && u.pose !== 'sleep' && !u.far && !u.alarm; }
 const pops = [];
 function pop(u,text,color){ pops.push({x:u.x+rand(-.4,.4), z:u.z, y:unitY(u)+2.8, t:1, text, color}); if (pops.length>30) pops.shift(); }
 
@@ -4818,6 +4862,7 @@ function start(data, slot, draft){
   cam.tx = squad()[0].x; cam.tz = squad()[0].z; cam.x = cam.tx; cam.z = cam.tz; cam.follow = false; streamWorld(true);
   hideIntro(); hideModal(); setSpeed(1); renderSquad(); hud(); placeCamera(); warmBuildings();
   log(data ? 'Jogo carregado. Seu esquadrão está de volta.' : storyOf(draft.story).hello, GOLD);
+  TUT.on = false; $('tut').hidden = true; if (!data) tutBegin();
   { const o = WORLD.oresIn.filter(q => q[2]==='ferro').sort((a,b) => Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]))[0]; log('Comece minerando '+(o ? dirTxt(dirOf(o[0],o[1])) : 'perto')+' da cidade e venda na loja.'); }
 }
 
@@ -5114,6 +5159,7 @@ function draw(){
       + Object.values(FAC).map(row).join('') + '<div class="mlist"><button class="primary wide" data-a="close">Continuar</button></div>', 'menu');
   } else if (view === 'help'){
     showWin(mhead('Como jogar', 'Toque num assunto para abrir. O jogo salva sozinho neste navegador.')
+      + (G.running ? '<div class="mlist" style="margin-bottom:8px"><button class="wide" data-a="tutgo">Refazer o tutorial</button></div>' : '')
       + HELP.map(([n,body],i) => `<details class="topic"${i?'':' open'}><summary>${n}</summary>${body}</details>`).join(''), 'menu help');
   } else if (view === 'config'){
     const tab = ui.tab || 'som';
@@ -5512,6 +5558,7 @@ const onAct = e=>{
     if (G.running && (G.slot||1) === sl) return openWin('savecode', {sc:{mode:'imp', text:el.value, msg:'O jogo '+sl+' está em uso. Escolha outro jogo ou salve e saia antes.', bad:true}});
     try { localStorage.setItem(slotKey(sl), JSON.stringify(d)); } catch(e){ return openWin('savecode', {sc:{mode:'imp', text:el.value, msg:'Sem espaço para gravar o jogo.', bad:true}}); }
     ui.delAsk = 0; return openWin('slots'); }
+  if (a === 'tutgo'){ closeModal(); tutBegin(true); return; }
   if (a === 'slots'){ ui.delAsk = 0; return openWin('slots'); }
   if (a === 'delask'){ ui.delAsk = sl; return draw(); }
   if (a === 'delno'){ ui.delAsk = 0; return draw(); }
@@ -7343,7 +7390,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V245';
+const GAME_V = 'V246';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
@@ -7440,6 +7487,7 @@ function frame(now){
   if (G.running && ui.view === 'lab' && !$('modal').hidden && mtarget() && mtarget().kind === 'fornalha'){ powerTick(dt); campTick(dt); if ((PW.uiT += dt) > .25){ PW.uiT = 0; refreshForge(); } }
   if (G.running && ui.view === 'machine' && ui.npc == null && !$('modal').hidden){ powerTick(dt); if ((PW.uiT += dt) > .25){ PW.uiT = 0; refreshMachine(); } }
   if (BM.on) benchDrive(dt);
+  if (TUT.on) tutTick(raw);
   const pan = cam.d*.85*dt;
   let ix = (keys[KB.right]||keys.ArrowRight?1:0) - (keys[KB.left]||keys.ArrowLeft?1:0);
   let iz = (keys[KB.up]||keys.ArrowUp?1:0) - (keys[KB.down]||keys.ArrowDown?1:0);
@@ -7486,6 +7534,41 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 addEventListener('pagehide', save);
+/* ================= Tutorial curto (primeira partida) ================= */
+const TUTK = 'ferrugem-tut';
+const TUT = {on:false, i:0, base:null, t:0, flag:{}};
+const TUT_STEPS = [
+  {t:'Mande o personagem andar', d:'Ele já está selecionado. Toque num ponto do chão para ele ir até lá.', ok:() => { const u = squad()[0]; return u && Math.hypot(u.x-TUT.base.x, u.z-TUT.base.z) > 6; }},
+  {t:'Mexa a câmera', d:'Um dedo arrasta o mapa, dois dedos dão zoom e giram. Também servem os botões + − ⟲ ⟳ ao lado do mapa.', ok:() => Math.abs(cam.td-TUT.base.td) > 2 || Math.abs(cam.tyaw-TUT.base.yaw) > .2 || Math.hypot(cam.tx-TUT.base.tx, cam.tz-TUT.base.tz) > 8},
+  {t:'Abra a mochila', d:'Com o personagem selecionado, toque no ícone da mochila (embaixo, à esquerda; tecla I). Aqui você vê o peso, equipa armas e armaduras.', ok:() => ui.view === 'inv' || ui.view === 'stats' || TUT.flag.inv},
+  {t:'Minere ferro', d:'Toque num veio de minério perto da cidade. O personagem vai até lá e tira o ferro (o mapa mostra onde ficam). Pegar peso treina a Força.', ok:() => { const u = squad()[0]; return u && (count(u,'ferro') > 0 || count(u,'cobre') > 0 || (u.order && u.order.type === 'mine')); }},
+  {t:'Venda na vila', d:'Toque num comerciante ou numa loja da vila. Na troca, dê dois toques num item para vender ou comprar.', ok:() => ui.view === 'trade' || TUT.flag.trade},
+  {t:'Monte um acampamento', d:'Toque em Construir (o martelo, ao lado do mapa) e escolha uma fogueira ou uma cama. Sem teto, é perigoso dormir ao relento.', ok:() => !!BUILD || TUT.flag.build},
+];
+function tutShow(){
+  const st = TUT_STEPS[TUT.i]; $('tut').hidden = !st;
+  if (!st) return;
+  $('tutn').textContent = 'Tutorial · '+(TUT.i+1)+' de '+TUT_STEPS.length; $('tutt').textContent = st.t; $('tutd').textContent = st.d; $('tutb').style.width = (TUT.i/TUT_STEPS.length*100)+'%';
+}
+function tutBegin(force){
+  let seen = false; try { seen = localStorage.getItem(TUTK) === '1'; } catch(e){}
+  if ((seen && !force) || BM.on || !squad().length) return;
+  const u = squad()[0]; TUT.on = true; TUT.i = 0; TUT.flag = {}; TUT.t = 0;
+  TUT.base = {x:u.x, z:u.z, td:cam.td, yaw:cam.tyaw, tx:cam.tx, tz:cam.tz}; tutShow();
+}
+function tutEnd(msg){
+  TUT.on = false; $('tut').hidden = true; try { localStorage.setItem(TUTK, '1'); } catch(e){}
+  if (msg && G.running) log('Tutorial concluído. O Menu salva o jogo e traz o Como jogar quando precisar. Boa sorte!', GOOD);
+}
+function tutTick(dt){
+  if (!G.running){ TUT.on = false; $('tut').hidden = true; return; }
+  if (BUILD) TUT.flag.build = true; if (ui.view === 'inv') TUT.flag.inv = true; if (ui.view === 'trade') TUT.flag.trade = true;
+  TUT.t += dt; if (TUT.t < .25) return; TUT.t = 0;
+  const st = TUT_STEPS[TUT.i]; if (!st) return;
+  let done = false; try { done = st.ok(); } catch(e){}
+  if (done){ TUT.i++; if (TUT.i >= TUT_STEPS.length) tutEnd(true); else tutShow(); }
+}
+$('tuts').addEventListener('click', () => { tutEnd(false); log('Tutorial pulado. Ele volta em Como jogar.', GOLD); });
 function autoPause(){ if (G.running && !introOn && ($('modal').hidden || liveView())){ ui.saved = false; openWin('pause'); } }   // saiu do jogo (outro app, tela apagada, aba): abre o menu de pausa
 document.addEventListener('visibilitychange', () => { SFX.sleep(document.hidden); if (document.hidden){ autoPause(); save(); } });
 addEventListener('pagehide', autoPause);

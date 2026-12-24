@@ -205,3 +205,4 @@ HTML, CSS e JavaScript em um único arquivo, com [Three.js](https://threejs.org/
 - V243: o jogo abre o menu de pausa sozinho ao sair do app (outro app, tela apagada, aba oculta)
 - V244: inventário, ficha e reputação não pausam o jogo (só menu, configurações e as demais janelas pausam)
 - V245: nova habilidade Força (estilo Kenshi): treina andando com a mochila pesada ou carregando um ferido; aumenta a carga, o dano corpo a corpo e a força para arrombar. O antigo "Força" passou a se chamar Ataque
+- V246: tutorial curto na primeira partida (6 passos, pulável; refazer em Como jogar) e falas entre os personagens do grupo (balões, conforme hora, fome, peso, ferimentos e lugar)
