@@ -2568,7 +2568,7 @@ function dress(u){
 }
 function makeUnit(o){
   const u = Object.assign({
-    id:nextId++, name:'', team:'player', x:0, z:0, face:0, max:80, atk:6, def:6, tough:8, ath:8, mine:5, med:5, lp:3, cons:3, res:3, cook:3, bleed:0,
+    id:nextId++, name:'', team:'player', x:0, z:0, face:0, max:80, atk:6, def:6, tough:8, ath:8, str:8, mine:5, med:5, lp:3, cons:3, res:3, cook:3, bleed:0,
     weapon:0, armor:0, helm:0, pants:0, pack:o.team && o.team!=='player' ? 0 : 1, hunger:90, down:false, dead:false, robbed:false, looted:false,
     order:null, resume:null, path:[], repath:0, cd:rand(0,1), anim:0, swing:0, work:0, deadT:0, moving:false, inv:{}, wounds:[0,0,0,0,0,0,0], scars:[0,0,0,0,0,0,0], passive:false, hold:false, stripped:false,
     floor:0, b:null, pose:null, bed:null, seat:null, climb:null, cy:0, stuck:false, paid:'', slept:0,
@@ -2915,7 +2915,7 @@ function rollRecruit(){
   const name = pick(NAMES.filter(n=>!used.includes(n)));
   const color = COLORS.find(c => !units.some(u=>u.team==='player'&&u.color===c)) || pick(COLORS);
   return {name, color, skin:pick(SKINS), max:Math.round(rand(70,90)), atk:Math.round(rand(5,13)), def:Math.round(rand(5,13)),
-    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), lp:Math.round(rand(1,12)), cons:Math.round(rand(1,12)), res:Math.round(rand(1,12)), cook:Math.round(rand(1,12)), weapon:pick([0,0,3,1]), ...(()=>{ const l = randomLook(); delete l.color; delete l.skin; return l; })()};
+    tough:Math.round(rand(6,14)), ath:Math.round(rand(6,14)), str:Math.round(rand(5,13)), mine:Math.round(rand(3,15)), med:Math.round(rand(3,14)), lp:Math.round(rand(1,12)), cons:Math.round(rand(1,12)), res:Math.round(rand(1,12)), cook:Math.round(rand(1,12)), weapon:pick([0,0,3,1]), ...(()=>{ const l = randomLook(); delete l.color; delete l.skin; return l; })()};
 }
 // recrutas já vêm com aparência completa (cabelo, barba, porte, roupa), definida pelo mundo/save como a dos moradores
 function lookFill(o){
@@ -3117,7 +3117,10 @@ const sellOf = (place,id) => Math.max(1, Math.round(ITEMS[id].sell*mulOf(place,i
 const isPost = k => k === 'posto' || k === 'cposto';
 const accepts = (place,id) => true;
 const BASELOAD = 30, MAXSQUAD = 6;
-const capOf = u => u.cap || BASELOAD + (PACKS[u.pack] ? PACKS[u.pack].cap : 0);
+// Força (como no Kenshi): treina carregando peso, aumenta o que se carrega, o dano corpo a corpo e a força para arrombar
+const strOf = u => u.str == null ? 8 : u.str;
+const capOf = u => u.cap || BASELOAD + (PACKS[u.pack] ? PACKS[u.pack].cap : 0) + Math.round((strOf(u)-8)*.8);
+const frc = u => ((u.team === 'player' ? strOf(u) : u.atk) + u.tough)/2;   // força para arrombar (os de fora seguem pelo Ataque)
 const count = (u,id) => u.inv[id] || 0;
 const load = u => Object.entries(u.inv).reduce((s,[id,n]) => s + ITEMS[id].w*n, 0);
 const room = (u,id) => Math.max(0, Math.floor((capOf(u) - load(u)) / ITEMS[id].w));
@@ -3195,7 +3198,7 @@ function log(text, color){
 const BAD = '#ff9a85', GOOD = '#c4ea8f', GOLD = '#ffd27a';
 const gain = (u,skill,v) => { if (u[skill] == null) u[skill] = 3; const old = u[skill]; u[skill] = Math.min(100, u[skill] + v*(1-u[skill]/110));
   if (u.team==='player' && Math.floor(u[skill]) > Math.floor(old) && Math.floor(u[skill])%5===0)
-    log(u.name+': '+({atk:'Força',def:'Defesa',tough:'Resistência',ath:'Atletismo',mine:'Mineração',med:'Medicina',lp:'Gazua',cons:'Construção',res:'Pesquisa',cook:'Cozinha'})[skill]+' chegou a '+Math.floor(u[skill]), GOLD); };
+    log(u.name+': '+({atk:'Ataque',str:'Força',def:'Defesa',tough:'Resistência',ath:'Atletismo',mine:'Mineração',med:'Medicina',lp:'Gazua',cons:'Construção',res:'Pesquisa',cook:'Cozinha'})[skill]+' chegou a '+Math.floor(u[skill]), GOLD); };
 
 function standUp(u){
   if (u.pose === 'sleep' && BEDS[u.bed]){ u.x = BEDS[u.bed].sx; u.z = BEDS[u.bed].sz; }
@@ -3328,7 +3331,9 @@ function groundWalk(u, target, stop, dt){
     else { u.x += (w.x-u.x)/d*step; u.z += (w.z-u.z)/d*step; u.face = Math.atan2(w.x-u.x, w.z-u.z); step = 0; }
   }
   u.moving = true; u.run = runs(u);
-  if (u.team==='player') gain(u,'ath',dt*(ore(u)>10?.09:.05));
+  if (u.team==='player'){ gain(u,'ath',dt*(ore(u)>10?.09:.05));
+    const wt = load(u) + (u.carry ? 60 : 0), r = wt/capOf(u);   // carregar muito peso (ou uma pessoa nos ombros) treina a Força; quanto mais pesado, mais rápido
+    if (r > .35) gain(u,'str', dt*.04*Math.min(1.5,(r-.2)*1.6)); }
   // blocos como minérios ficam bloqueados: aceita chegar perto
   return dist(u,target) <= stop || (!u.path.length && stop > .5 && stop < 1.8 && dist(u,target) < 1.8);
 }
@@ -3525,7 +3530,7 @@ function strike(a,b){
     if (WEAPONS[a.weapon].dmg >= 60 && Math.random() < .35){ soak = .4; pop(b,'guarda quebrada','#ffd08a'); }
     else { pop(b,'bloqueou','#cfd8dc'); SFX.play('block',b.x,b.z); return; }
   }
-  let dmg = (a.turret ? a.turret : WEAPONS[a.weapon].dmg) * QUAL[ql(a,'weapon')].dmg * (1 + a.atk/60 + ws/120) * rand(.75,1.2) * soak;
+  let dmg = (a.turret ? a.turret : WEAPONS[a.weapon].dmg) * QUAL[ql(a,'weapon')].dmg * (1 + a.atk/60 + ws/120) * (1 + (strOf(a)-8)/110) * rand(.75,1.2) * soak;
   if (a.team==='pet') dmg = (a.dmg || 10)*rand(.8,1.25)*(a.hunger <= 0 ? .6 : 1);
   else if (a.team==='beast') dmg = 13*(a.kind==='jackal' ? .6 : a.kind==='scorpion' ? .85 : 1)*rand(.8,1.25);
   else dmg *= .65 + .35*limb(a,4);
@@ -3889,7 +3894,7 @@ function act(u,dt){
       if (Math.random() < .3){ take(u,'gazua',1); log('A gazua de '+u.name+' quebrou.', BAD); pop(u,'quebrou','#ffb070'); if (!count(u,'gazua')) return finish(); }
       else pop(u,'falhou','#ffe9b0');
     } else {
-      const force = (u.atk + u.tough)/2;
+      const force = frc(u);
       if (Math.random() < clamp((force-22)/65, .02, .9)){
         open(); gain(u,'tough',.8); pop(u,'arrombou','#ff9a85'); log(u.name+' arrombou '+what+' com um estrondo!', BAD);
         if (S){ S.alert = true; S.alertT = 25; SFX.play('alarm', b.x, b.z); } else SFX.play('alarm', cell.x, cell.z);
@@ -4056,7 +4061,7 @@ function act(u,dt){
     if (o.acc >= 1.3){ o.acc = 0; u.swing = 1; hitBuilt(b, 8 + (WEAPONS[u.weapon] ? WEAPONS[u.weapon].dmg : 10)*.6*rand(.8,1.25)); }
     return;
   }
-  if (o.type === 'practice'){   // boneco improvisado: treina Força até o nível limite
+  if (o.type === 'practice'){   // boneco improvisado: treina Ataque até o nível limite
     const b = BUILT.find(k => k.id === o.id); if (!b || b.kind !== 'boneco' || b.site) return finish();
     if ((u.atk || 0) >= PRACTICE_CAP && wsOf(u) >= PRACTICE_CAP){ log(u.name+' já aprendeu tudo que esse boneco ensina com '+(ITEMS_W(u))+'.'); return finish(); }
     const t = b.floor ? {x:b.x, z:b.z, floor:b.floor, b:b.hk || 'home'} : b;
@@ -4637,7 +4642,7 @@ function tick(dt){
 }
 
 /* ================= Salvamento ================= */
-const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','mine','lp','weapon','armor','helm','pants','hunger','down','med','cons','res','cook','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','lay','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','weight','muscle','head','jacket','jacketColor','boots','bootsColor','hat','hatColor','story'];
+const KEEP = ['qual','pack','name','x','z','hp','max','atk','def','tough','ath','str','mine','lp','weapon','armor','helm','pants','hunger','down','med','cons','res','cook','bleed','color','skin','inv','wounds','scars','passive','hold','floor','b','paid','ws','crimes','pend','lay','hot','hotCash','jailed','jailUntil','hair','hairColor','beard','acc','pantsColor','build','height','weight','muscle','head','jacket','jacketColor','boots','bootsColor','hat','hatColor','story'];
 const slotKey = i => i === 1 ? SAVE : SAVE+'-'+i, SAVESLOTS = [1,2,3];
 function readSave(i){ try { const s = JSON.parse(localStorage.getItem(slotKey(i || G.slot || 1))); return s && s.squad && s.squad.length ? s : null; } catch(e){ return null; } }
 const latestSlot = () => SAVESLOTS.filter(i => readSave(i)).sort((a,b) => (readSave(b).at||0) - (readSave(a).at||0))[0] || 0;
@@ -5021,15 +5026,16 @@ function info(buttons){
 const btn = (a,label,ok=true,extra='') => `<button data-a="${a}" ${extra}${ok?'':' disabled'}>${label}</button>`;
 const nearPlace = k => squad().filter(u => standing(u) && !u.floor && dist(u,PLACES[k]) < 14);
 const hirePrice = () => 200 + Math.max(0, squad().length-2)*150;
-const SKILLS = [['atk','Força'],['def','Defesa'],['tough','Resistência'],['ath','Atletismo'],['mine','Mineração'],['med','Medicina'],['lp','Gazua'],['cons','Construção'],['res','Pesquisa'],['cook','Cozinha']];
+const SKILLS = [['atk','Ataque'],['str','Força'],['def','Defesa'],['tough','Resistência'],['ath','Atletismo'],['mine','Mineração'],['med','Medicina'],['lp','Gazua'],['cons','Construção'],['res','Pesquisa'],['cook','Cozinha']];
 const wsRow = u => { const v = (u.ws && u.ws[WCLS[u.weapon]]) || 0; return `<div class="skill"><span>${WCLS[u.weapon]}</span><output>${Math.floor(v)}</output></div>`; };
 // ficha no estilo do Kenshi: atributos à esquerda, habilidades em colunas por grupo e, embaixo, a descrição da habilidade escolhida
 const SKG = [['Armas',['w:Contusão','w:Lâmina curta','w:Espadas','w:Machados','w:Lanças']], ['Combate',['def']], ['Corpo',['ath']], ['Furtividade',['lp']], ['Ciências',['med','res']], ['Ofícios',['mine','cons','cook']]];
 const pct = x => Math.round(x*100)+'%';
 const SKI = {
-  atk:{n:'Força', d:'A força e a pontaria no golpe. Quanto maior, mais golpes acertam e mais dano cada um faz. Braço direito ferido reduz o efeito.', tr:['Lutar contra inimigos','Treinar no boneco de treino (até o nível 15)'], af:u => [['Chance de acerto', '+'+(u.atk*1.2).toFixed(0)+' pts'], ['Dano', '+'+Math.round(u.atk/60*100)+'%'], ['Ritmo de golpes', '−'+(u.atk*.006).toFixed(2)+' s']]},
+  str:{n:'Força', d:'Quanto você consegue carregar e o peso por trás de cada golpe. Treina andando com a mochila pesada (ou carregando alguém nos ombros): quanto mais perto do limite, mais rápido. Também ajuda a arrombar portas e baús.', tr:['Andar com a mochila pesada (acima de 35% da carga)','Carregar um ferido nos ombros'], af:u => [['Carga extra', '+'+Math.round((strOf(u)-8)*.8)+' kg'], ['Dano corpo a corpo', '+'+Math.round((strOf(u)-8)/110*100)+'%'], ['Força para arrombar', pct(clamp((frc(u)-22)/65,.02,.9))]]},
+  atk:{n:'Ataque', d:'A pontaria no golpe. Quanto maior, mais golpes acertam e mais dano cada um faz. Braço direito ferido reduz o efeito.', tr:['Lutar contra inimigos','Treinar no boneco de treino (até o nível 15)'], af:u => [['Chance de acerto', '+'+(u.atk*1.2).toFixed(0)+' pts'], ['Dano', '+'+Math.round(u.atk/60*100)+'%'], ['Ritmo de golpes', '−'+(u.atk*.006).toFixed(2)+' s']]},
   def:{n:'Defesa', d:'Sua capacidade de aparar golpes com a arma e o corpo. Também ajuda a esquivar com o Atletismo.', tr:['Ser atacado em combate','Bloquear golpes'], af:u => [['Chance de aparar', pct(clamp(.4 + (u.def-10)*.01,.15,.8))+' (base)'], ['Dificulta o acerto do inimigo', '−'+(u.def*1.2).toFixed(0)+' pts']]},
-  tough:{n:'Resistência', d:'Quanto o corpo aguenta. Sangramentos param mais depressa e a força para arrombar portas e baús aumenta.', tr:['Levar dano e sobreviver','Aguentar sangramento'], af:u => [['Sangramento estanca', '+'+Math.round(u.tough/80*100)+'% mais rápido'], ['Força para arrombar', pct(clamp(((u.atk+u.tough)/2-22)/65,.02,.9))]]},
+  tough:{n:'Resistência', d:'Quanto o corpo aguenta. Sangramentos param mais depressa e a força para arrombar portas e baús aumenta.', tr:['Levar dano e sobreviver','Aguentar sangramento'], af:u => [['Sangramento estanca', '+'+Math.round(u.tough/80*100)+'% mais rápido'], ['Força para arrombar', pct(clamp((frc(u)-22)/65,.02,.9))]]},
   ath:{n:'Atletismo', d:'Velocidade de caminhada e corrida. Também ajuda a esquivar de golpes e diminui o peso que atrapalha.', tr:['Andar e correr longas distâncias','Carregar peso sem passar do limite'], af:u => [['Caminhada', (3.6+u.ath*.05).toFixed(1).replace('.',',')+' m/s'], ['Corrida', 'x'+(1.35+u.ath*.006).toFixed(2).replace('.',',')], ['Esquiva', '+'+(u.ath*2)+'%']]},
   lp:{n:'Gazua', d:'Habilidade de abrir fechaduras com uma gazua, sem fazer barulho nem forçar a porta.', tr:['Arrombar portas e baús com gazua'], af:u => [['Chance de abrir', pct(clamp(.1+u.lp*.009,.1,.92))]]},
   med:{n:'Medicina', d:'Quem trata ferimentos com mais Medicina cura mais e estanca o sangue melhor com o mesmo curativo.', tr:['Usar curativos, talas e kits em si e nos outros'], af:u => [['Cura dos itens', 'x'+(1+(u.med||5)/110).toFixed(2).replace('.',',')]]},
@@ -5043,7 +5049,7 @@ const skVal = (u,k) => k.startsWith('w:') ? ((u.ws && u.ws[k.slice(2)]) || 0) : 
 function kenshiSheet(u){
   if (!SKI[ui.sk]) ui.sk = 'w:'+WCLS[u.weapon];
   const L = load(u), C = capOf(u), curW = 'w:'+WCLS[u.weapon];
-  const at = [['Força', Math.floor(u.atk||0), 'atk'], ['Resistência', Math.floor(u.tough||0), 'tough'], ['Vida', Math.round(u.hp)+' / '+u.max], ['Carga', L+' / '+C+' kg'], ['Proteção', pct(protection(u))], ['Velocidade', baseSpeed(u).toFixed(1).replace('.',',')+' m/s'], ['Fome', Math.round(u.hunger)+'%']];
+  const at = [['Ataque', Math.floor(u.atk||0), 'atk'], ['Força', Math.floor(strOf(u)), 'str'], ['Resistência', Math.floor(u.tough||0), 'tough'], ['Vida', Math.round(u.hp)+' / '+u.max], ['Carga', L+' / '+C+' kg'], ['Proteção', pct(protection(u))], ['Velocidade', baseSpeed(u).toFixed(1).replace('.',',')+' m/s'], ['Fome', Math.round(u.hunger)+'%']];
   const cols = SKG.map(([g,ks]) => `<div class="ksg"><h4>${g}</h4>${ks.map(k => `<button class="ksk${ui.sk === k ? ' on' : ''}" data-a="skpick" data-k="${k}"><span>${SKI[k].n}${k === curW ? ' •' : ''}</span><output>${Math.floor(skVal(u,k))}</output></button>`).join('')}</div>`).join('');
   const k = ui.sk, I = SKI[k], v = skVal(u,k), fr = v - Math.floor(v), cap = k.startsWith('w:') ? 100 : 100;
   return `<div class="ksheet"><section class="kat"><h3>Atributos</h3>${at.map(([n,x,k]) => k ? `<button class="ksk${ui.sk === k ? ' on' : ''}" data-a="skpick" data-k="${k}"><span>${n}</span><output>${x}</output></button>` : `<div class="kar"><span>${n}</span><output>${x}</output></div>`).join('')}</section>`
@@ -5712,7 +5718,7 @@ const BUILD_DEFS = {
   fornalha:{tab:'sci', name:'Fornalha', t:16, need:{material:8}, drop:{material:5}, lock:'fornalha', desc:'Funde minério de ferro e de cobre em lingotes e tem uma bigorna ao lado, que bate os lingotes em placas de ferro e de cobre. Tem janela própria: minério na entrada, lingote na saída. O combustível é a energia da vila (4 kW enquanto funde), então só funciona dentro da rede. Esvazie antes de desmontar. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
   estante:{tab:'sci', short:'Estante de pesquisa', name:'Estante de pesquisa improvisada', t:10, need:{material:4}, drop:{material:2}, desc:'Guarde livros comuns aqui e pesquise projetos novos para construir. Cada projeto pede uma quantidade de livros comuns (compre na biblioteca) e algum tempo. Toque nela para abrir: guarde os livros e escolha a pesquisa.'},
   fogao:{tab:'cook', name:'Fogão', t:12, need:{material:5}, drop:{material:3}, lock:'fogao', desc:'Assa carne bem mais rápido que a fogueira, mas gasta energia da rede da vila (só funciona dentro dela, como na sua casa). Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'},
-  boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar a Força e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
+  boneco:{tab:'train', short:'Boneco de treino', name:'Boneco de treinamento improvisado', t:10, need:{material:3, pano:2}, drop:{material:2, pano:1}, lock:'boneco', desc:'Boneco para treinar o Ataque e a habilidade da arma em mãos (Lâmina curta, Espadas, Machados...) até o nível 15; acima disso não ensina mais. Precisa ser pesquisado: guarde livros na estante de pesquisa e escolha este projeto.'}
 };
 const SLEEPERS = ['saco','cama','colchao'];
 const BHIT = {...Object.fromEntries(Object.keys(FIELD).map(k => [k,[.4,Math.max(1.5,FIELD[k].w/2.2),.05]])), armario:[1.0,.8,.05], caixa:[.7,1.0,.05], depgrande:[.9,1.3,.05], bau:[.7,.8,.05], prateleira:[1.3,.9,.05], tapete:[.1,1.0,.2], canteiro:[.3,1.2,.05], tear:[1.3,.9,.05], moinho:[1.2,1.0,.05], poco:[1.5,1.2,.05], muro:[1.6,3.0,.05], portao:[1.6,3.0,.05], rampa:[2.0,1.8,.05], torre:[4.2,1.8,.05], torreta:[1.1,1.8,.05], lamparina:[.5,.4,.02], tenda:[2.6,.9,.4], colchao:[.55,1.2,.1], lampteto:[.5,.5,.03], lamppar:[.5,.5,.03], geop:[3.2,1.0,.05], geog:[5.2,1.3,.05], bateria:[.8,.6,.05], poste:[.3,2.2,.05], bateriam:[1.0,.9,.05], bateriag:[1.5,1.2,.05], balcaog:[2.2,.8,.05], balcao:[1.1,.8,.05], estante:[1.0,.9,.05], fogao:[.6,.7,.05], fornalha:[.9,1.1,.05], boneco:[1.2,.8,.05], mesa:[.95,.85,.06], cadeira:[.6,.5,-.05], fogueira:[.4,1.0,.1], saco:[.35,1.2,.1], cama:[.55,1.2,.1]};   // altura, raio e prioridade do toque
@@ -6324,7 +6330,7 @@ function openCampMenu(b,x,y){
   if (!b.site && BHP[b.kind]){ const pc = Math.round((b.hp == null ? BHP[b.kind] : b.hp)/BHP[b.kind]*100); add('Integridade '+pc+'%', () => {}, true);
     if (who && pc < 100) add(count(who,'material') > 0 ? 'Consertar · '+who.name+' ('+count(who,'material')+' de material)' : 'Consertar: '+who.name+' precisa de material', () => order(who,{type:'repair',id:b.id}), count(who,'material') < 1); }
   if (who && !b.site && TUR[b.kind]) add(b.gun === who.id ? 'Já guarnecendo · '+who.name : 'Guarnecer '+(b.kind === 'torre' ? 'a torre de vigia' : 'a torreta')+' · '+who.name, () => order(who,{type:'man',id:b.id}), b.gun === who.id);
-  if (who && !b.site && b.kind === 'boneco') { const done = who.atk >= PRACTICE_CAP && wsOf(who) >= PRACTICE_CAP; add(done ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Força e '+WCLS[who.weapon]+' · '+who.name, () => order(who,{type:'practice',id:b.id}), done); }
+  if (who && !b.site && b.kind === 'boneco') { const done = who.atk >= PRACTICE_CAP && wsOf(who) >= PRACTICE_CAP; add(done ? 'Treinar · '+who.name+' já passou do nível '+PRACTICE_CAP : 'Treinar Ataque e '+WCLS[who.weapon]+' · '+who.name, () => order(who,{type:'practice',id:b.id}), done); }
   if (who && !b.site && (b.kind === 'fogueira' || b.kind === 'fogao')){
     const raw = squad().reduce((n,o) => n+count(o,'carnecrua'),0), its = fireItems(b), inFire = its.map(([id,n]) => n+' '+ITEMS[id].name.toLowerCase()).join(', ');
     add('Assar carne crua (tem '+raw+')', () => { const o = squad().find(q => count(q,'carnecrua')); if (!o) return; take(o,'carnecrua',1); b.cookBy = who.id; b.inv = b.inv || {}; b.inv.carnecrua = (b.inv.carnecrua || 0) + 1; order(who,{type:'work',w:'bench',id:b.id}); log('Carne crua posta no '+BUILD_DEFS[b.kind].name.toLowerCase()+' (assa em ~'+COOK[b.kind]+' s). '+who.name+' fica lá até terminar.'); }, !raw || (b.kind === 'fogao' && !stoveOn(b)));
@@ -6761,7 +6767,7 @@ function openNpcMenu(t,x,y,fromStatic){
   umenu.style.left = clamp(x-w/2, 6, cam.w-w-6)+'px'; umenu.style.top = clamp(y-hh-14, 6, cam.h-hh-6)+'px';
 }
 // porta trancada de loja: arrombar à força ou com gazua
-const forceChance = u => clamp(((u.atk + u.tough)/2 - 22)/65, .02, .9), pickChance = u => clamp(.1 + u.lp*.009, .1, .92);
+const forceChance = u => clamp((frc(u) - 22)/65, .02, .9), pickChance = u => clamp(.1 + u.lp*.009, .1, .92);
 function openDoorMenu(hit,x,y){
   const cell = hit.type === 'cell' ? CELLS[hit.obj.cell] : null, pr = cell && cell.occ && byId(cell.occ), S = cell ? null : SHOPBY[hit.obj.key];
   if (cell ? !(pr && pr.jailed === cell.i) : (!S || !S.shut)) return;
@@ -7337,7 +7343,7 @@ let last = performance.now(), lastDraw = 0, mapT = 1;
 let lastRaf = 0, nextT = 0;
 
 /* ---------- Teste de desempenho (Configurações > Gráficos): roda ~17 s e gera um relatório para copiar ---------- */
-const GAME_V = 'V244';
+const GAME_V = 'V245';
 const BENCH_PH = [{n:'Parado', t:4}, {n:'Câmera correndo pelo mapa', t:6}, {n:'Câmera alta', t:4}, {n:'Girando e dando zoom', t:6}, {n:'Perto das serras', t:5, k:'mtn'}, {n:'Acampamento inimigo', t:5, k:'camp'}, {n:'Sua base (plantações, muros, animais)', t:5, k:'base'}, {n:'Muralha da vila', t:4, k:'vila'}, {n:'Praça de perto (câmera baixa)', t:4, k:'close'}, {n:'Vila inteira de cima', t:4, k:'vh'}, {n:'Pedralva (cidade)', t:4, k:'city'}, {n:'Suas casas', t:4, k:'house'}, {n:'Rede de energia (geradores, postes, fios)', t:4, k:'grid'}, {n:'Esquadrão e moradores andando', t:8, k:'walk'}, {n:'Final (calor do aparelho)', t:3}];
 let BOOT_MS = 0, START_MS = 0;   // quanto o jogo levou para abrir e para começar uma partida
 const BENCH_SEC = ['simulação','câmera e luz','blocos e terreno','animação','desenho (CPU)','HUD e mapa'];
